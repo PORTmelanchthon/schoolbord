@@ -151,7 +151,8 @@ export function Krijtbord({ data, update }: WidgetProps) {
       if (c.width === Math.round(w * dpr) && c.height === Math.round(h * dpr)) return;
       // huidige inhoud vasthouden zodat er niets verdwijnt bij vergroten/verkleinen
       let snap: string | null = null;
-      try { if (c.width && c.height) snap = c.toDataURL("image/png"); } catch { /* */ }
+      try { if (c.dataset.ready) snap = c.toDataURL("image/png"); } catch { /* */ }
+      c.dataset.ready = "1";
       const src = snap ?? imageRef.current;
       c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
       const ctx = c.getContext("2d")!;
