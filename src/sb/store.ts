@@ -54,7 +54,7 @@ export function validateTab(t: unknown): Tab | null {
   return {
     id: typeof o.id === "string" ? o.id : uid(),
     naam: o.naam.slice(0, 40) || "Klas",
-    widgets: o.widgets.map(validateWidget).filter((w): w is Widget => !!w),
+    widgets: o.widgets.map(validateWidget).filter((w: Widget | null): w is Widget => !!w),
     strokes,
   };
 }
@@ -64,13 +64,13 @@ export function validateState(x: unknown): BoardState | null {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const o = x as any;
   if (o.version !== 1 || !Array.isArray(o.tabs)) return null;
-  const tabs = o.tabs.map(validateTab).filter((t): t is Tab => !!t).slice(0, MAX_TABS);
+  const tabs = o.tabs.map(validateTab).filter((t: Tab | null): t is Tab => !!t).slice(0, MAX_TABS);
   if (!tabs.length) return null;
   const s = (o.settings ?? {}) as Partial<Settings>;
   const base = defaultState().settings;
   return {
     version: 1,
-    activeTabId: tabs.some((t) => t.id === o.activeTabId) ? (o.activeTabId as string) : tabs[0]!.id,
+    activeTabId: tabs.some((t: Tab) => t.id === o.activeTabId) ? (o.activeTabId as string) : tabs[0]!.id,
     settings: {
       bordstijl: s.bordstijl === "kleur" || s.bordstijl === "glas" ? s.bordstijl : "wit",
       achtergrond: typeof s.achtergrond === "string" ? s.achtergrond : base.achtergrond,
