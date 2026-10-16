@@ -1,0 +1,100 @@
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { ChevronDown, ChevronUp, LayoutGrid, LayoutDashboard, PenTool, Plus } from "lucide-react";
+import { useActiveTab, useBoard } from "../store";
+import { WIDGET_LIST } from "../registry";
+import { cn } from "@/lib/utils";
+
+export function Dock() {
+  const tab = useActiveTab();
+  const drawing = useBoard((s) => s.drawing);
+  const collapsed = useBoard((s) => s.dockCollapsed);
+  const { setUI, addWidget, arrangeAll } = useBoard.getState();
+  const [menu, setMenu] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!menu) return;
+    const down = (e: PointerEvent) => { if (!menuRef.current?.contains(e.target as Node) && !btnRef.current?.contains(e.target as Node)) setMenu(false); };
+    const key = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
+    document.addEventListener("pointerdown", down);
+    document.addEventListener("keydown", key);
+    return () => { document.removeEventListener("pointerdown", down); document.removeEventListener("keydown", key); };
+  }, [menu]);
+
+  const counts = tab.widgets.reduce<Record<string, number>>((a, w) => ((a[w.type] = (a[w.type] ?? 0) + 1), a), {});
+  const add = (type: string) => {
+    const d = WIDGET_LIST.find((x) => x.type === type)!;
+    addWidget(type, d.size, d.defaults());
+  };
+
+  if (collapsed) {
+    return (
+      <button onClick={() => setUI({ dockCollapsed: false })} aria-label="Dock tonen"
+        className="fixed bottom-0 left-1/2 z-[60] -translate-x-1/2 rounded-t-xl border border-b-0 bg-card/90 px-6 pt-1 text-foreground shadow-lg backdrop-blur"
+        style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 4px)" }}>
+        <ChevronUp className="h-5 w-5" />
+      </button>
+    );
+  }
+
+  return (
+    <>
+      <nav className="fixed left-1/2 z-[60] flex -translate-x-1/2 items-center gap-1 rounded-2xl border bg-card/90 p-1.5 shadow-[var(--sb-shadow)] backdrop-blur-xl"
+        style={{ bottom: "calc(env(safe-area-inset-bottom) + 12px)" }}>
+        <DockBtn ref={btnRef} active={menu} onClick={() => setMenu((m) => !m)} icon={LayoutGrid} label="Widgets" badge={tab.widgets.length} />
+        <DockBtn active={drawing} onClick={() => setUI({ drawing: !drawing })} icon={PenTool} label="Tekenen" />
+        <DockBtn onClick={arrangeAll} icon={LayoutDashboard} label="Rangschikken" />
+        <button onClick={() => { setMenu(false); setUI({ dockCollapsed: true }); }} aria-label="Dock inklappen" className="flex h-12 w-9 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted">
+          <ChevronDown className="h-5 w-5" />
+        </button>
+      </nav>
+      {menu && createPortal(
+        <div ref={menuRef} className="fixed left-1/2 z-[70] w-[min(92vw,560px)] -translate-x-1/2 overflow-y-auto rounded-2xl border bg-popover p-3 text-popover-foreground shadow-2xl"
+          style={{ bottom: "calc(env(safe-area-inset-bottom) + 84px)", maxHeight: "70vh" }}>
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
+            {WIDGET_LIST.map((d) => {
+              const n = counts[d.type] ?? 0;
+              return (
+                <div key={d.type} className="relative">
+                  <button onClick={() => { add(d.type); setMenu(false); }}
+                    className="flex w-full items-center gap-3 rounded-xl border bg-card p-3 pr-10 text-left transition hover:border-primary hover:shadow-md">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ background: `${d.kleur}1f`, color: d.kleur }}>
+                      <d.icoon className="h-5 w-5" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-semibold">{d.naam}</span>
+                      {n > 0 && <span className="text-xs text-muted-foreground">{n}x open</span>}
+                    </span>
+                  </button>
+                  <button onClick={() => add(d.type)} aria-label={`Nog een ${d.naam} toevoegen`}
+                    className="absolute bottom-2 right-2 flex h-7 w-7 items-center justify-center rounded-full bg-success text-success-foreground shadow transition hover:scale-110 active:scale-95">
+                    <Plus className="h-4 w-4" />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>,
+        document.body,
+      )}
+    </>
+  );
+}
+
+import { forwardRef } from "react";
+const DockBtn = forwardRef<HTMLButtonElement, { active?: boolean; onClick: () => void; icon: typeof Plus; label: string; badge?: number }>(
+  ({ active, onClick, icon: Icon, label, badge }, ref) => (
+    <button ref={ref} onClick={onClick} aria-pressed={active}
+      className={cn("relative flex h-12 min-w-16 flex-col items-center justify-center gap-0.5 rounded-xl px-3 text-foreground transition",
+        active ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>
+      <Icon className="h-5 w-5" />
+      <span className="text-[11px] font-semibold">{label}</span>
+      {badge !== undefined && badge > 0 && (
+        <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-accent-foreground">{badge}</span>
+      )}
+    </button>
+  ),
+);
+DockBtn.displayName = "DockBtn";

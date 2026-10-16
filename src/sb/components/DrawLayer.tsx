@@ -1,0 +1,116 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Eraser, Highlighter, Pen, Trash2, Undo2, X, GripVertical } from "lucide-react";
+import { useActiveTab, useBoard } from "../store";
+import type { DrawTool, Stroke } from "../types";
+import { HEADER_H } from "../geometry";
+import { cn } from "@/lib/utils";
+
+const COLORS = ["#111111", "#ffffff", "#00447C", "#EE257D", "#16a34a", "#dc2626"];
+const SIZES = [3, 7, 14];
+
+export function drawStroke(ctx: CanvasRenderingContext2D, s: Stroke) {
+  const pts = s.points;
+  if (!pts.length) return;
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.globalCompositeOperation = s.tool === "gum" ? "destination-out" : "source-over";
+  ctx.globalAlpha = s.tool === "marker" ? 0.35 : 1;
+  ctx.strokeStyle = s.color;
+  ctx.lineWidth = s.tool === "marker" ? s.size * 3 : s.tool === "gum" ? s.size * 4 : s.size;
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  if (pts.length === 1) ctx.lineTo(pts[0][0] + 0.1, pts[0][1]);
+  for (let i = 1; i < pts.length - 1; i++) {
+    const mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2;
+    ctx.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
+  }
+  if (pts.length > 1) ctx.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
+  ctx.stroke();
+  ctx.restore();
+}
+
+export function DrawLayer() {
+  const drawing = useBoard((s) => s.drawing);
+  const tab = useActiveTab();
+  const { setStrokes, setUI } = useBoard.getState();
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const current = useRef<Stroke | null>(null);
+  const [tool, setTool] = useState<DrawTool>("pen");
+  const [color, setColor] = useState(COLORS[2]);
+  const [size, setSize] = useState(SIZES[1]);
+  const [tb, setTb] = useState({ x: 16, y: 16 });
+  const tbDrag = useRef<{ px: number; py: number; x: number; y: number } | null>(null);
+
+  const redraw = useCallback(() => {
+    const c = canvas.current;
+    if (!c) return;
+    const dpr = window.devicePixelRatio || 1;
+    const w = window.innerWidth, h = window.innerHeight - HEADER_H;
+    if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+    const ctx = c.getContext("2d")!;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    for (const s of tab.strokes) drawStroke(ctx, s);
+    if (current.current) drawStroke(ctx, current.current);
+  }, [tab.strokes]);
+
+  useEffect(() => { redraw(); }, [redraw]);
+  useEffect(() => { window.addEventListener("resize", redraw); return () => window.removeEventListener("resize", redraw); }, [redraw]);
+
+  const pt = (e: React.PointerEvent): [number, number] => {
+    const r = canvas.current!.getBoundingClientRect();
+    return [Math.round((e.clientX - r.left) * 10) / 10, Math.round((e.clientY - r.top) * 10) / 10];
+  };
+
+  return (
+    <>
+      <canvas ref={canvas}
+        className={cn("fixed inset-x-0 bottom-0 z-40", drawing ? "touch-none cursor-crosshair" : "pointer-events-none")}
+        style={{ top: HEADER_H, width: "100vw", height: `calc(100vh - ${HEADER_H}px)` }}
+        onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); current.current = { tool, color, size, points: [pt(e)] }; redraw(); }}
+        onPointerMove={(e) => { if (!current.current) return; current.current.points.push(pt(e)); redraw(); }}
+        onPointerUp={() => { if (current.current) { setStrokes([...tab.strokes, current.current]); current.current = null; } }}
+        onPointerCancel={() => { current.current = null; redraw(); }}
+      />
+      {drawing && (
+        <div className="fixed z-[55] flex flex-wrap items-center gap-1 rounded-2xl border bg-card/95 p-1.5 text-foreground shadow-[var(--sb-shadow)] backdrop-blur"
+          style={{ left: tb.x, top: HEADER_H + tb.y, maxWidth: "calc(100vw - 32px)" }}>
+          <span className="cursor-grab touch-none p-1 text-muted-foreground" aria-label="Werkbalk verslepen"
+            onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); tbDrag.current = { px: e.clientX, py: e.clientY, ...tb }; }}
+            onPointerMove={(e) => { const d = tbDrag.current; if (!d) return; setTb({ x: Math.max(0, Math.min(window.innerWidth - 120, d.x + e.clientX - d.px)), y: Math.max(0, Math.min(window.innerHeight - HEADER_H - 60, d.y + e.clientY - d.py)) }); }}
+            onPointerUp={() => (tbDrag.current = null)}>
+            <GripVertical className="h-5 w-5" />
+          </span>
+          {([["pen", Pen, "Pen"], ["marker", Highlighter, "Markeerstift"], ["gum", Eraser, "Gum"]] as const).map(([t, I, l]) => (
+            <TB key={t} active={tool === t} label={l} onClick={() => setTool(t)}><I className="h-5 w-5" /></TB>
+          ))}
+          <span className="mx-1 h-6 w-px bg-border" />
+          {SIZES.map((s) => (
+            <TB key={s} active={size === s} label={`Dikte ${s}`} onClick={() => setSize(s)}>
+              <span className="rounded-full bg-current" style={{ width: s + 3, height: s + 3 }} />
+            </TB>
+          ))}
+          <span className="mx-1 h-6 w-px bg-border" />
+          {COLORS.map((c) => (
+            <button key={c} aria-label={`Kleur ${c}`} onClick={() => { setColor(c); if (tool === "gum") setTool("pen"); }}
+              className={cn("h-7 w-7 rounded-full border-2 transition", color === c ? "scale-110 border-primary ring-2 ring-primary/30" : "border-border")} style={{ background: c }} />
+          ))}
+          <span className="mx-1 h-6 w-px bg-border" />
+          <TB label="Ongedaan maken" onClick={() => setStrokes(tab.strokes.slice(0, -1))}><Undo2 className="h-5 w-5" /></TB>
+          <TB label="Alles wissen" onClick={() => { if (tab.strokes.length && window.confirm("De hele tekening wissen?")) setStrokes([]); }}><Trash2 className="h-5 w-5" /></TB>
+          <TB label="Tekenen sluiten" onClick={() => setUI({ drawing: false })}><X className="h-5 w-5" /></TB>
+        </div>
+      )}
+    </>
+  );
+}
+
+function TB({ children, active, label, onClick }: { children: React.ReactNode; active?: boolean; label: string; onClick: () => void }) {
+  return (
+    <button aria-label={label} title={label} onClick={onClick}
+      className={cn("flex h-9 w-9 items-center justify-center rounded-lg transition", active ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>
+      {children}
+    </button>
+  );
+}
