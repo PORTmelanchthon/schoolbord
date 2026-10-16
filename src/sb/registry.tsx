@@ -32,7 +32,7 @@ const defs: WidgetDef[] = [
     defaults: () => ({ remaining: 300000, endAt: null, running: false, laatst: 300000, done: false }) },
   { type: "notities", naam: "Notities", icoon: StickyNote, kleur: "#E5B800", size: { w: 320, h: 260 }, min: { w: 200, h: 160 }, component: Notities,
     defaults: () => ({ text: "", color: "geel", fontSize: 24 }) },
-  { type: "stoplicht", naam: "Stoplicht", icoon: TrafficCone, kleur: "#E5484D", size: { w: 240, h: 360 }, min: { w: 200, h: 320 }, component: Stoplicht, settings: StoplichtSettings,
+  { type: "stoplicht", naam: "Stoplicht", icoon: TrafficCone, kleur: "#E5484D", size: { w: 270, h: 380 }, min: { w: 240, h: 320 }, component: Stoplicht, settings: StoplichtSettings,
     defaults: () => ({ active: null, labels: { rood: "Stilwerken", oranje: "Fluisteren", groen: "Vrij overleg" } }) },
   { type: "klok", naam: "Analoge klok", icoon: Clock, kleur: "#00447C", size: { w: 280, h: 300 }, min: { w: 160, h: 180 }, component: Klok, settings: KlokSettings,
     defaults: () => ({ stijl: "school" }) },
