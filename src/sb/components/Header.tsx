@@ -59,7 +59,7 @@ function ClassPicker() {
   return (
     <>
       <button ref={btn} onClick={() => setOpen((o) => !o)} aria-label="Klas kiezen"
-        className="flex min-w-0 shrink items-center gap-1 rounded-lg bg-primary px-2 py-1.5 sm:px-3 text-sm font-semibold text-primary-foreground shadow">
+        className="flex min-w-[4.75rem] shrink items-center gap-1 rounded-lg bg-primary px-2 py-1.5 sm:px-3 text-sm font-semibold text-primary-foreground shadow">
         <span className="truncate">{active.naam}</span><ChevronDown className="h-4 w-4 shrink-0" />
       </button>
       {open && (
