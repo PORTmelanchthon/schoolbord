@@ -33,7 +33,7 @@ function Board() {
       <div className="relative w-full" style={{ height: mobile ? Math.max(contentH, 100) : "100%" }}>
         {tab.widgets.filter((w) => REGISTRY[w.type]).map((w) => <WidgetFrame key={w.id} widget={w} />)}
         {tab.widgets.length === 0 && (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6" style={{ bottom: DOCK_RESERVE }}>
+          <div className="pointer-events-none fixed inset-x-0 flex items-center justify-center p-6" style={{ top: HEADER_H, bottom: DOCK_RESERVE }}>
             <div className="max-w-sm rounded-2xl bg-card/85 p-6 text-center shadow-[var(--sb-shadow)] backdrop-blur">
               <p className="text-lg font-bold text-foreground">Een leeg bord voor “{tab.naam}”</p>
               <p className="mt-1 text-sm text-muted-foreground">Tik onderaan op <b>Widgets</b> om een timer, stoplicht, namenkiezer en meer toe te voegen.</p>
