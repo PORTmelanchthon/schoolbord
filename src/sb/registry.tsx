@@ -1,0 +1,58 @@
+import type { FC } from "react";
+import {
+  Timer as TimerIcon, StickyNote, TrafficCone, Clock, Watch, Dices, Users, Calculator as CalcIcon,
+  QrCode, CalendarClock, Presentation, PlayCircle, type LucideIcon,
+} from "lucide-react";
+import type { Widget } from "./types";
+import { Timer, Notities, Stoplicht, StoplichtSettings, Klok, KlokSettings, Stopwatch, StopwatchSettings } from "./widgets/basic";
+import { Dobbelstenen, DobbelSettings, Namenkiezer, Calculator, QrWidget, Media } from "./widgets/tools";
+import { Dagplanning, Krijtbord } from "./widgets/planning";
+
+export interface WidgetProps {
+  widget: Widget;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  data: any;
+  update: (patch: Record<string, unknown>) => void;
+}
+
+export interface WidgetDef {
+  type: string;
+  naam: string;
+  icoon: LucideIcon;
+  kleur: string; // accentkleur (hex)
+  size: { w: number; h: number };
+  min: { w: number; h: number };
+  component: FC<WidgetProps>;
+  settings?: FC<WidgetProps>;
+  defaults: () => Record<string, unknown>;
+}
+
+const defs: WidgetDef[] = [
+  { type: "timer", naam: "Timer", icoon: TimerIcon, kleur: "#F08A24", size: { w: 360, h: 280 }, min: { w: 280, h: 230 }, component: Timer,
+    defaults: () => ({ remaining: 300000, endAt: null, running: false, laatst: 300000, done: false }) },
+  { type: "notities", naam: "Notities", icoon: StickyNote, kleur: "#E5B800", size: { w: 320, h: 260 }, min: { w: 200, h: 160 }, component: Notities,
+    defaults: () => ({ text: "", color: "geel", fontSize: 24 }) },
+  { type: "stoplicht", naam: "Stoplicht", icoon: TrafficCone, kleur: "#E5484D", size: { w: 240, h: 360 }, min: { w: 200, h: 320 }, component: Stoplicht, settings: StoplichtSettings,
+    defaults: () => ({ active: null, labels: { rood: "Stilwerken", oranje: "Fluisteren", groen: "Vrij overleg" } }) },
+  { type: "klok", naam: "Analoge klok", icoon: Clock, kleur: "#00447C", size: { w: 280, h: 300 }, min: { w: 160, h: 180 }, component: Klok, settings: KlokSettings,
+    defaults: () => ({ stijl: "school" }) },
+  { type: "stopwatch", naam: "Stopwatch", icoon: Watch, kleur: "#0EA5A4", size: { w: 360, h: 320 }, min: { w: 300, h: 200 }, component: Stopwatch, settings: StopwatchSettings,
+    defaults: () => ({ running: false, startAt: 0, elapsed: 0, laps: [], analoog: false }) },
+  { type: "dobbelstenen", naam: "Dobbelstenen", icoon: Dices, kleur: "#7C5CFF", size: { w: 340, h: 260 }, min: { w: 240, h: 220 }, component: Dobbelstenen, settings: DobbelSettings,
+    defaults: () => ({ count: 1, mode: "ogen", values: ["6"] }) },
+  { type: "namen", naam: "Namenkiezer", icoon: Users, kleur: "#EE257D", size: { w: 340, h: 320 }, min: { w: 260, h: 260 }, component: Namenkiezer,
+    defaults: () => ({ names: "", skip: true, drawn: [], current: null }) },
+  { type: "calculator", naam: "Calculator", icoon: CalcIcon, kleur: "#475569", size: { w: 300, h: 420 }, min: { w: 260, h: 360 }, component: Calculator,
+    defaults: () => ({ sci: false, deg: true }) },
+  { type: "qr", naam: "QR-code", icoon: QrCode, kleur: "#111827", size: { w: 300, h: 380 }, min: { w: 220, h: 260 }, component: QrWidget,
+    defaults: () => ({ url: "" }) },
+  { type: "planning", naam: "Dagplanning", icoon: CalendarClock, kleur: "#00447C", size: { w: 420, h: 460 }, min: { w: 340, h: 300 }, component: Dagplanning,
+    defaults: () => ({ doel: "", rows: [] }) },
+  { type: "krijtbord", naam: "Krijtbord", icoon: Presentation, kleur: "#2F6B45", size: { w: 480, h: 340 }, min: { w: 300, h: 220 }, component: Krijtbord,
+    defaults: () => ({ bg: "groen", image: null, chalk: true }) },
+  { type: "media", naam: "Media", icoon: PlayCircle, kleur: "#E11D48", size: { w: 420, h: 320 }, min: { w: 300, h: 200 }, component: Media,
+    defaults: () => ({ url: "", loaded: false }) },
+];
+
+export const REGISTRY: Record<string, WidgetDef> = Object.fromEntries(defs.map((d) => [d.type, d]));
+export const WIDGET_LIST = defs;
