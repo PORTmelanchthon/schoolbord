@@ -6,6 +6,7 @@ import { MAX_TABS, useBoard, validateTab } from "../store";
 import { useNow } from "../hooks";
 import { StyleMenu } from "./StyleMenu";
 import { cn } from "@/lib/utils";
+import schoolLogo from "@/assets/logo-mavo-schiebroek.svg.asset.json";
 
 function Popover({ anchor, onClose, children, align = "left" }: { anchor: HTMLElement | null; onClose: () => void; children: React.ReactNode; align?: "left" | "right" }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -39,54 +40,6 @@ function Clock() {
   );
 }
 
-function TabButton({ id, naam, active }: { id: string; naam: string; active: boolean }) {
-  const { setActiveTab, renameTab, duplicateTab, closeTab } = useBoard.getState();
-  const tabCount = useBoard((s) => s.tabs.length);
-  const [editing, setEditing] = useState(false);
-  const [menu, setMenu] = useState(false);
-  const menuBtn = useRef<HTMLButtonElement>(null);
-  const press = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (active) ref.current?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [active]);
-
-  return (
-    <div ref={ref} className={cn("flex shrink-0 items-center rounded-lg transition", active ? "bg-primary text-primary-foreground shadow" : "text-foreground hover:bg-muted")}>
-      {editing ? (
-        <input autoFocus defaultValue={naam} maxLength={40}
-          onBlur={(e) => { renameTab(id, e.target.value); setEditing(false); }}
-          onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); if (e.key === "Escape") setEditing(false); }}
-          className="sb-selectable w-28 rounded-md bg-card px-2 py-1 text-sm text-foreground outline-none" />
-      ) : (
-        <button className="px-3 py-1.5 text-sm font-semibold"
-          onClick={() => setActiveTab(id)}
-          onDoubleClick={() => setEditing(true)}
-          onPointerDown={() => { press.current = setTimeout(() => setEditing(true), 600); }}
-          onPointerUp={() => clearTimeout(press.current)} onPointerLeave={() => clearTimeout(press.current)}>
-          {naam}
-        </button>
-      )}
-      {active && !editing && (
-        <button ref={menuBtn} aria-label="Tabblad-acties" onClick={() => setMenu((m) => !m)} className="mr-1 rounded p-0.5 hover:bg-primary-foreground/20">
-          <ChevronDown className="h-4 w-4" />
-        </button>
-      )}
-      {menu && (
-        <Popover anchor={menuBtn.current} onClose={() => setMenu(false)}>
-          <div className="flex w-44 flex-col text-sm">
-            <MenuItem icon={Copy} disabled={tabCount >= MAX_TABS} onClick={() => { duplicateTab(id); setMenu(false); }}>Dupliceren</MenuItem>
-            <MenuItem icon={Pencil} onClick={() => { setEditing(true); setMenu(false); }}>Hernoemen</MenuItem>
-            <MenuItem icon={X} danger onClick={() => {
-              setMenu(false);
-              const last = tabCount <= 1;
-              if (window.confirm(last ? `Het bord "${naam}" leegmaken?` : `Tabblad "${naam}" sluiten? Alles op dit bord verdwijnt.`)) closeTab(id);
-            }}>{tabCount <= 1 ? "Bord leegmaken" : "Sluiten"}</MenuItem>
-          </div>
-        </Popover>
-      )}
-    </div>
-  );
-}
-
 function MenuItem({ icon: Icon, children, onClick, danger, disabled }: { icon: typeof Copy; children: React.ReactNode; onClick: () => void; danger?: boolean; disabled?: boolean }) {
   return (
     <button disabled={disabled} onClick={onClick} className={cn("flex items-center gap-2 rounded-md px-3 py-2 text-left hover:bg-muted disabled:opacity-40", danger && "text-destructive")}>
@@ -95,11 +48,56 @@ function MenuItem({ icon: Icon, children, onClick, danger, disabled }: { icon: t
   );
 }
 
+function ClassPicker() {
+  const tabs = useBoard((s) => s.tabs);
+  const activeTabId = useBoard((s) => s.activeTabId);
+  const { addTab, setActiveTab, renameTab, duplicateTab, closeTab } = useBoard.getState();
+  const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+  const active = tabs.find((t) => t.id === activeTabId) ?? tabs[0]!;
+  return (
+    <>
+      <button ref={btn} onClick={() => setOpen((o) => !o)} aria-label="Klas kiezen"
+        className="flex min-w-0 items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-sm font-semibold text-primary-foreground shadow">
+        <span className="truncate">{active.naam}</span><ChevronDown className="h-4 w-4 shrink-0" />
+      </button>
+      {open && (
+        <Popover anchor={btn.current} onClose={() => { setOpen(false); setEditing(null); }}>
+          <div className="flex w-64 flex-col gap-0.5 text-sm">
+            {tabs.map((t) => (
+              <div key={t.id} className={cn("group flex items-center rounded-md", t.id === activeTabId ? "bg-primary/10" : "hover:bg-muted")}>
+                {editing === t.id ? (
+                  <input autoFocus defaultValue={t.naam} maxLength={40}
+                    onBlur={(e) => { renameTab(t.id, e.target.value); setEditing(null); }}
+                    onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); if (e.key === "Escape") setEditing(null); }}
+                    className="sb-selectable m-1 flex-1 rounded border bg-card px-2 py-1 outline-none" />
+                ) : (
+                  <button className={cn("flex-1 truncate px-3 py-2 text-left", t.id === activeTabId && "font-semibold text-primary")}
+                    onClick={() => { setActiveTab(t.id); setOpen(false); }}>{t.naam}</button>
+                )}
+                <button aria-label="Hernoemen" title="Hernoemen" onClick={() => setEditing(t.id)} className="rounded p-1.5 text-muted-foreground hover:bg-muted"><Pencil className="h-3.5 w-3.5" /></button>
+                <button aria-label="Dupliceren" title="Dupliceren" disabled={tabs.length >= MAX_TABS} onClick={() => duplicateTab(t.id)} className="rounded p-1.5 text-muted-foreground hover:bg-muted disabled:opacity-30"><Copy className="h-3.5 w-3.5" /></button>
+                <button aria-label={tabs.length <= 1 ? "Leegmaken" : "Sluiten"} title={tabs.length <= 1 ? "Leegmaken" : "Sluiten"} onClick={() => {
+                  const last = tabs.length <= 1;
+                  if (window.confirm(last ? `Het bord "${t.naam}" leegmaken?` : `Klas "${t.naam}" sluiten? Alles op dit bord verdwijnt.`)) closeTab(t.id);
+                }} className="mr-1 rounded p-1.5 text-destructive hover:bg-muted"><X className="h-3.5 w-3.5" /></button>
+              </div>
+            ))}
+            <div className="my-1 h-px bg-border" />
+            <MenuItem icon={Plus} disabled={tabs.length >= MAX_TABS} onClick={() => addTab()}>{tabs.length >= MAX_TABS ? "Maximaal 10 klassen" : "Klas toevoegen"}</MenuItem>
+          </div>
+        </Popover>
+      )}
+    </>
+  );
+}
+
 export function Header() {
   const tabs = useBoard((s) => s.tabs);
   const activeTabId = useBoard((s) => s.activeTabId);
   const settings = useBoard((s) => s.settings);
-  const { addTab, setSettings, importTab } = useBoard.getState();
+  const { setSettings, importTab } = useBoard.getState();
   const [fs, setFs] = useState(false);
   const [styleOpen, setStyleOpen] = useState(false);
   const [info, setInfo] = useState(false);
@@ -152,21 +150,12 @@ export function Header() {
       <div className="flex min-w-0 items-center gap-2">
         {settings.logoZichtbaar ? (
           <button onClick={() => setSettings({ logoZichtbaar: false })} title="Logo verbergen" className="h-10 shrink-0">
-            {settings.logo ? <img src={settings.logo} alt="Schoollogo" className="h-10 w-auto max-w-[140px] object-contain" /> : (
-              <span className="flex h-10 items-center gap-2 pr-1">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-lg font-bold text-primary-foreground">S<span className="text-accent">.</span></span>
-                <span className="hidden text-base font-bold text-foreground lg:inline">Schoolbord</span>
-              </span>
-            )}
+            <img src={settings.logo ?? schoolLogo.url} alt="Schoollogo" className="h-10 w-auto max-w-[200px] object-contain" />
           </button>
         ) : (
           <button onClick={() => setSettings({ logoZichtbaar: true })} title="Logo tonen" className="shrink-0 rounded-md p-1.5 text-muted-foreground hover:bg-muted"><Eye className="h-4 w-4" /></button>
         )}
-        <div className="sb-scroll-x flex min-w-0 items-center gap-1 overflow-x-auto">
-          {tabs.map((t) => <TabButton key={t.id} id={t.id} naam={t.naam} active={t.id === activeTabId} />)}
-          <button onClick={addTab} disabled={tabs.length >= MAX_TABS} aria-label="Tabblad toevoegen" title={tabs.length >= MAX_TABS ? "Maximaal 10 tabbladen" : "Tabblad toevoegen"}
-            className="shrink-0 rounded-lg p-1.5 text-foreground hover:bg-muted disabled:opacity-30"><Plus className="h-5 w-5" /></button>
-        </div>
+        <ClassPicker />
       </div>
 
       <Clock />

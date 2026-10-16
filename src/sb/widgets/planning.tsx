@@ -137,8 +137,10 @@ export function Krijtbord({ data, update }: WidgetProps) {
   const [color, setColor] = useState<string>(CHALK[0]!);
   const [wiper, setWiper] = useState(false);
   const last = useRef<[number, number] | null>(null);
+  const imageRef = useRef<string | null>(data.image ?? null);
+  imageRef.current = data.image ?? null;
 
-  // Canvas op formaat brengen en opgeslagen afbeelding terugzetten
+  // Canvas op formaat brengen en de laatst opgeslagen tekening terugzetten
   useEffect(() => {
     const c = canvas.current, el = wrap.current;
     if (!c || !el) return;
@@ -146,10 +148,16 @@ export function Krijtbord({ data, update }: WidgetProps) {
       const dpr = window.devicePixelRatio || 1;
       const w = el.clientWidth, h = el.clientHeight;
       if (!w || !h) return;
-      c.width = w * dpr; c.height = h * dpr;
+      if (c.width === Math.round(w * dpr) && c.height === Math.round(h * dpr)) return;
+      // huidige inhoud vasthouden zodat er niets verdwijnt bij vergroten/verkleinen
+      let snap: string | null = null;
+      try { if (c.dataset["ready"]) snap = c.toDataURL("image/png"); } catch { /* */ }
+      c.dataset["ready"] = "1";
+      const src = snap ?? imageRef.current;
+      c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
       const ctx = c.getContext("2d")!;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (data.image) { const img = new Image(); img.onload = () => ctx.drawImage(img, 0, 0, w, h); img.src = data.image; }
+      if (src) { const img = new Image(); img.onload = () => ctx.drawImage(img, 0, 0, w, h); img.src = src; }
     };
     fit();
     const ro = new ResizeObserver(fit);
