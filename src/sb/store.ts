@@ -1,0 +1,265 @@
+import { create } from "zustand";
+import type { BoardState, Settings, Stroke, Tab, Widget } from "./types";
+import { DOCK_RESERVE, HEADER_H, MOBILE_BP, arrange, clampWidget } from "./geometry";
+
+export const STORAGE_KEY = "schoolbord:v1";
+export const MAX_TABS = 10;
+
+export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+
+export function newTab(naam: string): Tab {
+  return { id: uid(), naam, widgets: [], strokes: [] };
+}
+
+export function defaultState(): BoardState {
+  const t = newTab("Klas 1");
+  return {
+    version: 1,
+    activeTabId: t.id,
+    settings: { bordstijl: "wit", achtergrond: "donkerblauw", logoZichtbaar: true, logo: null },
+    tabs: [t],
+  };
+}
+
+const num = (v: unknown, d: number) => (typeof v === "number" && Number.isFinite(v) ? v : d);
+
+export function validateWidget(w: unknown): Widget | null {
+  if (!w || typeof w !== "object") return null;
+  const o = w as Record<string, unknown>;
+  if (typeof o.type !== "string") return null;
+  return {
+    id: typeof o.id === "string" ? o.id : uid(),
+    type: o.type,
+    x: num(o.x, 40),
+    y: num(o.y, 40),
+    w: Math.max(80, num(o.w, 320)),
+    h: Math.max(60, num(o.h, 240)),
+    scale: Math.min(2, Math.max(0.3, num(o.scale, 1))),
+    z: num(o.z, 1),
+    locked: !!o.locked,
+    collapsed: !!o.collapsed,
+    data: o.data && typeof o.data === "object" ? o.data : {},
+  };
+}
+
+export function validateTab(t: unknown): Tab | null {
+  if (!t || typeof t !== "object") return null;
+  const o = t as Record<string, unknown>;
+  if (typeof o.naam !== "string" || !Array.isArray(o.widgets)) return null;
+  const strokes = Array.isArray(o.strokes)
+    ? (o.strokes as Stroke[]).filter((s) => s && Array.isArray(s.points))
+    : [];
+  return {
+    id: typeof o.id === "string" ? o.id : uid(),
+    naam: o.naam.slice(0, 40) || "Klas",
+    widgets: o.widgets.map(validateWidget).filter((w): w is Widget => !!w),
+    strokes,
+  };
+}
+
+export function validateState(x: unknown): BoardState | null {
+  if (!x || typeof x !== "object") return null;
+  const o = x as Record<string, unknown>;
+  if (o.version !== 1 || !Array.isArray(o.tabs)) return null;
+  const tabs = o.tabs.map(validateTab).filter((t): t is Tab => !!t).slice(0, MAX_TABS);
+  if (!tabs.length) return null;
+  const s = (o.settings ?? {}) as Partial<Settings>;
+  const base = defaultState().settings;
+  return {
+    version: 1,
+    activeTabId: tabs.some((t) => t.id === o.activeTabId) ? (o.activeTabId as string) : tabs[0].id,
+    settings: {
+      bordstijl: s.bordstijl === "kleur" || s.bordstijl === "glas" ? s.bordstijl : "wit",
+      achtergrond: typeof s.achtergrond === "string" ? s.achtergrond : base.achtergrond,
+      logoZichtbaar: s.logoZichtbaar !== false,
+      logo: typeof s.logo === "string" ? s.logo : null,
+    },
+    tabs,
+  };
+}
+
+export function loadState(): BoardState {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return defaultState();
+    return validateState(JSON.parse(raw)) ?? defaultState();
+  } catch {
+    return defaultState();
+  }
+}
+
+export function nextTabName(tabs: Tab[]) {
+  let n = tabs.length + 1;
+  while (tabs.some((t) => t.naam === `Klas ${n}`)) n++;
+  return `Klas ${n}`;
+}
+
+export function boardSize() {
+  if (typeof window === "undefined") return { w: 1280, h: 700, mobile: false };
+  return {
+    w: window.innerWidth,
+    h: window.innerHeight - HEADER_H - DOCK_RESERVE,
+    mobile: window.innerWidth < MOBILE_BP,
+  };
+}
+
+interface UI {
+  hydrated: boolean;
+  drawing: boolean;
+  dockCollapsed: boolean;
+  arranging: boolean;
+}
+
+interface Actions {
+  hydrate: (s: BoardState) => void;
+  setUI: (p: Partial<UI>) => void;
+  setSettings: (p: Partial<Settings>) => void;
+  setActiveTab: (id: string) => void;
+  addTab: () => void;
+  renameTab: (id: string, naam: string) => void;
+  duplicateTab: (id: string) => void;
+  closeTab: (id: string) => void;
+  importTab: (t: Tab) => void;
+  addWidget: (type: string, size: { w: number; h: number }, data: unknown) => void;
+  updateWidget: (id: string, patch: Partial<Widget>) => void;
+  updateData: (id: string, patch: Record<string, unknown>) => void;
+  removeWidget: (id: string) => void;
+  bringToFront: (id: string) => void;
+  clampAll: () => void;
+  arrangeAll: () => void;
+  setStrokes: (strokes: Stroke[]) => void;
+}
+
+export type Store = BoardState & UI & Actions;
+
+const mapActive = (s: BoardState, fn: (t: Tab) => Tab): Partial<BoardState> => ({
+  tabs: s.tabs.map((t) => (t.id === s.activeTabId ? fn(t) : t)),
+});
+
+const mapWidget = (s: BoardState, id: string, fn: (w: Widget) => Widget) =>
+  mapActive(s, (t) => ({ ...t, widgets: t.widgets.map((w) => (w.id === id ? fn(w) : w)) }));
+
+export const useBoard = create<Store>((set, get) => ({
+  ...defaultState(),
+  hydrated: false,
+  drawing: false,
+  dockCollapsed: false,
+  arranging: false,
+
+  hydrate: (s) => set({ ...s, hydrated: true }),
+  setUI: (p) => set(p),
+  setSettings: (p) => set((s) => ({ settings: { ...s.settings, ...p } })),
+  setActiveTab: (id) => set({ activeTabId: id }),
+  addTab: () =>
+    set((s) => {
+      if (s.tabs.length >= MAX_TABS) return {};
+      const t = newTab(nextTabName(s.tabs));
+      return { tabs: [...s.tabs, t], activeTabId: t.id };
+    }),
+  renameTab: (id, naam) =>
+    set((s) => ({
+      tabs: s.tabs.map((t) => (t.id === id ? { ...t, naam: naam.trim().slice(0, 40) || t.naam } : t)),
+    })),
+  duplicateTab: (id) =>
+    set((s) => {
+      if (s.tabs.length >= MAX_TABS) return {};
+      const src = s.tabs.find((t) => t.id === id);
+      if (!src) return {};
+      const copy: Tab = JSON.parse(JSON.stringify(src));
+      copy.id = uid();
+      copy.naam = `${src.naam} (kopie)`.slice(0, 40);
+      copy.widgets.forEach((w) => (w.id = uid()));
+      const idx = s.tabs.indexOf(src);
+      const tabs = [...s.tabs];
+      tabs.splice(idx + 1, 0, copy);
+      return { tabs, activeTabId: copy.id };
+    }),
+  closeTab: (id) =>
+    set((s) => {
+      if (s.tabs.length <= 1) {
+        return { tabs: s.tabs.map((t) => ({ ...t, widgets: [], strokes: [] })) };
+      }
+      const idx = s.tabs.findIndex((t) => t.id === id);
+      const tabs = s.tabs.filter((t) => t.id !== id);
+      const activeTabId =
+        s.activeTabId === id ? tabs[Math.max(0, idx - 1)].id : s.activeTabId;
+      return { tabs, activeTabId };
+    }),
+  importTab: (t) =>
+    set((s) => {
+      if (s.tabs.length >= MAX_TABS) return {};
+      const tab = { ...t, id: uid(), widgets: t.widgets.map((w) => ({ ...w, id: uid() })) };
+      return { tabs: [...s.tabs, tab], activeTabId: tab.id };
+    }),
+  addWidget: (type, size, data) =>
+    set((s) => {
+      const tab = s.tabs.find((t) => t.id === s.activeTabId)!;
+      const b = boardSize();
+      const off = (tab.widgets.length % 6) * 28;
+      const z = Math.max(0, ...tab.widgets.map((w) => w.z)) + 1;
+      const w = Math.min(size.w, b.w - 32);
+      const widget: Widget = clampWidget(
+        {
+          id: uid(),
+          type,
+          x: (b.w - w) / 2 + off - 70,
+          y: Math.max(16, (b.h - size.h) / 2 + off - 70),
+          w,
+          h: size.h,
+          scale: 1,
+          z,
+          locked: false,
+          collapsed: false,
+          data,
+        },
+        b.w,
+        b.h,
+        b.mobile,
+      );
+      return mapActive(s, (t) => ({ ...t, widgets: [...t.widgets, widget] }));
+    }),
+  updateWidget: (id, patch) => set((s) => mapWidget(s, id, (w) => ({ ...w, ...patch }))),
+  updateData: (id, patch) =>
+    set((s) => mapWidget(s, id, (w) => ({ ...w, data: { ...w.data, ...patch } }))),
+  removeWidget: (id) =>
+    set((s) => mapActive(s, (t) => ({ ...t, widgets: t.widgets.filter((w) => w.id !== id) }))),
+  bringToFront: (id) =>
+    set((s) => {
+      const tab = s.tabs.find((t) => t.id === s.activeTabId)!;
+      const max = Math.max(0, ...tab.widgets.map((w) => w.z));
+      const cur = tab.widgets.find((w) => w.id === id);
+      if (!cur || cur.z === max) return {};
+      return mapWidget(s, id, (w) => ({ ...w, z: max + 1 }));
+    }),
+  clampAll: () =>
+    set((s) => {
+      const b = boardSize();
+      return {
+        tabs: s.tabs.map((t) => ({ ...t, widgets: t.widgets.map((w) => clampWidget(w, b.w, b.h, b.mobile)) })),
+      };
+    }),
+  arrangeAll: () => {
+    const b = boardSize();
+    set((s) => ({ ...mapActive(s, (t) => ({ ...t, widgets: arrange(t.widgets, b.w, b.h, b.mobile) })), arranging: true }));
+    setTimeout(() => get().setUI({ arranging: false }), 260);
+  },
+  setStrokes: (strokes) => set((s) => mapActive(s, (t) => ({ ...t, strokes }))),
+}));
+
+export const useActiveTab = () =>
+  useBoard((s) => s.tabs.find((t) => t.id === s.activeTabId) ?? s.tabs[0]);
+
+let saveTimer: ReturnType<typeof setTimeout> | undefined;
+useBoard.subscribe((s, prev) => {
+  if (!s.hydrated) return;
+  if (s.tabs === prev.tabs && s.settings === prev.settings && s.activeTabId === prev.activeTabId) return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try {
+      const data: BoardState = { version: 1, activeTabId: s.activeTabId, settings: s.settings, tabs: s.tabs };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch {
+      /* opslag vol of geblokkeerd: stil falen */
+    }
+  }, 300);
+});

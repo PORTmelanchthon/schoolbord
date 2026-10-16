@@ -1,0 +1,53 @@
+export type Bordstijl = "wit" | "kleur" | "glas";
+
+export interface Widget {
+  id: string;
+  type: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  scale: number;
+  z: number;
+  locked: boolean;
+  collapsed: boolean;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  data: any;
+}
+
+export type DrawTool = "pen" | "marker" | "gum";
+
+export interface Stroke {
+  tool: DrawTool;
+  color: string;
+  size: number;
+  points: [number, number][];
+}
+
+export interface Tab {
+  id: string;
+  naam: string;
+  widgets: Widget[];
+  strokes: Stroke[];
+}
+
+export interface Settings {
+  bordstijl: Bordstijl;
+  achtergrond: string; // preset id or #hex
+  logoZichtbaar: boolean;
+  logo: string | null; // data URL
+}
+
+export interface BoardState {
+  version: 1;
+  activeTabId: string;
+  settings: Settings;
+  tabs: Tab[];
+}
+
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
