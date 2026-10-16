@@ -37,7 +37,7 @@ export function beep(times = 3) {
 export function randInt(max: number) {
   const a = new Uint32Array(1);
   crypto.getRandomValues(a);
-  return a[0] % max;
+  return a[0]! % max;
 }
 
 export function fmtMs(ms: number, hundredths = false) {

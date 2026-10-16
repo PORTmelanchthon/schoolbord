@@ -12,7 +12,7 @@ describe("Rangschikken", () => {
     const out = arrange(ws, 1280, 700, false);
     expect(out.find((x) => x.id === "lock")).toMatchObject({ x: 500, y: 200 });
     for (let i = 0; i < out.length; i++)
-      for (let j = i + 1; j < out.length; j++) expect(intersects(rectOf(out[i]), rectOf(out[j]))).toBe(false);
+      for (let j = i + 1; j < out.length; j++) expect(intersects(rectOf(out[i]!), rectOf(out[j]!))).toBe(false);
   });
   it("schaalt niet kleiner dan 60%", () => {
     const ws = Array.from({ length: 30 }, (_, i) => w(String(i), 0, 0));

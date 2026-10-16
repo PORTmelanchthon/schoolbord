@@ -95,7 +95,7 @@ const NOTE_COLORS: Record<string, string> = {
 };
 export function Notities({ data, update }: WidgetProps) {
   return (
-    <div className={cn("flex h-full flex-col rounded-b-xl", NOTE_COLORS[data.color] ?? NOTE_COLORS.geel)}>
+    <div className={cn("flex h-full flex-col rounded-b-xl", NOTE_COLORS[data.color] ?? NOTE_COLORS["geel"])}>
       <div className="flex items-center gap-1.5 border-b border-foreground/10 px-2 py-1.5">
         {Object.keys(NOTE_COLORS).map((c) => (
           <button

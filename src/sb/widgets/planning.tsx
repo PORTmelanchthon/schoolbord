@@ -27,7 +27,7 @@ export const PICTOS: Record<string, { icon: LucideIcon; label: string }> = {
 
 export interface Row { id: string; time: string; text: string; icon: string; done: boolean }
 
-const toMin = (t: string) => { const [h, m] = t.split(":").map(Number); return h * 60 + (m || 0); };
+const toMin = (t: string) => { const [h, m] = t.split(":").map(Number); return (h ?? 0) * 60 + (m || 0); };
 export const sortRows = (rows: Row[]) => [...rows].sort((a, b) => toMin(a.time) - toMin(b.time));
 
 function RowItem({ row, active, progress, leftMin, onChange, onDelete }: {
@@ -76,7 +76,7 @@ export function Dagplanning({ data, update }: WidgetProps) {
 
   const activeIdx = rows.findIndex((r, i) => {
     const start = toMin(r.time);
-    const end = rows[i + 1] ? toMin(rows[i + 1].time) : start + 45;
+    const end = rows[i + 1] ? toMin(rows[i + 1]!.time) : start + 45;
     return nowMin >= start && nowMin < end && end > start;
   });
 
@@ -103,7 +103,7 @@ export function Dagplanning({ data, update }: WidgetProps) {
             <ul className="space-y-1.5">
               {rows.map((r, i) => {
                 const start = toMin(r.time);
-                const end = rows[i + 1] ? toMin(rows[i + 1].time) : start + 45;
+                const end = rows[i + 1] ? toMin(rows[i + 1]!.time) : start + 45;
                 return (
                   <RowItem key={r.id} row={r} active={i === activeIdx}
                     progress={Math.min(1, (nowMin - start) / Math.max(1, end - start))}
@@ -134,7 +134,7 @@ const CHALK = ["#f8f8f2", "#ffe066", "#ff8fc7", "#8fd3ff"];
 export function Krijtbord({ data, update }: WidgetProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
-  const [color, setColor] = useState(CHALK[0]);
+  const [color, setColor] = useState<string>(CHALK[0]!);
   const [wiper, setWiper] = useState(false);
   const last = useRef<[number, number] | null>(null);
 

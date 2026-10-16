@@ -39,18 +39,18 @@ function Die({ face, mode, rolling }: { face: string; mode: string; rolling: boo
 }
 export function Dobbelstenen({ data, update }: WidgetProps) {
   const mode = MODES[data.mode] ? data.mode : "ogen";
-  const faces = MODES[mode].faces;
+  const faces = MODES[mode]!.faces;
   const [rolling, setRolling] = useState(false);
   const [shown, setShown] = useState<string[]>(data.values);
   useEffect(() => { if (!rolling) setShown(data.values); }, [data.values, rolling]);
-  const values: string[] = Array.from({ length: data.count }, (_, i) => shown[i] ?? faces[0]);
+  const values: string[] = Array.from({ length: data.count }, (_, i) => shown[i] ?? faces[0]!);
   const roll = () => {
     if (rolling) return;
     setRolling(true);
-    const id = setInterval(() => setShown(Array.from({ length: data.count }, () => faces[randInt(faces.length)])), 80);
+    const id = setInterval(() => setShown(Array.from({ length: data.count }, () => faces[randInt(faces.length)]!)), 80);
     setTimeout(() => {
       clearInterval(id);
-      const final = Array.from({ length: data.count }, () => faces[randInt(faces.length)]);
+      const final = Array.from({ length: data.count }, () => faces[randInt(faces.length)]!);
       update({ values: final });
       setShown(final);
       setRolling(false);
@@ -91,11 +91,11 @@ export function Namenkiezer({ data, update }: WidgetProps) {
   const kies = () => {
     if (!pool.length || anim) return;
     let i = 0;
-    const id = setInterval(() => setAnim(pool[randInt(pool.length)] + "\u200b".repeat(i++ % 2)), 70);
+    const id = setInterval(() => setAnim(pool[randInt(pool.length)]! + "\u200b".repeat(i++ % 2)), 70);
     setTimeout(() => {
       clearInterval(id);
       setAnim(null);
-      const pick = pool[randInt(pool.length)];
+      const pick = pool[randInt(pool.length)]!;
       update({ current: pick, drawn: data.skip ? [...data.drawn, pick] : data.drawn });
     }, 900);
   };
@@ -214,7 +214,7 @@ export function parseMedia(raw: string): { kind: "youtube" | "spotify"; src: str
   let id: string | null = null;
   if (host === "youtube.com" || host === "youtube-nocookie.com") {
     if (u.pathname === "/watch") id = u.searchParams.get("v");
-    else { const m = u.pathname.match(/^\/(shorts|embed|live)\/([\w-]{6,})/); if (m) id = m[2]; }
+    else { const m = u.pathname.match(/^\/(shorts|embed|live)\/([\w-]{6,})/); if (m) id = m[2] ?? null; }
   } else if (host === "youtu.be") id = u.pathname.slice(1).split("/")[0] || null;
   if (id && /^[\w-]{6,}$/.test(id)) return { kind: "youtube", src: `https://www.youtube-nocookie.com/embed/${id}?rel=0&modestbranding=1` };
   if (host === "open.spotify.com") {

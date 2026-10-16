@@ -43,11 +43,11 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
     e.stopPropagation();
     e.currentTarget.setPointerCapture(e.pointerId);
     drag.current = { px: e.clientX, py: e.clientY, w: widget };
-    (e.currentTarget as HTMLElement).dataset.dir = dir;
+    (e.currentTarget as HTMLElement).dataset["dir"] = dir;
   };
   const onResizeMove = (e: React.PointerEvent) => {
     const d = drag.current;
-    const dir = (e.currentTarget as HTMLElement).dataset.dir as Dir | undefined;
+    const dir = (e.currentTarget as HTMLElement).dataset["dir"] as Dir | undefined;
     if (!d || !dir) return;
     const o = d.w;
     const dx = e.clientX - d.px, dy = e.clientY - d.py;

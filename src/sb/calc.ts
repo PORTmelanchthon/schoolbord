@@ -12,18 +12,18 @@ function tokenize(src: string): Tok[] {
   const out: Tok[] = [];
   let i = 0;
   while (i < s.length) {
-    const c = s[i];
+    const c = s[i]!;
     if (c === " ") { i++; continue; }
     if (/[0-9.]/.test(c)) {
       let j = i;
-      while (j < s.length && /[0-9.]/.test(s[j])) j++;
+      while (j < s.length && /[0-9.]/.test(s[j]!)) j++;
       const v = Number(s.slice(i, j));
       if (!Number.isFinite(v)) throw new Error("Ongeldig getal");
       out.push({ t: "n", v });
       i = j;
     } else if (/[a-z]/i.test(c)) {
       let j = i;
-      while (j < s.length && /[a-z]/i.test(s[j])) j++;
+      while (j < s.length && /[a-z]/i.test(s[j]!)) j++;
       out.push({ t: "id", v: s.slice(i, j).toLowerCase() });
       i = j;
     } else if ("+-*/^%()".includes(c)) {
@@ -50,7 +50,7 @@ export function evaluate(src: string, deg = true): number {
   function expr(): number {
     let v = term();
     while (isOp("+") || isOp("-")) {
-      const o = toks[p++].v;
+      const o = toks[p++]!.v;
       const r = term();
       v = o === "+" ? v + r : v - r;
     }
@@ -59,7 +59,7 @@ export function evaluate(src: string, deg = true): number {
   function term(): number {
     let v = power();
     while (isOp("*") || isOp("/")) {
-      const o = toks[p++].v;
+      const o = toks[p++]!.v;
       const r = power();
       v = o === "*" ? v * r : v / r;
     }

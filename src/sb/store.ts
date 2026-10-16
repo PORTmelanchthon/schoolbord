@@ -25,7 +25,8 @@ const num = (v: unknown, d: number) => (typeof v === "number" && Number.isFinite
 
 export function validateWidget(w: unknown): Widget | null {
   if (!w || typeof w !== "object") return null;
-  const o = w as Record<string, unknown>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const o = w as any;
   if (typeof o.type !== "string") return null;
   return {
     id: typeof o.id === "string" ? o.id : uid(),
@@ -44,7 +45,8 @@ export function validateWidget(w: unknown): Widget | null {
 
 export function validateTab(t: unknown): Tab | null {
   if (!t || typeof t !== "object") return null;
-  const o = t as Record<string, unknown>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const o = t as any;
   if (typeof o.naam !== "string" || !Array.isArray(o.widgets)) return null;
   const strokes = Array.isArray(o.strokes)
     ? (o.strokes as Stroke[]).filter((s) => s && Array.isArray(s.points))
@@ -59,7 +61,8 @@ export function validateTab(t: unknown): Tab | null {
 
 export function validateState(x: unknown): BoardState | null {
   if (!x || typeof x !== "object") return null;
-  const o = x as Record<string, unknown>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const o = x as any;
   if (o.version !== 1 || !Array.isArray(o.tabs)) return null;
   const tabs = o.tabs.map(validateTab).filter((t): t is Tab => !!t).slice(0, MAX_TABS);
   if (!tabs.length) return null;
@@ -67,7 +70,7 @@ export function validateState(x: unknown): BoardState | null {
   const base = defaultState().settings;
   return {
     version: 1,
-    activeTabId: tabs.some((t) => t.id === o.activeTabId) ? (o.activeTabId as string) : tabs[0].id,
+    activeTabId: tabs.some((t) => t.id === o.activeTabId) ? (o.activeTabId as string) : tabs[0]!.id,
     settings: {
       bordstijl: s.bordstijl === "kleur" || s.bordstijl === "glas" ? s.bordstijl : "wit",
       achtergrond: typeof s.achtergrond === "string" ? s.achtergrond : base.achtergrond,
@@ -182,7 +185,7 @@ export const useBoard = create<Store>((set, get) => ({
       const idx = s.tabs.findIndex((t) => t.id === id);
       const tabs = s.tabs.filter((t) => t.id !== id);
       const activeTabId =
-        s.activeTabId === id ? tabs[Math.max(0, idx - 1)].id : s.activeTabId;
+        s.activeTabId === id ? tabs[Math.max(0, idx - 1)]!.id : s.activeTabId;
       return { tabs, activeTabId };
     }),
   importTab: (t) =>
@@ -247,7 +250,7 @@ export const useBoard = create<Store>((set, get) => ({
 }));
 
 export const useActiveTab = () =>
-  useBoard((s) => s.tabs.find((t) => t.id === s.activeTabId) ?? s.tabs[0]);
+  useBoard((s) => s.tabs.find((t) => t.id === s.activeTabId) ?? s.tabs[0]!);
 
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 useBoard.subscribe((s, prev) => {

@@ -9,7 +9,8 @@ const COLORS = ["#111111", "#ffffff", "#00447C", "#EE257D", "#16a34a", "#dc2626"
 const SIZES = [3, 7, 14];
 
 export function drawStroke(ctx: CanvasRenderingContext2D, s: Stroke) {
-  const pts = s.points;
+  const pts = s.points as [number, number][];
+  const P = (i: number) => pts[i]!;
   if (!pts.length) return;
   ctx.save();
   ctx.lineCap = "round";
@@ -19,13 +20,13 @@ export function drawStroke(ctx: CanvasRenderingContext2D, s: Stroke) {
   ctx.strokeStyle = s.color;
   ctx.lineWidth = s.tool === "marker" ? s.size * 3 : s.tool === "gum" ? s.size * 4 : s.size;
   ctx.beginPath();
-  ctx.moveTo(pts[0][0], pts[0][1]);
-  if (pts.length === 1) ctx.lineTo(pts[0][0] + 0.1, pts[0][1]);
+  ctx.moveTo(P(0)[0], P(0)[1]);
+  if (pts.length === 1) ctx.lineTo(P(0)[0] + 0.1, P(0)[1]);
   for (let i = 1; i < pts.length - 1; i++) {
-    const mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2;
-    ctx.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
+    const mx = (P(i)[0] + P(i + 1)[0]) / 2, my = (P(i)[1] + P(i + 1)[1]) / 2;
+    ctx.quadraticCurveTo(P(i)[0], P(i)[1], mx, my);
   }
-  if (pts.length > 1) ctx.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
+  if (pts.length > 1) ctx.lineTo(P(pts.length - 1)[0], P(pts.length - 1)[1]);
   ctx.stroke();
   ctx.restore();
 }
@@ -37,8 +38,8 @@ export function DrawLayer() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const current = useRef<Stroke | null>(null);
   const [tool, setTool] = useState<DrawTool>("pen");
-  const [color, setColor] = useState(COLORS[2]);
-  const [size, setSize] = useState(SIZES[1]);
+  const [color, setColor] = useState<string>(COLORS[2]!);
+  const [size, setSize] = useState<number>(SIZES[1]!);
   const [tb, setTb] = useState({ x: 16, y: 16 });
   const tbDrag = useRef<{ px: number; py: number; x: number; y: number } | null>(null);
 
