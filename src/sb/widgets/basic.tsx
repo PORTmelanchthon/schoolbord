@@ -1,0 +1,272 @@
+import { useEffect, useRef, useState } from "react";
+import { Pause, Play, RotateCcw, Flag } from "lucide-react";
+import type { WidgetProps } from "../registry";
+import { beep, fmtMs, useNow } from "../hooks";
+import { cn } from "@/lib/utils";
+
+const btn =
+  "rounded-lg px-3 py-2 text-sm font-semibold transition active:scale-95 bg-muted text-foreground hover:bg-muted/70";
+
+/* ---------------- Timer ---------------- */
+export function Timer({ data, update }: WidgetProps) {
+  const now = useNow(200, data.running);
+  const left = data.running ? Math.max(0, data.endAt - now) : data.remaining;
+  const fired = useRef(false);
+
+  useEffect(() => {
+    if (data.running && left <= 0 && !fired.current) {
+      fired.current = true;
+      beep(3);
+      update({ running: false, remaining: 0, endAt: null, done: true });
+    }
+    if (left > 0) fired.current = false;
+  }, [left, data.running, update]);
+
+  const add = (ms: number) => {
+    if (data.running) update({ endAt: data.endAt + ms, done: false });
+    else update({ remaining: Math.max(0, data.remaining + ms), done: false });
+  };
+
+  return (
+    <div className={cn("flex h-full flex-col items-center justify-center gap-3 p-3", data.done && "sb-flash rounded-b-xl")}>
+      <div
+        className={cn(
+          "font-mono text-[clamp(2.5rem,12cqw,7rem)] font-bold leading-none tabular-nums",
+          data.running ? "text-warning" : "text-foreground",
+        )}
+      >
+        {fmtMs(left)}
+      </div>
+      <div className="flex flex-wrap justify-center gap-1.5">
+        {[
+          ["+10 min", 600000],
+          ["+1 min", 60000],
+          ["+10 sec", 10000],
+          ["+1 sec", 1000],
+        ].map(([l, ms]) => (
+          <button key={l} className={btn} onClick={() => add(ms as number)}>
+            {l}
+          </button>
+        ))}
+      </div>
+      <div className="flex gap-2">
+        {data.running ? (
+          <button
+            className={cn(btn, "bg-warning text-warning-foreground hover:bg-warning/90")}
+            onClick={() => update({ running: false, remaining: Math.max(0, data.endAt - Date.now()), endAt: null })}
+          >
+            <Pause className="mr-1 inline h-4 w-4" /> Pauze
+          </button>
+        ) : (
+          <button
+            className={cn(btn, "bg-primary text-primary-foreground hover:bg-primary/90")}
+            disabled={data.remaining <= 0}
+            onClick={() =>
+              update({ running: true, endAt: Date.now() + data.remaining, laatst: data.remaining, done: false })
+            }
+          >
+            <Play className="mr-1 inline h-4 w-4" /> Start
+          </button>
+        )}
+        <button
+          className={btn}
+          onClick={() =>
+            update({
+              running: false,
+              endAt: null,
+              done: false,
+              remaining: !data.running && data.remaining === data.laatst ? 0 : (data.laatst ?? 0),
+            })
+          }
+        >
+          <RotateCcw className="mr-1 inline h-4 w-4" /> Reset
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- Notities ---------------- */
+const NOTE_COLORS: Record<string, string> = {
+  geel: "sb-note-geel",
+  wit: "sb-note-wit",
+  blauw: "sb-note-blauw",
+  magenta: "sb-note-magenta",
+};
+export function Notities({ data, update }: WidgetProps) {
+  return (
+    <div className={cn("flex h-full flex-col rounded-b-xl", NOTE_COLORS[data.color] ?? NOTE_COLORS["geel"])}>
+      <div className="flex items-center gap-1.5 border-b border-foreground/10 px-2 py-1.5">
+        {Object.keys(NOTE_COLORS).map((c) => (
+          <button
+            key={c}
+            aria-label={`Kleur ${c}`}
+            onClick={() => update({ color: c })}
+            className={cn("h-6 w-6 rounded-full border-2", NOTE_COLORS[c], data.color === c ? "border-foreground" : "border-foreground/20")}
+          />
+        ))}
+        <div className="ml-auto flex gap-1">
+          <button className="rounded px-2 text-sm font-bold hover:bg-foreground/10" onClick={() => update({ fontSize: Math.max(12, data.fontSize - 4) })}>
+            a
+          </button>
+          <button className="rounded px-2 text-lg font-bold hover:bg-foreground/10" onClick={() => update({ fontSize: Math.min(120, data.fontSize + 4) })}>
+            A
+          </button>
+        </div>
+      </div>
+      <textarea
+        value={data.text}
+        onChange={(e) => update({ text: e.target.value })}
+        placeholder="Typ hier…"
+        className="sb-selectable flex-1 resize-none bg-transparent p-3 leading-snug outline-none placeholder:text-foreground/40"
+        style={{ fontSize: data.fontSize }}
+      />
+    </div>
+  );
+}
+
+/* ---------------- Stoplicht ---------------- */
+const LIGHTS = [
+  { key: "rood", cls: "sb-light-rood" },
+  { key: "oranje", cls: "sb-light-oranje" },
+  { key: "groen", cls: "sb-light-groen" },
+] as const;
+export function Stoplicht({ data, update }: WidgetProps) {
+  return (
+    <div className="flex h-full flex-col items-center justify-center gap-3 p-3">
+      <div className="flex flex-col gap-3 rounded-3xl bg-foreground p-3 shadow-inner">
+        {LIGHTS.map((l) => (
+          <button
+            key={l.key}
+            aria-label={data.labels[l.key]}
+            onClick={() => update({ active: data.active === l.key ? null : l.key })}
+            className={cn(
+              "h-16 w-16 rounded-full transition",
+              l.cls,
+              data.active === l.key ? "sb-light-on" : "opacity-25",
+            )}
+          />
+        ))}
+      </div>
+      <div className="min-h-[2.5rem] text-center text-3xl font-bold text-foreground">
+        {data.active ? data.labels[data.active] : ""}
+      </div>
+    </div>
+  );
+}
+export function StoplichtSettings({ data, update }: WidgetProps) {
+  return (
+    <div className="space-y-2">
+      {LIGHTS.map((l) => (
+        <label key={l.key} className="flex items-center gap-2 text-sm">
+          <span className={cn("h-4 w-4 shrink-0 rounded-full", l.cls)} />
+          <input
+            className="sb-selectable w-full rounded border bg-background px-2 py-1"
+            value={data.labels[l.key]}
+            onChange={(e) => update({ labels: { ...data.labels, [l.key]: e.target.value } })}
+          />
+        </label>
+      ))}
+    </div>
+  );
+}
+
+/* ---------------- Analoge klok ---------------- */
+export function Klok({ data }: WidgetProps) {
+  const now = new Date(useNow(1000));
+  const s = now.getSeconds();
+  const m = now.getMinutes() + s / 60;
+  const h = (now.getHours() % 12) + m / 60;
+  const style = data.stijl as "school" | "modern" | "krijt";
+  const face = style === "krijt" ? "var(--sb-chalk)" : style === "modern" ? "var(--foreground)" : "var(--card)";
+  const ink = style === "school" ? "var(--foreground)" : "var(--card)";
+  const hand = (deg: number, len: number, w: number, color: string) => (
+    <line x1="100" y1="100" x2="100" y2={100 - len} stroke={color} strokeWidth={w} strokeLinecap="round" transform={`rotate(${deg} 100 100)`} />
+  );
+  return (
+    <div className="flex h-full items-center justify-center p-3">
+      <svg viewBox="0 0 200 200" className="h-full max-h-full w-full">
+        <circle cx="100" cy="100" r="95" fill={face} stroke={style === "school" ? "var(--primary)" : ink} strokeWidth={style === "school" ? 8 : 3} />
+        {Array.from({ length: 60 }).map((_, i) => (
+          <line key={i} x1="100" y1="10" x2="100" y2={i % 5 === 0 ? 22 : 15} stroke={ink} strokeWidth={i % 5 === 0 ? 3 : 1} transform={`rotate(${i * 6} 100 100)`} opacity={style === "modern" && i % 5 ? 0 : 1} />
+        ))}
+        {style !== "modern" &&
+          Array.from({ length: 12 }).map((_, i) => {
+            const a = ((i + 1) * 30 * Math.PI) / 180;
+            return (
+              <text key={i} x={100 + Math.sin(a) * 66} y={100 - Math.cos(a) * 66 + 7} textAnchor="middle" fontSize="19" fontWeight="600" fill={ink} fontFamily={style === "krijt" ? "cursive" : "inherit"}>
+                {i + 1}
+              </text>
+            );
+          })}
+        {hand(h * 30, 48, 7, ink)}
+        {hand(m * 6, 70, 4.5, ink)}
+        {hand(s * 6, 78, 2, "var(--accent)")}
+        <circle cx="100" cy="100" r="5" fill="var(--accent)" />
+      </svg>
+    </div>
+  );
+}
+export function KlokSettings({ data, update }: WidgetProps) {
+  return (
+    <div className="flex gap-1">
+      {[["school", "Schoolklok"], ["modern", "Modern"], ["krijt", "Krijt"]].map(([k, l]) => (
+        <button key={k} onClick={() => update({ stijl: k })} className={cn("flex-1 rounded px-2 py-1 text-sm", data.stijl === k ? "bg-primary text-primary-foreground" : "bg-muted")}>
+          {l}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/* ---------------- Stopwatch ---------------- */
+export function Stopwatch({ data, update }: WidgetProps) {
+  const now = useNow(33, data.running);
+  const elapsed = data.running ? data.elapsed + (now - data.startAt) : data.elapsed;
+  const [, force] = useState(0);
+  return (
+    <div className="flex h-full flex-col items-center gap-2 p-3">
+      {data.analoog && (
+        <svg viewBox="0 0 100 100" className="h-24 w-24 shrink-0">
+          <circle cx="50" cy="50" r="46" fill="var(--card)" stroke="var(--primary)" strokeWidth="4" />
+          <line x1="50" y1="50" x2="50" y2="10" stroke="var(--accent)" strokeWidth="2.5" strokeLinecap="round" transform={`rotate(${((elapsed / 1000) % 60) * 6} 50 50)`} />
+          <circle cx="50" cy="50" r="3" fill="var(--accent)" />
+        </svg>
+      )}
+      <div className="font-mono text-[clamp(2rem,11cqw,5rem)] font-bold tabular-nums leading-none text-foreground">{fmtMs(elapsed, true)}</div>
+      <div className="flex gap-2">
+        {data.running ? (
+          <button className={cn(btn, "bg-warning text-warning-foreground")} onClick={() => update({ running: false, elapsed })}>
+            <Pause className="mr-1 inline h-4 w-4" />Pauze
+          </button>
+        ) : (
+          <button className={cn(btn, "bg-primary text-primary-foreground")} onClick={() => update({ running: true, startAt: Date.now() })}>
+            <Play className="mr-1 inline h-4 w-4" />Start
+          </button>
+        )}
+        <button className={btn} disabled={!data.running} onClick={() => update({ laps: [elapsed, ...data.laps].slice(0, 99) })}>
+          <Flag className="mr-1 inline h-4 w-4" />Ronde
+        </button>
+        <button className={btn} onClick={() => { update({ running: false, elapsed: 0, laps: [] }); force((n) => n + 1); }}>
+          <RotateCcw className="mr-1 inline h-4 w-4" />Reset
+        </button>
+      </div>
+      <ol className="w-full flex-1 overflow-y-auto text-sm">
+        {data.laps.map((l: number, i: number) => (
+          <li key={i} className="flex justify-between border-b border-border py-1 font-mono tabular-nums">
+            <span className="text-muted-foreground">Ronde {data.laps.length - i}</span>
+            <span>{fmtMs(l, true)}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+export function StopwatchSettings({ data, update }: WidgetProps) {
+  return (
+    <label className="flex items-center gap-2 text-sm">
+      <input type="checkbox" checked={!!data.analoog} onChange={(e) => update({ analoog: e.target.checked })} />
+      Analoge wijzerplaat tonen
+    </label>
+  );
+}

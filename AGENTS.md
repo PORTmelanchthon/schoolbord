@@ -8,3 +8,6 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Schoolbord app lives in `src/sb/`: add widgets only via one entry in `src/sb/registry.tsx` — keeps header/dock/storage untouched when extending.
+- All board state is client-only (zustand in `src/sb/store.ts`, localStorage `schoolbord:v1`, validated on load/import) — product promise: no backend, no account, no tracking.
