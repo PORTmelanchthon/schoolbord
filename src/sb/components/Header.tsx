@@ -33,7 +33,7 @@ function Clock() {
   const datum = new Intl.DateTimeFormat("nl-NL", { weekday: "long", day: "numeric", month: "long" }).format(now);
   const tijd = new Intl.DateTimeFormat("nl-NL", { hour: "2-digit", minute: "2-digit" }).format(now);
   return (
-    <div className="whitespace-nowrap px-3 text-center font-semibold text-foreground">
+    <div className="whitespace-nowrap px-1 sm:px-3 text-center font-semibold text-foreground">
       <span className="hidden text-lg md:inline">{datum.charAt(0).toUpperCase() + datum.slice(1)} <span className="text-accent">•</span> </span>
       <span className="text-lg tabular-nums">{tijd}</span>
     </div>
