@@ -1,0 +1,4 @@
+# Lesplanning
+- [x] Drie beginregels vanaf huidige tijd en instelbare lesduur 45/60/75 minuten.
+- [x] Rustige regels met symbolen, plusknop en verwijderen.
+- [x] Tests en controle van toevoegen, aanpassen, verwijderen en bewaren op desktop.
