@@ -15,8 +15,8 @@ import { cn } from "@/lib/utils";
 export const PICTOS: Record<string, { icon: LucideIcon; label: string }> = {
   boek: { icon: BookOpen, label: "Lezen" }, pen: { icon: PenLine, label: "Schrijven" },
   laptop: { icon: Laptop, label: "Laptop" }, groep: { icon: Users, label: "Groepswerk" },
-  stilte: { icon: VolumeX, label: "Stilte" }, pauze: { icon: Coffee, label: "Pauze" },
-  presentatie: { icon: Presentation, label: "Presentatie" }, toets: { icon: ClipboardCheck, label: "Toets" },
+  stilte: { icon: VolumeX, label: "Zelfstandig werken" }, pauze: { icon: Coffee, label: "Pauze" },
+  presentatie: { icon: Presentation, label: "Instructie" }, toets: { icon: ClipboardCheck, label: "Toets" },
   video: { icon: Video, label: "Video" }, muziek: { icon: Music, label: "Muziek" },
   sport: { icon: Dumbbell, label: "Sport" }, opruimen: { icon: Trash2, label: "Opruimen" },
   vraag: { icon: HelpCircle, label: "Vragen" }, lamp: { icon: Lightbulb, label: "Idee" },
