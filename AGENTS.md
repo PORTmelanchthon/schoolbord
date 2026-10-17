@@ -11,3 +11,4 @@
 
 - Schoolbord app lives in `src/sb/`: add widgets only via one entry in `src/sb/registry.tsx` — keeps header/dock/storage untouched when extending.
 - All board state is client-only (zustand in `src/sb/store.ts`, localStorage `schoolbord:v1`, validated on load/import) — product promise: no backend, no account, no tracking.
+- Lesson timing and symbol-text rules live in the browser-safe `src/sb/lesson.ts` module so widget defaults, settings and tests use the same logic.
