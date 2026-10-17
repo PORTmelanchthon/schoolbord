@@ -11,6 +11,8 @@ import type { WidgetProps } from "../registry";
 import { uid } from "../store";
 import { useNow } from "../hooks";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { LESSON_DURATIONS, lessonDuration, resizeLesson, symbolPatch, timeLabel, timeMinutes, type LessonRow } from "../lesson";
 
 export const PICTOS: Record<string, { icon: LucideIcon; label: string }> = {
   boek: { icon: BookOpen, label: "Lezen" }, pen: { icon: PenLine, label: "Schrijven" },
@@ -25,121 +27,101 @@ export const PICTOS: Record<string, { icon: LucideIcon; label: string }> = {
   koptelefoon: { icon: Headphones, label: "Luisteren" }, klok: { icon: Clock, label: "Tijd" },
 };
 
-export interface Row { id: string; time: string; text: string; icon: string; done: boolean }
-const QUICK = ["presentatie", "stilte", "pen", "boek", "groep", "laptop", "vraag", "toets", "pauze", "opruimen"];
-
-const toMin = (t: string) => { const [h, m] = t.split(":").map(Number); return (h ?? 0) * 60 + (m || 0); };
-export const sortRows = (rows: Row[]) => [...rows].sort((a, b) => toMin(a.time) - toMin(b.time));
+export type Row = LessonRow;
+export const sortRows = (rows: Row[]) => [...rows].sort((a, b) => timeMinutes(a.time) - timeMinutes(b.time));
 
 function RowItem({ row, active, progress, leftMin, onChange, onDelete }: {
   row: Row; active: boolean; progress: number; leftMin: number;
   onChange: (p: Partial<Row>, resort?: boolean) => void; onDelete: () => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: row.id });
-  const [picker, setPicker] = useState(false);
   const Icon = PICTOS[row.icon]?.icon ?? Clock;
   return (
     <li ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={cn("relative rounded-lg border bg-card", active ? "border-accent border-2 shadow-md" : "border-border", isDragging && "z-10 opacity-80", row.done && "opacity-50")}>
-      <div className="flex items-center gap-1.5 p-1.5">
-        <button {...attributes} {...listeners} className="cursor-grab touch-none p-1 text-muted-foreground" aria-label="Verslepen"><GripVertical className="h-4 w-4" /></button>
-        <input type="checkbox" checked={row.done} onChange={(e) => onChange({ done: e.target.checked })} className="h-4 w-4 accent-[var(--primary)]" aria-label="Afgevinkt" />
-        <input type="time" value={row.time} onChange={(e) => onChange({ time: e.target.value })} onBlur={() => onChange({}, true)} className="sb-selectable w-[5.5rem] rounded bg-muted px-1 py-0.5 text-sm tabular-nums" />
-        <button onClick={() => setPicker((p) => !p)} className="rounded p-1 text-primary hover:bg-muted" aria-label="Pictogram kiezen"><Icon className="h-5 w-5" /></button>
-        <input value={row.text} onChange={(e) => onChange({ text: e.target.value })} placeholder="Activiteit" className={cn("sb-selectable min-w-0 flex-1 bg-transparent px-1 text-sm outline-none", row.done && "line-through")} />
-        <button onClick={onDelete} className="p-1 text-muted-foreground hover:text-destructive" aria-label="Rij verwijderen"><X className="h-4 w-4" /></button>
+      className={cn("border-b border-border py-2", active && "bg-accent/5", isDragging && "relative z-10 bg-card opacity-80")}>
+      <div className="flex items-center gap-1">
+        <Button variant="ghost" size="icon" {...attributes} {...listeners} className="h-7 w-6 shrink-0 cursor-grab touch-none text-muted-foreground" aria-label="Activiteit verslepen"><GripVertical /></Button>
+        <input type="checkbox" checked={row.done} onChange={(e) => onChange({ done: e.target.checked })} className="h-4 w-4 shrink-0 accent-primary" aria-label="Activiteit afgevinkt" />
+        <input type="time" aria-label="Starttijd activiteit" value={row.time} onChange={(e) => onChange({ time: e.target.value })} onBlur={() => onChange({}, true)} className="sb-selectable ml-1 w-[6rem] shrink-0 rounded-md bg-muted px-1 py-1 text-xs tabular-nums" />
+        <Icon className="ml-1 h-4 w-4 shrink-0 text-primary" />
+        <select aria-label="Symbool kiezen" value={row.icon} onChange={(e) => {
+          const icon = e.target.value;
+          const label = PICTOS[icon]?.label ?? "";
+          onChange(symbolPatch(row, icon, label, Object.values(PICTOS).map((p) => p.label)));
+        }} className="sb-selectable min-w-0 flex-1 rounded-md bg-muted px-1 py-1 text-xs">
+          {Object.entries(PICTOS).map(([k, p]) => <option key={k} value={k}>{p.label}</option>)}
+        </select>
+        <Button variant="ghost" size="icon" onClick={onDelete} className="h-8 w-8 shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive" title="Activiteit verwijderen" aria-label="Activiteit verwijderen"><Trash2 /></Button>
       </div>
-      {active && (
-        <div className="px-2 pb-1.5">
-          <div className="h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full bg-accent transition-all" style={{ width: `${progress * 100}%` }} /></div>
-          <div className="mt-0.5 text-right text-xs font-medium text-accent">nog {leftMin} min</div>
-        </div>
-      )}
-      {picker && (
-        <div className="absolute left-8 top-full z-20 mt-1 grid w-64 grid-cols-5 gap-1 rounded-lg border bg-popover p-2 shadow-lg">
-          {Object.entries(PICTOS).map(([k, p]) => (
-            <button key={k} title={p.label} onClick={() => {
-              const isDefault = !row.text.trim() || Object.values(PICTOS).some((x) => x.label === row.text);
-              onChange(isDefault ? { icon: k, text: p.label } : { icon: k }); setPicker(false);
-            }} className={cn("flex items-center justify-center rounded p-1.5 hover:bg-muted", row.icon === k && "bg-primary text-primary-foreground")}>
-              <p.icon className="h-5 w-5" />
-            </button>
-          ))}
-        </div>
-      )}
+      <input aria-label="Activiteit" value={row.text} onChange={(e) => onChange({ text: e.target.value })} placeholder="Activiteit" className={cn("sb-selectable mt-1 w-full bg-transparent px-9 py-1 text-sm font-medium outline-none focus:bg-muted", row.done && "text-muted-foreground line-through")} />
+      {active && <div className="px-9 pb-1">
+        <div className="h-1 overflow-hidden rounded-full bg-muted"><div className="h-full bg-accent" style={{ width: `${progress * 100}%` }} /></div>
+        <div className="mt-1 text-right text-xs text-accent">nog {leftMin} min</div>
+      </div>}
     </li>
   );
+}
+
+export function LesplanningSettings({ data, update }: WidgetProps) {
+  const duration = lessonDuration(data.duration);
+  return <div className="space-y-2">
+    <span className="text-xs font-semibold text-muted-foreground">Lesduur</span>
+    <div className="flex gap-1" role="group" aria-label="Lesduur">
+      {LESSON_DURATIONS.map((minutes) => <Button key={minutes} size="sm" variant={duration === minutes ? "default" : "secondary"} aria-pressed={duration === minutes}
+        onClick={() => update({ duration: minutes, rows: resizeLesson(Array.isArray(data.rows) ? data.rows : [], duration, minutes) })}>{minutes} min</Button>)}
+    </div>
+  </div>;
 }
 
 export function Dagplanning({ data, update }: WidgetProps) {
   const now = new Date(useNow(15000));
   const nowMin = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
-  const rows: Row[] = data.rows;
+  const rows: Row[] = Array.isArray(data.rows) ? data.rows : [];
+  const duration = lessonDuration(data.duration);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
-  const [editDoel, setEditDoel] = useState(false);
-
+  const start = rows[0] ? timeMinutes(rows[0].time) : nowMin;
+  const relativeNow = (nowMin - start + 1440) % 1440;
+  const endFor = (index: number) => {
+    const next = rows[index + 1];
+    return next ? (timeMinutes(next.time) - start + 1440) % 1440 : duration;
+  };
   const activeIdx = rows.findIndex((r, i) => {
-    const start = toMin(r.time);
-    const end = rows[i + 1] ? toMin(rows[i + 1]!.time) : start + 45;
-    return nowMin >= start && nowMin < end && end > start;
+    const begin = (timeMinutes(r.time) - start + 1440) % 1440;
+    return relativeNow >= begin && relativeNow < endFor(i);
   });
-
   const onDragEnd = (e: DragEndEvent) => {
-    if (!e.over || e.active.id === e.over.id) return;
+    const over = e.over;
+    if (!over || e.active.id === over.id) return;
     const from = rows.findIndex((r) => r.id === e.active.id);
-    const to = rows.findIndex((r) => r.id === e.over!.id);
+    const to = rows.findIndex((r) => r.id === over.id);
+    if (from < 0 || to < 0) return;
     update({ rows: arrayMove(rows, from, to) });
   };
-  const addRow = (icon: string) => {
+  const addRow = () => {
     const last = rows[rows.length - 1];
-    const t = last ? toMin(last.time) + 15 : now.getHours() * 60 + Math.ceil(now.getMinutes() / 5) * 5;
-    const time = `${String(Math.floor(t / 60) % 24).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
-    update({ rows: [...rows, { id: uid(), time, text: PICTOS[icon]?.label ?? "", icon, done: false }] });
+    const t = last ? timeMinutes(last.time) + 5 : now.getHours() * 60 + now.getMinutes();
+    update({ rows: [...rows, { id: uid(), time: timeLabel(t), text: "Instructie", icon: "presentatie", done: false }] });
   };
-
   return (
-    <div className="flex h-full flex-col gap-2 overflow-hidden p-3">
-      <div onClick={() => setEditDoel(true)} className="rounded-lg bg-primary px-3 py-2 text-primary-foreground">
-        <span className="text-xs font-semibold uppercase tracking-wide opacity-80">Lesdoel</span>
-        {editDoel ? (
-          <input autoFocus value={data.doel} onChange={(e) => update({ doel: e.target.value })} onBlur={() => setEditDoel(false)} onKeyDown={(e) => e.key === "Enter" && setEditDoel(false)} className="sb-selectable block w-full bg-transparent text-lg font-semibold outline-none placeholder:text-primary-foreground/50" placeholder="Wat leren we vandaag?" />
-        ) : (
-          <div className="text-lg font-semibold">{data.doel || "Klik om het lesdoel te schrijven…"}</div>
-        )}
-      </div>
+    <div className="flex h-full flex-col gap-3 overflow-hidden p-3">
+      <label className="block shrink-0 rounded-lg bg-primary px-3 py-2 text-primary-foreground">
+        <span className="text-xs font-semibold uppercase">Lesdoel</span>
+        <input aria-label="Lesdoel" value={data.doel ?? ""} onChange={(e) => update({ doel: e.target.value })} className="sb-selectable block w-full bg-transparent py-1 text-base font-semibold outline-none placeholder:text-primary-foreground/60" placeholder="Wat leren we vandaag?" />
+      </label>
+      <div className="flex shrink-0 items-center justify-between text-xs text-muted-foreground"><span>Activiteiten</span><span>{duration} minuten</span></div>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
           <SortableContext items={rows.map((r) => r.id)} strategy={verticalListSortingStrategy}>
-            <ul className="space-y-1.5">
-              {rows.map((r, i) => {
-                const start = toMin(r.time);
-                const end = rows[i + 1] ? toMin(rows[i + 1]!.time) : start + 45;
-                return (
-                  <RowItem key={r.id} row={r} active={i === activeIdx}
-                    progress={Math.min(1, (nowMin - start) / Math.max(1, end - start))}
-                    leftMin={Math.max(0, Math.ceil(end - nowMin))}
-                    onChange={(p, resort) => {
-                      const next = rows.map((x) => (x.id === r.id ? { ...x, ...p } : x));
-                      update({ rows: resort ? sortRows(next) : next });
-                    }}
-                    onDelete={() => update({ rows: rows.filter((x) => x.id !== r.id) })} />
-                );
-              })}
-            </ul>
+            <ul>{rows.map((r, i) => {
+              const begin = (timeMinutes(r.time) - start + 1440) % 1440;
+              const end = endFor(i);
+              return <RowItem key={r.id} row={r} active={i === activeIdx} progress={Math.max(0, Math.min(1, (relativeNow - begin) / Math.max(1, end - begin)))} leftMin={Math.max(0, Math.ceil(end - relativeNow))}
+                onChange={(p, resort) => { const next = rows.map((x) => x.id === r.id ? { ...x, ...p } : x); update({ rows: resort ? sortRows(next) : next }); }}
+                onDelete={() => update({ rows: rows.filter((x) => x.id !== r.id) })} />;
+            })}</ul>
           </SortableContext>
         </DndContext>
-      </div>
-      <div className="flex flex-wrap items-center gap-1">
-        <span className="mr-1 text-xs font-semibold text-muted-foreground"><Plus className="inline h-3.5 w-3.5" /> Toevoegen:</span>
-        {QUICK.map((k) => {
-          const p = PICTOS[k]!;
-          return (
-            <button key={k} title={p.label} aria-label={`${p.label} toevoegen`} onClick={() => addRow(k)}
-              className="rounded-lg bg-muted p-1.5 text-primary hover:bg-primary hover:text-primary-foreground">
-              <p.icon className="h-5 w-5" />
-            </button>
-          );
-        })}
+        <Button variant="secondary" onClick={addRow} className="mt-3 w-full text-primary"><Plus /> Activiteit toevoegen</Button>
       </div>
     </div>
   );
