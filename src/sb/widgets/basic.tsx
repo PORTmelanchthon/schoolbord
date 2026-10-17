@@ -22,31 +22,33 @@ export function Timer({ data, update }: WidgetProps) {
     if (left > 0) fired.current = false;
   }, [left, data.running, update]);
 
+  const MAX = 99 * 60000 + 59000;
   const add = (ms: number) => {
-    if (data.running) update({ endAt: data.endAt + ms, done: false });
-    else update({ remaining: Math.max(0, data.remaining + ms), done: false });
+    if (data.running) {
+      const cur = Math.max(0, data.endAt - Date.now());
+      const next = Math.min(MAX, Math.max(0, cur + ms));
+      update({ endAt: Date.now() + next, done: false });
+    } else update({ remaining: Math.min(MAX, Math.max(0, data.remaining + ms)), done: false });
   };
+  const totalS = Math.ceil(left / 1000);
+  const mm = String(Math.floor(totalS / 60)).padStart(2, "0");
+  const ss = String(totalS % 60).padStart(2, "0");
+  const digits = [mm[0], mm[1], ss[0], ss[1]];
+  const steps = [600000, 60000, 10000, 1000];
+  const step = "w-full rounded-lg bg-muted py-1 text-xl font-bold leading-none hover:bg-muted/70 active:scale-95";
 
   return (
     <div className={cn("flex h-full flex-col items-center justify-center gap-3 p-3", data.done && "sb-flash rounded-b-xl")}>
-      <div
-        className={cn(
-          "font-mono text-[clamp(2.5rem,12cqw,7rem)] font-bold leading-none tabular-nums",
-          data.running ? "text-warning" : "text-foreground",
-        )}
-      >
-        {fmtMs(left)}
-      </div>
-      <div className="flex flex-wrap justify-center gap-1.5">
-        {[
-          ["+10 min", 600000],
-          ["+1 min", 60000],
-          ["+10 sec", 10000],
-          ["+1 sec", 1000],
-        ].map(([l, ms]) => (
-          <button key={l} className={btn} onClick={() => add(ms as number)}>
-            {l}
-          </button>
+      <div className="flex items-center gap-1">
+        {digits.map((d, i) => (
+          <div key={i} className="flex items-center gap-1">
+            {i === 2 && <span className={cn("font-mono text-[clamp(2.5rem,12cqw,7rem)] font-bold leading-none", data.running ? "text-warning" : "text-foreground")}>:</span>}
+            <div className="flex w-[clamp(2.5rem,11cqw,5.5rem)] flex-col items-center gap-1">
+              <button className={step} aria-label="Plus" onClick={() => add(steps[i]!)}>+</button>
+              <span className={cn("font-mono text-[clamp(2.5rem,12cqw,7rem)] font-bold leading-none tabular-nums", data.running ? "text-warning" : "text-foreground")}>{d}</span>
+              <button className={step} aria-label="Min" onClick={() => add(-steps[i]!)}>−</button>
+            </div>
+          </div>
         ))}
       </div>
       <div className="flex gap-2">

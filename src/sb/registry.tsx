@@ -46,7 +46,7 @@ const defs: WidgetDef[] = [
     defaults: () => ({ sci: false, deg: true }) },
   { type: "qr", naam: "QR-code", icoon: QrCode, kleur: "#111827", size: { w: 300, h: 380 }, min: { w: 220, h: 260 }, component: QrWidget,
     defaults: () => ({ url: "" }) },
-  { type: "planning", naam: "Dagplanning", icoon: CalendarClock, kleur: "#00447C", size: { w: 420, h: 460 }, min: { w: 340, h: 300 }, component: Dagplanning,
+  { type: "planning", naam: "Lesplanning", icoon: CalendarClock, kleur: "#00447C", size: { w: 420, h: 500 }, min: { w: 340, h: 300 }, component: Dagplanning,
     defaults: () => ({ doel: "", rows: [] }) },
   { type: "krijtbord", naam: "Krijtbord", icoon: Presentation, kleur: "#2F6B45", size: { w: 480, h: 340 }, min: { w: 300, h: 220 }, component: Krijtbord,
     defaults: () => ({ bg: "groen", image: null, chalk: true }) },
