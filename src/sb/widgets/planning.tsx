@@ -15,8 +15,8 @@ import { cn } from "@/lib/utils";
 export const PICTOS: Record<string, { icon: LucideIcon; label: string }> = {
   boek: { icon: BookOpen, label: "Lezen" }, pen: { icon: PenLine, label: "Schrijven" },
   laptop: { icon: Laptop, label: "Laptop" }, groep: { icon: Users, label: "Groepswerk" },
-  stilte: { icon: VolumeX, label: "Stilte" }, pauze: { icon: Coffee, label: "Pauze" },
-  presentatie: { icon: Presentation, label: "Presentatie" }, toets: { icon: ClipboardCheck, label: "Toets" },
+  stilte: { icon: VolumeX, label: "Zelfstandig werken" }, pauze: { icon: Coffee, label: "Pauze" },
+  presentatie: { icon: Presentation, label: "Instructie" }, toets: { icon: ClipboardCheck, label: "Toets" },
   video: { icon: Video, label: "Video" }, muziek: { icon: Music, label: "Muziek" },
   sport: { icon: Dumbbell, label: "Sport" }, opruimen: { icon: Trash2, label: "Opruimen" },
   vraag: { icon: HelpCircle, label: "Vragen" }, lamp: { icon: Lightbulb, label: "Idee" },
@@ -26,6 +26,7 @@ export const PICTOS: Record<string, { icon: LucideIcon; label: string }> = {
 };
 
 export interface Row { id: string; time: string; text: string; icon: string; done: boolean }
+const QUICK = ["presentatie", "stilte", "pen", "boek", "groep", "laptop", "vraag", "toets", "pauze", "opruimen"];
 
 const toMin = (t: string) => { const [h, m] = t.split(":").map(Number); return (h ?? 0) * 60 + (m || 0); };
 export const sortRows = (rows: Row[]) => [...rows].sort((a, b) => toMin(a.time) - toMin(b.time));
@@ -57,7 +58,10 @@ function RowItem({ row, active, progress, leftMin, onChange, onDelete }: {
       {picker && (
         <div className="absolute left-8 top-full z-20 mt-1 grid w-64 grid-cols-5 gap-1 rounded-lg border bg-popover p-2 shadow-lg">
           {Object.entries(PICTOS).map(([k, p]) => (
-            <button key={k} title={p.label} onClick={() => { onChange({ icon: k }); setPicker(false); }} className={cn("flex items-center justify-center rounded p-1.5 hover:bg-muted", row.icon === k && "bg-primary text-primary-foreground")}>
+            <button key={k} title={p.label} onClick={() => {
+              const isDefault = !row.text.trim() || Object.values(PICTOS).some((x) => x.label === row.text);
+              onChange(isDefault ? { icon: k, text: p.label } : { icon: k }); setPicker(false);
+            }} className={cn("flex items-center justify-center rounded p-1.5 hover:bg-muted", row.icon === k && "bg-primary text-primary-foreground")}>
               <p.icon className="h-5 w-5" />
             </button>
           ))}
@@ -85,6 +89,12 @@ export function Dagplanning({ data, update }: WidgetProps) {
     const from = rows.findIndex((r) => r.id === e.active.id);
     const to = rows.findIndex((r) => r.id === e.over!.id);
     update({ rows: arrayMove(rows, from, to) });
+  };
+  const addRow = (icon: string) => {
+    const last = rows[rows.length - 1];
+    const t = last ? toMin(last.time) + 15 : now.getHours() * 60 + Math.ceil(now.getMinutes() / 5) * 5;
+    const time = `${String(Math.floor(t / 60) % 24).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
+    update({ rows: [...rows, { id: uid(), time, text: PICTOS[icon]?.label ?? "", icon, done: false }] });
   };
 
   return (
@@ -119,12 +129,18 @@ export function Dagplanning({ data, update }: WidgetProps) {
           </SortableContext>
         </DndContext>
       </div>
-      <button className="rounded-lg bg-muted py-2 text-sm font-semibold hover:bg-muted/70" onClick={() => {
-        const last = rows[rows.length - 1];
-        const t = last ? toMin(last.time) + 15 : now.getHours() * 60 + Math.ceil(now.getMinutes() / 5) * 5;
-        const time = `${String(Math.floor(t / 60) % 24).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
-        update({ rows: [...rows, { id: uid(), time, text: "", icon: "boek", done: false }] });
-      }}><Plus className="mr-1 inline h-4 w-4" />Rij</button>
+      <div className="flex flex-wrap items-center gap-1">
+        <span className="mr-1 text-xs font-semibold text-muted-foreground"><Plus className="inline h-3.5 w-3.5" /> Toevoegen:</span>
+        {QUICK.map((k) => {
+          const p = PICTOS[k]!;
+          return (
+            <button key={k} title={p.label} aria-label={`${p.label} toevoegen`} onClick={() => addRow(k)}
+              className="rounded-lg bg-muted p-1.5 text-primary hover:bg-primary hover:text-primary-foreground">
+              <p.icon className="h-5 w-5" />
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
