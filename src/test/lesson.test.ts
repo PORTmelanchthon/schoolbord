@@ -4,14 +4,14 @@ import { REGISTRY } from "@/sb/registry";
 
 describe("Lesplanning", () => {
   it("opent met drie activiteiten", () => {
-    expect(REGISTRY.planning?.defaults().rows).toHaveLength(3);
+    expect(REGISTRY["planning"]?.defaults()["rows"]).toHaveLength(3);
   });
   it("start op de huidige tijd, niet op een vast schooltijdstip", () => {
     const rows = initialLessonRows(new Date(2026, 9, 17, 11, 7));
     expect(rows.map((r) => r.time)).toEqual(["11:07", "11:22", "11:47"]);
   });
   it("gebruikt standaard 45 minuten", () => {
-    expect(REGISTRY.planning?.defaults().duration).toBe(45);
+    expect(REGISTRY["planning"]?.defaults()["duration"]).toBe(45);
     expect(lessonDuration(undefined)).toBe(45);
   });
   it("biedt 45, 60 en 75 minuten", () => {
