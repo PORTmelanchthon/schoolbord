@@ -1,13 +1,14 @@
 import type { FC } from "react";
 import {
   Timer as TimerIcon, StickyNote, TrafficCone, Clock, Watch, Dices, Users, Calculator as CalcIcon,
-  QrCode, CalendarClock, Presentation, PlayCircle, type LucideIcon,
+  QrCode, CalendarClock, Presentation, PlayCircle, Volume2, type LucideIcon,
 } from "lucide-react";
 import type { Widget } from "./types";
 import { Timer, Notities, Stoplicht, StoplichtSettings, Klok, KlokSettings, Stopwatch, StopwatchSettings } from "./widgets/basic";
 import { Dobbelstenen, DobbelSettings, Namenkiezer, Calculator, QrWidget, Media } from "./widgets/tools";
 import { Dagplanning, LesplanningSettings, Krijtbord } from "./widgets/planning";
 import { initialLessonRows } from "./lesson";
+import { Geluiden } from "./widgets/sounds";
 
 export interface WidgetProps {
   widget: Widget;
@@ -53,6 +54,8 @@ const defs: WidgetDef[] = [
     defaults: () => ({ bg: "groen", image: null, chalk: true }) },
   { type: "media", naam: "Media", icoon: PlayCircle, kleur: "#E11D48", size: { w: 420, h: 320 }, min: { w: 300, h: 200 }, component: Media,
     defaults: () => ({ url: "", loaded: false }) },
+  { type: "geluiden", naam: "Geluiden", icoon: Volume2, kleur: "#F59E0B", size: { w: 420, h: 340 }, min: { w: 300, h: 260 }, component: Geluiden,
+    defaults: () => ({ volume: 0.7 }) },
 ];
 
 export const REGISTRY: Record<string, WidgetDef> = Object.fromEntries(defs.map((d) => [d.type, d]));
