@@ -1,7 +1,7 @@
 import type { FC } from "react";
 import {
   Timer as TimerIcon, StickyNote, TrafficCone, Clock, Watch, Dices, Users, Calculator as CalcIcon,
-  QrCode, CalendarClock, Presentation, PlayCircle, Volume2, type LucideIcon,
+  QrCode, CalendarClock, Presentation, PlayCircle, Volume2, Gauge, type LucideIcon,
 } from "lucide-react";
 import type { Widget } from "./types";
 import { Timer, Notities, Stoplicht, StoplichtSettings, Klok, KlokSettings, Stopwatch, StopwatchSettings } from "./widgets/basic";
@@ -9,6 +9,7 @@ import { Dobbelstenen, DobbelSettings, Namenkiezer, Calculator, QrWidget, Media 
 import { Dagplanning, LesplanningSettings, Krijtbord } from "./widgets/planning";
 import { initialLessonRows } from "./lesson";
 import { Geluiden } from "./widgets/sounds";
+import { Geluidsmeter } from "./widgets/meter";
 
 export interface WidgetProps {
   widget: Widget;
@@ -56,6 +57,8 @@ const defs: WidgetDef[] = [
     defaults: () => ({ url: "", loaded: false }) },
   { type: "geluiden", naam: "Geluiden", icoon: Volume2, kleur: "#F59E0B", size: { w: 420, h: 340 }, min: { w: 300, h: 260 }, component: Geluiden,
     defaults: () => ({ volume: 0.7 }) },
+  { type: "geluidsmeter", naam: "Geluidsmeter", icoon: Gauge, kleur: "#22A06B", size: { w: 340, h: 380 }, min: { w: 280, h: 300 }, component: Geluidsmeter,
+    defaults: () => ({ grens: 60 }) },
 ];
 
 export const REGISTRY: Record<string, WidgetDef> = Object.fromEntries(defs.map((d) => [d.type, d]));
