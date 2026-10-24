@@ -37,20 +37,64 @@ export function Timer({ data, update }: WidgetProps) {
   const steps = [600000, 60000, 10000, 1000];
   const step = "w-full rounded-lg bg-muted py-1 text-xl font-bold leading-none hover:bg-muted/70 active:scale-95";
 
+  const total = Math.max(data.laatst || 0, left, 1);
+  const frac = Math.min(1, left / total);
+  const urgent = data.running && left <= 60000;
+  const tone = data.done ? "var(--destructive)" : urgent ? "var(--warning)" : "var(--primary)";
+  const presets = [3, 5, 10, 15];
+
+  if (data.schijf) {
+    const a = frac * 2 * Math.PI;
+    const x = 100 + 88 * Math.sin(a), y = 100 - 88 * Math.cos(a);
+    const path = frac >= 0.9999 ? "" : `M100 100 L100 12 A88 88 0 ${frac > 0.5 ? 1 : 0} 1 ${x} ${y} Z`;
+    return (
+      <div className={cn("flex h-full flex-col items-center justify-center gap-2 p-3", data.done && "sb-flash rounded-b-xl")}>
+        <svg viewBox="0 0 200 200" className="min-h-0 w-full flex-1">
+          <circle cx="100" cy="100" r="96" fill="var(--card)" stroke="var(--border)" strokeWidth="4" />
+          {frac >= 0.9999 ? <circle cx="100" cy="100" r="88" fill={tone} /> : frac > 0 && <path d={path} fill={tone} style={{ transition: "d 0.2s linear" }} />}
+          {Array.from({ length: 12 }).map((_, i) => <line key={i} x1="100" y1="6" x2="100" y2="14" stroke="var(--foreground)" strokeWidth="3" transform={`rotate(${i * 30} 100 100)`} />)}
+          <circle cx="100" cy="100" r="34" fill="var(--card)" />
+          <text x="100" y="110" textAnchor="middle" fontSize="28" fontWeight="700" fill="var(--foreground)" className="tabular-nums">{mm}:{ss}</text>
+        </svg>
+        <TimerControls data={data} update={update} presets={presets} add={add} />
+      </div>
+    );
+  }
+
   return (
     <div className={cn("flex h-full flex-col items-center justify-center gap-3 p-3", data.done && "sb-flash rounded-b-xl")}>
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-1" style={{ color: tone }}>
         {digits.map((d, i) => (
           <div key={i} className="flex items-center gap-1">
-            {i === 2 && <span className={cn("font-mono text-[clamp(2.5rem,12cqw,7rem)] font-bold leading-none", data.running ? "text-warning" : "text-foreground")}>:</span>}
+            {i === 2 && <span className={cn("font-mono text-[clamp(2.5rem,12cqw,7rem)] font-bold leading-none", "")}>:</span>}
             <div className="flex w-[clamp(2.5rem,11cqw,5.5rem)] flex-col items-center gap-1">
               <button className={step} aria-label="Plus" onClick={() => add(steps[i]!)}>+</button>
-              <span className={cn("font-mono text-[clamp(2.5rem,12cqw,7rem)] font-bold leading-none tabular-nums", data.running ? "text-warning" : "text-foreground")}>{d}</span>
+              <span className={cn("font-mono text-[clamp(2.5rem,12cqw,7rem)] font-bold leading-none tabular-nums")}>{d}</span>
               <button className={step} aria-label="Min" onClick={() => add(-steps[i]!)}>−</button>
             </div>
           </div>
         ))}
       </div>
+      <div className="h-2 w-full max-w-sm overflow-hidden rounded-full bg-muted">
+        <div className="h-full rounded-full transition-all duration-200" style={{ width: `${frac * 100}%`, background: tone }} />
+      </div>
+      <TimerControls data={data} update={update} presets={presets} add={add} />
+    </div>
+  );
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function TimerControls({ data, update, presets }: { data: any; update: WidgetProps["update"]; presets: number[]; add: (ms: number) => void }) {
+  return (
+    <div className="flex flex-col items-center gap-2">
+      {!data.running && (
+        <div className="flex gap-1">
+          {presets.map((m) => (
+            <button key={m} className="rounded-full bg-muted px-3 py-1 text-xs font-semibold hover:bg-primary hover:text-primary-foreground"
+              onClick={() => update({ remaining: m * 60000, laatst: m * 60000, done: false })}>{m} min</button>
+          ))}
+        </div>
+      )}
       <div className="flex gap-2">
         {data.running ? (
           <button
@@ -88,187 +132,3 @@ export function Timer({ data, update }: WidgetProps) {
   );
 }
 
-/* ---------------- Notities ---------------- */
-const NOTE_COLORS: Record<string, string> = {
-  geel: "sb-note-geel",
-  wit: "sb-note-wit",
-  blauw: "sb-note-blauw",
-  magenta: "sb-note-magenta",
-};
-export function Notities({ data, update }: WidgetProps) {
-  return (
-    <div className={cn("flex h-full flex-col rounded-b-xl", NOTE_COLORS[data.color] ?? NOTE_COLORS["geel"])}>
-      <div className="flex items-center gap-1.5 border-b border-foreground/10 px-2 py-1.5">
-        {Object.keys(NOTE_COLORS).map((c) => (
-          <button
-            key={c}
-            aria-label={`Kleur ${c}`}
-            onClick={() => update({ color: c })}
-            className={cn("h-6 w-6 rounded-full border-2", NOTE_COLORS[c], data.color === c ? "border-foreground" : "border-foreground/20")}
-          />
-        ))}
-        <div className="ml-auto flex gap-1">
-          <button className="rounded px-2 text-sm font-bold hover:bg-foreground/10" onClick={() => update({ fontSize: Math.max(12, data.fontSize - 4) })}>
-            a
-          </button>
-          <button className="rounded px-2 text-lg font-bold hover:bg-foreground/10" onClick={() => update({ fontSize: Math.min(120, data.fontSize + 4) })}>
-            A
-          </button>
-        </div>
-      </div>
-      <textarea
-        value={data.text}
-        onChange={(e) => update({ text: e.target.value })}
-        placeholder="Typ hier…"
-        className="sb-selectable flex-1 resize-none bg-transparent p-3 leading-snug outline-none placeholder:text-foreground/40"
-        style={{ fontSize: data.fontSize }}
-      />
-    </div>
-  );
-}
-
-/* ---------------- Stoplicht ---------------- */
-const LIGHTS = [
-  { key: "rood", cls: "sb-light-rood" },
-  { key: "oranje", cls: "sb-light-oranje" },
-  { key: "groen", cls: "sb-light-groen" },
-] as const;
-export function Stoplicht({ data, update }: WidgetProps) {
-  return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 p-3">
-      <div className="flex flex-col gap-3 rounded-3xl bg-foreground p-3 shadow-inner">
-        {LIGHTS.map((l) => (
-          <button
-            key={l.key}
-            aria-label={data.labels[l.key]}
-            onClick={() => update({ active: data.active === l.key ? null : l.key })}
-            className={cn(
-              "h-16 w-16 rounded-full transition",
-              l.cls,
-              data.active === l.key ? "sb-light-on" : "opacity-25",
-            )}
-          />
-        ))}
-      </div>
-      <div className="min-h-[2.5rem] text-center text-3xl font-bold text-foreground">
-        {data.active ? data.labels[data.active] : ""}
-      </div>
-    </div>
-  );
-}
-export function StoplichtSettings({ data, update }: WidgetProps) {
-  return (
-    <div className="space-y-2">
-      {LIGHTS.map((l) => (
-        <label key={l.key} className="flex items-center gap-2 text-sm">
-          <span className={cn("h-4 w-4 shrink-0 rounded-full", l.cls)} />
-          <input
-            className="sb-selectable w-full rounded border bg-background px-2 py-1"
-            value={data.labels[l.key]}
-            onChange={(e) => update({ labels: { ...data.labels, [l.key]: e.target.value } })}
-          />
-        </label>
-      ))}
-    </div>
-  );
-}
-
-/* ---------------- Analoge klok ---------------- */
-export function Klok({ data }: WidgetProps) {
-  const now = new Date(useNow(1000));
-  const s = now.getSeconds();
-  const m = now.getMinutes() + s / 60;
-  const h = (now.getHours() % 12) + m / 60;
-  const style = data.stijl as "school" | "modern" | "krijt";
-  const face = style === "krijt" ? "var(--sb-chalk)" : style === "modern" ? "var(--foreground)" : "var(--card)";
-  const ink = style === "school" ? "var(--foreground)" : "var(--card)";
-  const hand = (deg: number, len: number, w: number, color: string) => (
-    <line x1="100" y1="100" x2="100" y2={100 - len} stroke={color} strokeWidth={w} strokeLinecap="round" transform={`rotate(${deg} 100 100)`} />
-  );
-  return (
-    <div className="flex h-full items-center justify-center p-3">
-      <svg viewBox="0 0 200 200" className="h-full max-h-full w-full">
-        <circle cx="100" cy="100" r="95" fill={face} stroke={style === "school" ? "var(--primary)" : ink} strokeWidth={style === "school" ? 8 : 3} />
-        {Array.from({ length: 60 }).map((_, i) => (
-          <line key={i} x1="100" y1="10" x2="100" y2={i % 5 === 0 ? 22 : 15} stroke={ink} strokeWidth={i % 5 === 0 ? 3 : 1} transform={`rotate(${i * 6} 100 100)`} opacity={style === "modern" && i % 5 ? 0 : 1} />
-        ))}
-        {style !== "modern" &&
-          Array.from({ length: 12 }).map((_, i) => {
-            const a = ((i + 1) * 30 * Math.PI) / 180;
-            return (
-              <text key={i} x={100 + Math.sin(a) * 66} y={100 - Math.cos(a) * 66 + 7} textAnchor="middle" fontSize="19" fontWeight="600" fill={ink} fontFamily={style === "krijt" ? "cursive" : "inherit"}>
-                {i + 1}
-              </text>
-            );
-          })}
-        {hand(h * 30, 48, 7, ink)}
-        {hand(m * 6, 70, 4.5, ink)}
-        {hand(s * 6, 78, 2, "var(--accent)")}
-        <circle cx="100" cy="100" r="5" fill="var(--accent)" />
-      </svg>
-    </div>
-  );
-}
-export function KlokSettings({ data, update }: WidgetProps) {
-  return (
-    <div className="flex gap-1">
-      {[["school", "Schoolklok"], ["modern", "Modern"], ["krijt", "Krijt"]].map(([k, l]) => (
-        <button key={k} onClick={() => update({ stijl: k })} className={cn("flex-1 rounded px-2 py-1 text-sm", data.stijl === k ? "bg-primary text-primary-foreground" : "bg-muted")}>
-          {l}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-/* ---------------- Stopwatch ---------------- */
-export function Stopwatch({ data, update }: WidgetProps) {
-  const now = useNow(33, data.running);
-  const elapsed = data.running ? data.elapsed + (now - data.startAt) : data.elapsed;
-  const [, force] = useState(0);
-  return (
-    <div className="flex h-full flex-col items-center gap-2 p-3">
-      {data.analoog && (
-        <svg viewBox="0 0 100 100" className="h-24 w-24 shrink-0">
-          <circle cx="50" cy="50" r="46" fill="var(--card)" stroke="var(--primary)" strokeWidth="4" />
-          <line x1="50" y1="50" x2="50" y2="10" stroke="var(--accent)" strokeWidth="2.5" strokeLinecap="round" transform={`rotate(${((elapsed / 1000) % 60) * 6} 50 50)`} />
-          <circle cx="50" cy="50" r="3" fill="var(--accent)" />
-        </svg>
-      )}
-      <div className="font-mono text-[clamp(2rem,11cqw,5rem)] font-bold tabular-nums leading-none text-foreground">{fmtMs(elapsed, true)}</div>
-      <div className="flex gap-2">
-        {data.running ? (
-          <button className={cn(btn, "bg-warning text-warning-foreground")} onClick={() => update({ running: false, elapsed })}>
-            <Pause className="mr-1 inline h-4 w-4" />Pauze
-          </button>
-        ) : (
-          <button className={cn(btn, "bg-primary text-primary-foreground")} onClick={() => update({ running: true, startAt: Date.now() })}>
-            <Play className="mr-1 inline h-4 w-4" />Start
-          </button>
-        )}
-        <button className={btn} disabled={!data.running} onClick={() => update({ laps: [elapsed, ...data.laps].slice(0, 99) })}>
-          <Flag className="mr-1 inline h-4 w-4" />Ronde
-        </button>
-        <button className={btn} onClick={() => { update({ running: false, elapsed: 0, laps: [] }); force((n) => n + 1); }}>
-          <RotateCcw className="mr-1 inline h-4 w-4" />Reset
-        </button>
-      </div>
-      <ol className="w-full flex-1 overflow-y-auto text-sm">
-        {data.laps.map((l: number, i: number) => (
-          <li key={i} className="flex justify-between border-b border-border py-1 font-mono tabular-nums">
-            <span className="text-muted-foreground">Ronde {data.laps.length - i}</span>
-            <span>{fmtMs(l, true)}</span>
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
-}
-export function StopwatchSettings({ data, update }: WidgetProps) {
-  return (
-    <label className="flex items-center gap-2 text-sm">
-      <input type="checkbox" checked={!!data.analoog} onChange={(e) => update({ analoog: e.target.checked })} />
-      Analoge wijzerplaat tonen
-    </label>
-  );
-}
