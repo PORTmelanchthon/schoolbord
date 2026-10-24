@@ -19,6 +19,14 @@ describe("Rangschikken", () => {
     const out = arrange(ws, 800, 500, false);
     expect(Math.min(...out.map((x) => x.scale))).toBeCloseTo(0.6);
   });
+  it("1 widget vult het bord, 2 widgets staan naast elkaar", () => {
+    const [one] = arrange([w("a", 0, 0)], 1280, 700, false);
+    expect(one).toMatchObject({ x: 16, y: 16, w: 1248, h: 668, scale: 1 });
+    const two = arrange([w("a", 0, 0), w("b", 0, 0)], 1280, 700, false);
+    expect(two[0]!.w).toBe(616);
+    expect(two[1]!.x).toBe(648);
+    expect(two[1]!.h).toBe(668);
+  });
 });
 
 describe("Calculator", () => {
