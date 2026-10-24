@@ -15,7 +15,8 @@ export interface Widget {
   data: any;
 }
 
-export type DrawTool = "pen" | "marker" | "gum";
+export type ShapeTool = "lijn" | "pijl" | "rechthoek" | "cirkel" | "driehoek" | "kubus" | "balk" | "cilinder" | "piramide" | "kegel" | "bol";
+export type DrawTool = "pen" | "marker" | "gum" | ShapeTool;
 
 export interface Stroke {
   tool: DrawTool;
