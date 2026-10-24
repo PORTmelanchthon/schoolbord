@@ -1,5 +1,5 @@
 import { memo, useCallback, useRef, useState } from "react";
-import { ChevronDown, ChevronUp, Lock, LockOpen, Settings2, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Lock, LockOpen, Maximize2, Minimize2, Settings2, X } from "lucide-react";
 import type { Widget } from "../types";
 import { REGISTRY } from "../registry";
 import { boardSize, useBoard } from "../store";
@@ -72,6 +72,19 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
 
   const setSize = (f: number) => commit({ ...widget, w: Math.max(def.min.w, def.size.w * f), h: Math.max(def.min.h, def.size.h * f), scale: 1 });
 
+  const maxed = widget.data?.__max as { x: number; y: number; w: number; h: number; scale: number } | undefined;
+  const toggleMax = () => {
+    if (maxed) {
+      updateWidget(widget.id, { ...maxed, collapsed: false });
+      updateData(widget.id, { __max: undefined });
+    } else {
+      const b = boardSize();
+      updateData(widget.id, { __max: { x: widget.x, y: widget.y, w: widget.w, h: widget.h, scale: widget.scale } });
+      updateWidget(widget.id, { x: 12, y: 12, w: Math.max(def.min.w, b.w - 24), h: Math.max(def.min.h, b.h - 24), scale: 1, collapsed: false });
+      bringToFront(widget.id);
+    }
+  };
+
   const Body = def.component;
   const Settings = def.settings;
   const Icon = def.icoon;
@@ -107,6 +120,9 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
         <div className="ml-auto flex items-center gap-0.5">
           <IconBtn label={widget.collapsed ? "Uitklappen" : "Inklappen"} onClick={() => commit({ ...widget, collapsed: !widget.collapsed })}>
             {widget.collapsed ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
+          </IconBtn>
+          <IconBtn label={maxed ? "Verkleinen" : "Schermvullend"} disabled={widget.locked} onClick={toggleMax}>
+            {maxed ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
           </IconBtn>
           <IconBtn label={widget.locked ? "Ontgrendelen" : "Vastzetten"} active={widget.locked} onClick={() => updateWidget(widget.id, { locked: !widget.locked })}>
             {widget.locked ? <Lock className="h-4 w-4" /> : <LockOpen className="h-4 w-4" />}

@@ -185,3 +185,14 @@
 .sb-flash { animation: sb-flash 1.2s ease-in-out infinite; }
 @keyframes sb-shake { 0% { transform: rotate(0) } 25% { transform: rotate(-12deg) scale(0.95) } 50% { transform: rotate(10deg) } 75% { transform: rotate(-6deg) scale(1.05) } 100% { transform: rotate(0) } }
 .sb-shake { animation: sb-shake 0.2s linear infinite; }
+
+/* Stoplicht-behuizing */
+.sb-traffic { background: linear-gradient(160deg, oklch(0.32 0.02 255), oklch(0.2 0.02 255)); box-shadow: inset 0 2px 0 oklch(1 0 0 / 0.12), 0 10px 24px oklch(0 0 0 / 0.25); }
+.sb-lamp { box-shadow: inset 0 -6px 10px oklch(0 0 0 / 0.35), inset 0 4px 6px oklch(1 0 0 / 0.25), 0 0 0 4px oklch(0.15 0.02 255); }
+.sb-lamp.sb-light-on { box-shadow: 0 0 36px 10px currentColor, inset 0 4px 8px oklch(1 0 0 / 0.5), 0 0 0 4px oklch(0.15 0.02 255); }
+/* 3D dobbelsteen */
+.sb-die { background: linear-gradient(145deg, var(--card), oklch(0.92 0.01 255)); box-shadow: 0 6px 0 oklch(0.8 0.01 255), 0 12px 18px oklch(0 0 0 / 0.18), inset 0 2px 0 oklch(1 0 0 / 0.8); }
+@keyframes sb-roll { 0% { transform: rotate(0) translateY(0) } 30% { transform: rotate(-25deg) translateY(-10px) } 60% { transform: rotate(20deg) translateY(4px) } 100% { transform: rotate(0) } }
+.sb-roll { animation: sb-roll 0.25s ease-in-out infinite; }
+@keyframes sb-pop { 0% { transform: scale(0.6); opacity: 0 } 70% { transform: scale(1.12) } 100% { transform: scale(1); opacity: 1 } }
+.sb-pop { animation: sb-pop 0.45s cubic-bezier(.2,.9,.3,1.3); }

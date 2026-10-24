@@ -55,6 +55,16 @@ export function arrange(widgets: Widget[], bw: number, bh: number, mobile: boole
     return widgets.map((w) => placed.get(w.id) ?? w);
   }
 
+  // Tegels: zonder vergrendelde widgets en max 6 widgets vullen ze samen het hele bord.
+  if (!locked.length && free.length > 0 && free.length <= 6) {
+    const tiles = tileRects(free.length, bw, bh);
+    const placed = new Map(free.map((w, i) => {
+      const r = tiles[i]!;
+      return [w.id, { ...w, x: r.x, y: r.y, w: r.w, h: r.h, scale: 1, collapsed: false }] as const;
+    }));
+    return widgets.map((w) => placed.get(w.id) ?? w);
+  }
+
   const order = [...free].sort((a, b) => visualSize(b).h - visualSize(a).h);
   let result: Map<string, Widget> | null = null;
   for (let s = 1; s >= 0.6 - 1e-9; s = Math.round((s - 0.1) * 10) / 10) {

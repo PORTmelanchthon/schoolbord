@@ -4,7 +4,7 @@ import {
   QrCode, CalendarClock, Presentation, PlayCircle, Volume2, Gauge, type LucideIcon,
 } from "lucide-react";
 import type { Widget } from "./types";
-import { Timer, Notities, Stoplicht, StoplichtSettings, Klok, KlokSettings, Stopwatch, StopwatchSettings } from "./widgets/basic";
+import { Timer, TimerSettings, Notities, Stoplicht, StoplichtSettings, Klok, KlokSettings, Stopwatch, StopwatchSettings } from "./widgets/basic";
 import { Dobbelstenen, DobbelSettings, Namenkiezer, Calculator, QrWidget, Media } from "./widgets/tools";
 import { Dagplanning, LesplanningSettings, Krijtbord } from "./widgets/planning";
 import { initialLessonRows } from "./lesson";
@@ -31,7 +31,7 @@ export interface WidgetDef {
 }
 
 const defs: WidgetDef[] = [
-  { type: "timer", naam: "Timer", icoon: TimerIcon, kleur: "#F08A24", size: { w: 360, h: 280 }, min: { w: 280, h: 230 }, component: Timer,
+  { type: "timer", naam: "Timer", icoon: TimerIcon, kleur: "#F08A24", size: { w: 360, h: 280 }, min: { w: 280, h: 230 }, component: Timer, settings: TimerSettings,
     defaults: () => ({ remaining: 300000, endAt: null, running: false, laatst: 300000, done: false }) },
   { type: "notities", naam: "Notities", icoon: StickyNote, kleur: "#E5B800", size: { w: 320, h: 260 }, min: { w: 200, h: 160 }, component: Notities,
     defaults: () => ({ text: "", color: "geel", fontSize: 24 }) },
