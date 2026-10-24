@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Eraser, Highlighter, Pen, Trash2, Undo2, X, GripVertical } from "lucide-react";
 import { useActiveTab, useBoard } from "../store";
-import type { DrawTool, Stroke } from "../types";
+import type { DrawTool, ShapeTool, Stroke } from "../types";
+import { SHAPES, drawShape, isShape } from "./shapes";
 import { HEADER_H } from "../geometry";
 import { cn } from "@/lib/utils";
 
@@ -12,6 +13,7 @@ export function drawStroke(ctx: CanvasRenderingContext2D, s: Stroke) {
   const pts = s.points as [number, number][];
   const P = (i: number) => pts[i]!;
   if (!pts.length) return;
+  if (isShape(s.tool)) { drawShape(ctx, s.tool, P(0), P(pts.length - 1), s.color, s.size); return; }
   ctx.save();
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
@@ -70,7 +72,7 @@ export function DrawLayer() {
         className={cn("fixed inset-x-0 bottom-0 z-40", drawing ? "touch-none cursor-crosshair" : "pointer-events-none")}
         style={{ top: HEADER_H, width: "100vw", height: `calc(100vh - ${HEADER_H}px)` }}
         onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); current.current = { tool, color, size, points: [pt(e)] }; redraw(); }}
-        onPointerMove={(e) => { if (!current.current) return; current.current.points.push(pt(e)); redraw(); }}
+        onPointerMove={(e) => { const c = current.current; if (!c) return; if (isShape(c.tool)) c.points = [c.points[0]!, pt(e)]; else c.points.push(pt(e)); redraw(); }}
         onPointerUp={() => { if (current.current) { setStrokes([...tab.strokes, current.current]); current.current = null; } }}
         onPointerCancel={() => { current.current = null; redraw(); }}
       />
@@ -86,6 +88,7 @@ export function DrawLayer() {
           {([["pen", Pen, "Pen"], ["marker", Highlighter, "Markeerstift"], ["gum", Eraser, "Gum"]] as const).map(([t, I, l]) => (
             <TB key={t} active={tool === t} label={l} onClick={() => setTool(t)}><I className="h-5 w-5" /></TB>
           ))}
+          <ShapePicker tool={tool} setTool={setTool} />
           <span className="mx-1 h-6 w-px bg-border" />
           {SIZES.map((s) => (
             <TB key={s} active={size === s} label={`Dikte ${s}`} onClick={() => setSize(s)}>
@@ -113,5 +116,36 @@ function TB({ children, active, label, onClick }: { children: React.ReactNode; a
       className={cn("flex h-9 w-9 items-center justify-center rounded-lg transition", active ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>
       {children}
     </button>
+  );
+}
+
+function ShapePicker({ tool, setTool }: { tool: DrawTool; setTool: (t: DrawTool) => void }) {
+  const [open, setOpen] = useState(false);
+  const cur = SHAPES.find((x) => x.id === tool);
+  return (
+    <div className="relative">
+      <button aria-label="Vormen" title="Vormen (2D en 3D)" onClick={() => setOpen((o) => !o)}
+        className={cn("flex h-9 items-center gap-1 rounded-lg px-2 text-sm font-semibold transition", cur ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>
+        <span className="text-lg leading-none">{cur?.icon ?? "◇"}</span>Vormen
+      </button>
+      {open && (
+        <div className="absolute left-0 top-11 z-10 w-64 rounded-xl border bg-card p-2 shadow-[var(--sb-shadow)]">
+          {(["2D", "3D"] as const).map((g) => (
+            <div key={g} className="mb-1">
+              <p className="px-1 text-xs font-bold text-muted-foreground">{g}</p>
+              <div className="grid grid-cols-3 gap-1">
+                {SHAPES.filter((x) => x.groep === g).map((x) => (
+                  <button key={x.id} onClick={() => { setTool(x.id as ShapeTool); setOpen(false); }}
+                    className={cn("flex flex-col items-center rounded-lg p-1 text-xs", tool === x.id ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>
+                    <span className="text-xl leading-none">{x.icon}</span>{x.naam}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+          <p className="px-1 text-xs text-muted-foreground">Sleep op het bord om de vorm te tekenen.</p>
+        </div>
+      )}
+    </div>
   );
 }
