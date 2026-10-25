@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { arrange, intersects, rectOf } from "@/sb/geometry";
 import { evaluate } from "@/sb/calc";
+import { makeGroups } from "@/sb/widgets/groups";
 import { validateState, validateTab, nextTabName, defaultState } from "@/sb/store";
 import type { Widget } from "@/sb/types";
 
@@ -48,5 +49,17 @@ describe("Opslag en import", () => {
   });
   it("nieuwe tabbladen heten Klas N", () => {
     expect(nextTabName([{ id: "1", naam: "Klas 1", widgets: [], strokes: [] }])).toBe("Klas 2");
+  });
+});
+
+describe("Groepjesmaker", () => {
+  const names = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"];
+  it("groepjes van 4 bij 10 namen geeft 3 groepen, iedereen één keer", () => {
+    const g = makeGroups(names, "grootte", 4);
+    expect(g).toHaveLength(3);
+    expect(g.flat().sort()).toEqual(names);
+  });
+  it("aantal groepen 2 geeft 2 groepen van 5", () => {
+    expect(makeGroups(names, "aantal", 2).map((x) => x.length)).toEqual([5, 5]);
   });
 });

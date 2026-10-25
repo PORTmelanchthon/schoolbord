@@ -26,10 +26,10 @@ const PIPS: Record<number, [number, number][]> = {
 };
 function Die({ face, mode, rolling }: { face: string; mode: string; rolling: boolean }) {
   return (
-    <div className={cn("flex aspect-square w-20 items-center justify-center rounded-2xl border-2 border-border bg-card shadow-md", rolling && "sb-shake")}>
+    <div className={cn("sb-die flex aspect-square w-[clamp(4rem,22cqw,8rem)] items-center justify-center rounded-[22%]", rolling ? "sb-roll" : "sb-pop")}>
       {mode === "ogen" ? (
         <svg viewBox="0 0 100 100" className="h-full w-full p-1">
-          {PIPS[Number(face)]?.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="9" fill="var(--foreground)" />)}
+          {PIPS[Number(face)]?.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="9" fill="var(--foreground)" stroke="oklch(0 0 0 / 0.25)" strokeWidth="1.5" />)}
         </svg>
       ) : (
         <span className="text-4xl font-bold text-foreground">{face}</span>
@@ -110,8 +110,10 @@ export function Namenkiezer({ data, update }: WidgetProps) {
   }
   return (
     <div className="flex h-full flex-col items-center justify-center gap-3 p-3 text-center">
-      <div className={cn("min-h-[3.5rem] break-words text-[clamp(1.8rem,10cqw,4.5rem)] font-bold leading-tight", anim ? "text-muted-foreground" : "text-foreground")}>
-        {anim ?? data.current ?? "?"}
+      <div className={cn("flex min-h-[5rem] w-full items-center justify-center rounded-2xl px-4 py-3 shadow-inner transition-colors", anim ? "bg-muted" : data.current ? "bg-accent/15" : "bg-muted")}>
+        <div key={anim ? "anim" : data.current ?? "leeg"} className={cn("break-words text-[clamp(1.8rem,10cqw,4.5rem)] font-bold leading-tight", anim ? "text-muted-foreground" : data.current ? "sb-pop text-accent" : "text-muted-foreground")}>
+          {anim ?? (data.current ? `🎉 ${data.current}` : "?")}
+        </div>
       </div>
       <div className="text-sm text-muted-foreground">{data.skip ? `Nog ${pool.length} van ${all.length} over` : `${all.length} namen`}</div>
       <div className="flex flex-wrap justify-center gap-2">
