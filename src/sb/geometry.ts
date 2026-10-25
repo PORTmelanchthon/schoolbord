@@ -129,3 +129,19 @@ function tryPlace(
   }
   return new Map(placed.map((p) => [p.id, p]));
 }
+
+/** Verdeelt het bord in n tegels: 1 = vol, 2 = naast elkaar, 3-4 = 2×2, 5-6 = 3×2. */
+export function tileRects(n: number, bw: number, bh: number): Rect[] {
+  const cols = n <= 1 ? 1 : n <= 4 ? 2 : 3;
+  const rows = Math.ceil(n / cols);
+  const ch = (bh - GAP * (rows + 1)) / rows;
+  const out: Rect[] = [];
+  for (let i = 0; i < n; i++) {
+    const r = Math.floor(i / cols);
+    const inRow = r === rows - 1 ? n - r * cols : cols;
+    const w = (bw - GAP * (inRow + 1)) / inRow;
+    const c = i - r * cols;
+    out.push({ x: GAP + c * (w + GAP), y: GAP + r * (ch + GAP), w: Math.floor(w), h: Math.floor(ch) });
+  }
+  return out;
+}
