@@ -191,14 +191,14 @@ const LIGHTS = [
 export function Stoplicht({ data, update }: WidgetProps) {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-3 p-3">
-      <div className="sb-traffic flex flex-col gap-3 rounded-[2rem] p-4">
+      <div className="sb-traffic flex flex-col gap-2.5 rounded-[2rem] p-3">
         {LIGHTS.map((l) => (
           <button
             key={l.key}
             aria-label={data.labels[l.key]}
             onClick={() => update({ active: data.active === l.key ? null : l.key })}
             className={cn(
-              "sb-lamp h-16 w-16 rounded-full transition duration-300",
+              "sb-lamp h-14 w-14 rounded-full transition duration-300",
               l.cls,
               data.active === l.key ? "sb-light-on scale-105" : "opacity-20 saturate-50",
             )}
