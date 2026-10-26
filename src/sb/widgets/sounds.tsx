@@ -21,7 +21,7 @@ export function Geluiden({ data, update }: WidgetProps) {
             className={cn("rounded-full px-3 py-1 text-xs font-semibold transition", groep === g ? "bg-primary text-primary-foreground" : "bg-muted hover:bg-muted/70")}>{g}</button>
         ))}
       </div>
-      <div className="grid min-h-0 flex-1 auto-rows-fr gap-2 overflow-auto" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(92px, 1fr))" }}>
+      <div className="grid min-h-0 flex-1 auto-rows-[minmax(76px,1fr)] content-start gap-2 overflow-auto" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(92px, 1fr))" }}>
         {lijst.map((s) => (
           <button key={s.id}
             onClick={() => { playSound(s.id, vol); setActief(s.id); setTimeout(() => setActief((a) => (a === s.id ? null : a)), 600); }}
