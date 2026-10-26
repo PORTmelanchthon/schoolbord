@@ -83,7 +83,7 @@ export function Dock() {
                       <d.icoon className="h-5 w-5" />
                     </span>
                     <span className="min-w-0">
-                      <span className="block truncate text-sm font-semibold">{d.naam}</span>
+                      <span className="block text-sm font-semibold leading-tight">{d.naam}</span>
                       {n > 0 && <span className="text-xs text-muted-foreground">{n}x open</span>}
                     </span>
                   </button>

@@ -66,7 +66,7 @@ const defs: WidgetDef[] = [
     defaults: () => ({ bg: "groen", image: null, chalk: true }) },
   { type: "media", categorie: "bord", naam: "Media", icoon: PlayCircle, kleur: "#E11D48", size: { w: 420, h: 320 }, min: { w: 300, h: 200 }, component: Media,
     defaults: () => ({ url: "", loaded: false }) },
-  { type: "geluiden", categorie: "klas", naam: "Geluiden", icoon: Volume2, kleur: "#F59E0B", size: { w: 420, h: 340 }, min: { w: 300, h: 260 }, component: Geluiden,
+  { type: "geluiden", categorie: "klas", naam: "Geluiden", icoon: Volume2, kleur: "#F59E0B", size: { w: 500, h: 440 }, min: { w: 320, h: 300 }, component: Geluiden,
     defaults: () => ({ volume: 0.7 }) },
   { type: "geluidsmeter", categorie: "klas", naam: "Geluidsmeter", icoon: Gauge, kleur: "#22A06B", size: { w: 340, h: 380 }, min: { w: 280, h: 300 }, component: Geluidsmeter,
     defaults: () => ({ grens: 60 }) },
