@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, ChevronUp, LayoutGrid, LayoutDashboard, PenTool, Plus } from "lucide-react";
+import { ChevronDown, ChevronUp, LayoutGrid, LayoutDashboard, PenTool, Plus, Search } from "lucide-react";
 import { useActiveTab, useBoard } from "../store";
-import { WIDGET_LIST } from "../registry";
+import { CATEGORIEEN, WIDGET_LIST, type Categorie } from "../registry";
 import { cn } from "@/lib/utils";
 
 export function Dock() {
@@ -11,6 +11,8 @@ export function Dock() {
   const collapsed = useBoard((s) => s.dockCollapsed);
   const { setUI, addWidget, arrangeAll } = useBoard.getState();
   const [menu, setMenu] = useState(false);
+  const [cat, setCat] = useState<Categorie | "alles">("alles");
+  const [zoek, setZoek] = useState("");
   const menuRef = useRef<HTMLDivElement>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
 
@@ -53,8 +55,25 @@ export function Dock() {
       {menu && createPortal(
         <div ref={menuRef} className="fixed left-1/2 z-[70] w-[min(92vw,560px)] -translate-x-1/2 overflow-y-auto rounded-2xl border bg-popover p-3 text-popover-foreground shadow-2xl"
           style={{ bottom: "calc(env(safe-area-inset-bottom) + 84px)", maxHeight: "70vh" }}>
+          <div className="mb-3 flex flex-wrap items-center gap-1.5">
+            <label className="relative mr-1 flex-1 basis-40">
+              <Search className="pointer-events-none absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <input autoFocus value={zoek} onChange={(e) => setZoek(e.target.value)} placeholder="Zoek widget…" aria-label="Zoek widget"
+                className="sb-selectable w-full rounded-full border bg-background py-1.5 pl-8 pr-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
+            </label>
+            {([{ id: "alles", naam: "Alles" }, ...CATEGORIEEN] as const).map((c) => (
+              <button key={c.id} onClick={() => setCat(c.id)}
+                className={cn("rounded-full px-3 py-1.5 text-xs font-semibold transition", cat === c.id ? "bg-primary text-primary-foreground" : "bg-muted hover:bg-muted/70")}>{c.naam}</button>
+            ))}
+          </div>
+          {CATEGORIEEN.filter((c) => cat === "alles" || cat === c.id).map((c) => {
+            const items = WIDGET_LIST.filter((d) => d.categorie === c.id && d.naam.toLowerCase().includes(zoek.trim().toLowerCase()));
+            if (!items.length) return null;
+            return (
+          <section key={c.id} className="mb-3 last:mb-0">
+          <h3 className="mb-1.5 px-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">{c.naam}</h3>
           <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
-            {WIDGET_LIST.map((d) => {
+            {items.map((d) => {
               const n = counts[d.type] ?? 0;
               return (
                 <div key={d.type} className="relative">
@@ -76,6 +95,9 @@ export function Dock() {
               );
             })}
           </div>
+          </section>
+            );
+          })}
         </div>,
         document.body,
       )}
