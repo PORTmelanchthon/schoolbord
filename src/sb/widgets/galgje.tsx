@@ -46,8 +46,8 @@ export function Galgje({ data, update }: WidgetProps) {
     setInvoer("");
   };
   const willekeurig = () => {
-    const l = WOORDENLIJSTEN[lijst];
-    start(l[Math.floor(Math.random() * l.length)], lijst);
+    const l = WOORDENLIJSTEN[lijst] ?? [];
+    start(l[Math.floor(Math.random() * l.length)] ?? "", lijst);
   };
 
   const raad = (l: string) => {
@@ -195,7 +195,7 @@ export function Galgje({ data, update }: WidgetProps) {
       <div className="flex justify-center gap-2">
         <button onClick={() => update({ woord: "", geraden: [], hint: "" })} className="flex items-center gap-1 rounded-lg bg-muted px-3 py-1 text-sm font-semibold hover:bg-secondary"><RotateCcw className="h-3.5 w-3.5" /> Nieuw woord</button>
         {data.hint && WOORDENLIJSTEN[data.hint] && (
-          <button onClick={() => { const l = WOORDENLIJSTEN[data.hint]; start(l[Math.floor(Math.random() * l.length)], data.hint); }} className="flex items-center gap-1 rounded-lg bg-muted px-3 py-1 text-sm font-semibold hover:bg-secondary"><Shuffle className="h-3.5 w-3.5" /> Volgende</button>
+          <button onClick={() => { const l = WOORDENLIJSTEN[data.hint] ?? []; start(l[Math.floor(Math.random() * l.length)] ?? "", data.hint); }} className="flex items-center gap-1 rounded-lg bg-muted px-3 py-1 text-sm font-semibold hover:bg-secondary"><Shuffle className="h-3.5 w-3.5" /> Volgende</button>
         )}
       </div>
     </div>
