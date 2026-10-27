@@ -1,7 +1,7 @@
 import type { FC } from "react";
 import {
   Timer as TimerIcon, StickyNote, TrafficCone, Clock, Watch, Dices, Users, Calculator as CalcIcon,
-  QrCode, CalendarClock, Presentation, PlayCircle, Volume2, Gauge, UsersRound, Megaphone, Cake, type LucideIcon,
+  QrCode, CalendarClock, Presentation, PlayCircle, Volume2, Gauge, UsersRound, Megaphone, Cake, SpellCheck, Newspaper, type LucideIcon,
 } from "lucide-react";
 import type { Widget } from "./types";
 import { Timer, TimerSettings, Notities, Stoplicht, StoplichtSettings, Klok, KlokSettings, Stopwatch, StopwatchSettings } from "./widgets/basic";
@@ -12,6 +12,8 @@ import { Geluiden } from "./widgets/sounds";
 import { Geluidsmeter } from "./widgets/meter";
 import { Groepjesmaker } from "./widgets/groups";
 import { Werkhouding, Verjaardag } from "./widgets/fun";
+import { Galgje } from "./widgets/galgje";
+import { Nieuws } from "./widgets/nieuws";
 
 export interface WidgetProps {
   widget: Widget;
@@ -76,6 +78,10 @@ const defs: WidgetDef[] = [
     defaults: () => ({ stand: "stil" }) },
   { type: "verjaardag", categorie: "bord", naam: "Verjaardag", icoon: Cake, kleur: "#EE257D", size: { w: 380, h: 420 }, min: { w: 300, h: 340 }, component: Verjaardag,
     defaults: () => ({ naam: "", leeftijd: 13, uit: [] }) },
+  { type: "galgje", categorie: "bord", naam: "Raad het woord", icoon: SpellCheck, kleur: "#0EA5A4", size: { w: 560, h: 520 }, min: { w: 380, h: 420 }, component: Galgje,
+    defaults: () => ({ woord: "", geraden: [], hint: "" }) },
+  { type: "nieuws", categorie: "bord", naam: "Jeugdjournaal & nieuws", icoon: Newspaper, kleur: "#E5484D", size: { w: 460, h: 380 }, min: { w: 320, h: 300 }, component: Nieuws,
+    defaults: () => ({ embed: null }) },
 ];
 
 export const REGISTRY: Record<string, WidgetDef> = Object.fromEntries(defs.map((d) => [d.type, d]));
