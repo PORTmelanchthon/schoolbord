@@ -66,10 +66,10 @@ export function Timer({ data, update }: WidgetProps) {
       <div className="flex items-center gap-1" style={{ color: tone }}>
         {digits.map((d, i) => (
           <div key={i} className="flex items-center gap-1">
-            {i === 2 && <span className={cn("font-mono text-[clamp(2.5rem,12cqw,7rem)] font-bold leading-none", "")}>:</span>}
-            <div className="flex w-[clamp(2.5rem,11cqw,5.5rem)] flex-col items-center gap-1">
+            {i === 2 && <span className={cn("font-mono text-[clamp(2.5rem,min(13cqw,26cqh),16rem)] font-bold leading-none", "")}>:</span>}
+            <div className="flex w-[clamp(2.5rem,min(12cqw,24cqh),14rem)] flex-col items-center gap-1">
               <button className={step} aria-label="Plus" onClick={() => add(steps[i]!)}>+</button>
-              <span className={cn("font-mono text-[clamp(2.5rem,12cqw,7rem)] font-bold leading-none tabular-nums")}>{d}</span>
+              <span className={cn("font-mono text-[clamp(2.5rem,min(13cqw,26cqh),16rem)] font-bold leading-none tabular-nums")}>{d}</span>
               <button className={step} aria-label="Min" onClick={() => add(-steps[i]!)}>−</button>
             </div>
           </div>
@@ -191,21 +191,21 @@ const LIGHTS = [
 export function Stoplicht({ data, update }: WidgetProps) {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-3 p-3">
-      <div className="sb-traffic flex flex-col gap-2.5 rounded-[2rem] p-3">
+      <div className="sb-traffic flex flex-col gap-[clamp(0.5rem,2cqh,1.5rem)] rounded-[2rem] p-[clamp(0.6rem,2.5cqh,1.8rem)]">
         {LIGHTS.map((l) => (
           <button
             key={l.key}
             aria-label={data.labels[l.key]}
             onClick={() => update({ active: data.active === l.key ? null : l.key })}
             className={cn(
-              "sb-lamp h-14 w-14 rounded-full transition duration-300",
+              "sb-lamp aspect-square w-[clamp(2.5rem,min(20cqh,40cqw),14rem)] rounded-full transition duration-300",
               l.cls,
               data.active === l.key ? "sb-light-on scale-105" : "opacity-20 saturate-50",
             )}
           />
         ))}
       </div>
-      <div className="min-h-[2.5rem] text-center text-3xl font-bold text-foreground">
+      <div className="min-h-[2.5rem] text-center text-[clamp(1.5rem,7cqmin,4rem)] font-bold text-foreground">
         {data.active ? data.labels[data.active] : ""}
       </div>
     </div>
@@ -290,7 +290,7 @@ export function Stopwatch({ data, update }: WidgetProps) {
           <circle cx="50" cy="50" r="3" fill="var(--accent)" />
         </svg>
       )}
-      <div className="font-mono text-[clamp(2rem,11cqw,5rem)] font-bold tabular-nums leading-none text-foreground">{fmtMs(elapsed, true)}</div>
+      <div className="font-mono text-[clamp(2rem,min(14cqw,28cqh),14rem)] font-bold tabular-nums leading-none text-foreground">{fmtMs(elapsed, true)}</div>
       <div className="flex gap-2">
         {data.running ? (
           <button className={cn(btn, "bg-warning text-warning-foreground")} onClick={() => update({ running: false, elapsed })}>

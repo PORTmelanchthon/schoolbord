@@ -133,7 +133,7 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
       </div>
 
       {!widget.collapsed && (
-        <div className="relative min-h-0 flex-1 overflow-hidden rounded-b-xl text-card-foreground">
+        <div className="relative min-h-0 flex-1 overflow-hidden rounded-b-xl text-card-foreground" style={{ containerType: "size" }}>
           <Body widget={widget} data={widget.data} update={update} />
           {gear && (
             <div className="absolute inset-x-2 top-2 z-30 space-y-3 rounded-lg border bg-popover p-3 text-popover-foreground shadow-xl">

@@ -17,9 +17,9 @@ export function Werkhouding({ data, update }: WidgetProps) {
     <div className="flex h-full flex-col gap-2 p-3">
       <div key={actief.id} className="sb-pop flex flex-1 flex-col items-center justify-center rounded-2xl text-center"
         style={{ background: `${actief.kleur}1f`, border: `3px solid ${actief.kleur}` }}>
-        <span className="text-[clamp(3rem,22cqw,8rem)] leading-none">{actief.emoji}</span>
-        <span className="mt-1 text-[clamp(1.4rem,9cqw,3.2rem)] font-black" style={{ color: actief.kleur }}>{actief.label}</span>
-        <span className="text-[clamp(0.8rem,3.5cqw,1.2rem)] text-muted-foreground">{actief.sub}</span>
+        <span className="text-[clamp(3rem,min(22cqw,30cqh),16rem)] leading-none">{actief.emoji}</span>
+        <span className="mt-1 text-[clamp(1.4rem,min(9cqw,12cqh),6rem)] font-black" style={{ color: actief.kleur }}>{actief.label}</span>
+        <span className="text-[clamp(0.8rem,3.5cqmin,2rem)] text-muted-foreground">{actief.sub}</span>
       </div>
       <div className="grid grid-cols-4 gap-1.5">
         {WERKHOUDING.map((w) => (
