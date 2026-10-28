@@ -59,7 +59,7 @@ export function Dock() {
             <label className="relative mr-1 flex-1 basis-40">
               <Search className="pointer-events-none absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <input value={zoek} onChange={(e) => setZoek(e.target.value)} placeholder="Zoek widget…" aria-label="Zoek widget"
-                className="sb-selectable w-full rounded-full border bg-background py-1.5 pl-8 pr-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
+                className="sb-selectable w-full rounded-full border bg-background py-1.5 pl-8 pr-3 text-base outline-none sm:text-sm focus:ring-2 focus:ring-ring" />
             </label>
             {([{ id: "alles", naam: "Alles" }, ...CATEGORIEEN] as const).map((c) => (
               <button key={c.id} onClick={() => setCat(c.id)}
@@ -67,7 +67,7 @@ export function Dock() {
             ))}
           </div>
           {CATEGORIEEN.filter((c) => cat === "alles" || cat === c.id).map((c) => {
-            const items = WIDGET_LIST.filter((d) => d.categorie === c.id && d.naam.toLowerCase().includes(zoek.trim().toLowerCase()));
+            const items = WIDGET_LIST.filter((d) => !d.verborgen && d.categorie === c.id && d.naam.toLowerCase().includes(zoek.trim().toLowerCase()));
             if (!items.length) return null;
             return (
           <section key={c.id} className="mb-3 last:mb-0">

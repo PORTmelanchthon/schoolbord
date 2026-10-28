@@ -53,7 +53,7 @@ export function Groepjesmaker({ data, update }: WidgetProps) {
         {groups.map((g, i) => (
           <div key={i} className="sb-pop overflow-hidden rounded-xl border bg-card shadow-sm" style={{ animationDelay: `${i * 60}ms`, borderColor: COLORS[i % COLORS.length] }}>
             <div className="px-3 py-1.5 text-sm font-bold text-primary-foreground" style={{ background: COLORS[i % COLORS.length] }}>Groep {i + 1}</div>
-            <ul className="space-y-0.5 px-3 py-2 text-[clamp(0.9rem,3.5cqw,1.4rem)] font-medium">
+            <ul className="space-y-0.5 px-3 py-2 text-[clamp(0.9rem,3.5cqw,2.4rem)] font-medium">
               {g.map((n) => <li key={n}>{n}</li>)}
             </ul>
           </div>

@@ -57,7 +57,7 @@ export function Geluidsmeter({ data, update }: WidgetProps) {
           <div className="absolute inset-x-0 border-t-2 border-dashed border-foreground" style={{ bottom: `${grens}%` }} />
         </div>
         <div className="flex flex-1 flex-col items-center justify-center text-center">
-          <span className="text-[clamp(3rem,18cqw,6rem)] leading-none">{gezicht}</span>
+          <span className="text-[clamp(3rem,min(18cqw,25cqh),12rem)] leading-none">{gezicht}</span>
           <span className="mt-2 text-lg font-bold text-foreground">{!on ? "Meter staat uit" : over ? "Te luid!" : "Goed zo"}</span>
           {on && <span className="text-sm text-muted-foreground">{teHard}× te luid</span>}
         </div>

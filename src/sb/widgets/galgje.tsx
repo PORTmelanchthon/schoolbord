@@ -165,10 +165,10 @@ export function Galgje({ data, update }: WidgetProps) {
             {w.split("").map((l, i) => {
               const open = l === "-" || geraden.includes(l) || verloren;
               return (
-                <div key={i} className="sb-tile-wrap h-[clamp(2rem,9cqw,3.4rem)] w-[clamp(1.6rem,7cqw,2.8rem)]">
+                <div key={i} className="sb-tile-wrap h-[clamp(2rem,min(9cqw,12cqh),7rem)] w-[clamp(1.6rem,min(7cqw,9.5cqh),5.6rem)]">
                   <div className={cn("sb-tile", open && "sb-tile-open")}>
                     <div className="sb-tile-face sb-tile-back" />
-                    <div className={cn("sb-tile-face sb-tile-front text-[clamp(1rem,5cqw,2rem)]", verloren && !geraden.includes(l) && "text-destructive")}>{l}</div>
+                    <div className={cn("sb-tile-face sb-tile-front text-[clamp(1rem,min(5cqw,7cqh),4rem)]", verloren && !geraden.includes(l) && "text-destructive")}>{l}</div>
                   </div>
                 </div>
               );
@@ -184,7 +184,7 @@ export function Galgje({ data, update }: WidgetProps) {
           const goed = g && woord.includes(l);
           return (
             <button key={l} onClick={() => raad(l)} disabled={g || klaar} aria-label={`Letter ${l}`}
-              className={cn("sb-key relative aspect-square rounded-lg text-[clamp(0.75rem,3cqw,1.2rem)] font-black",
+              className={cn("sb-key relative aspect-square rounded-lg text-[clamp(0.75rem,min(3cqw,4cqh),2.4rem)] font-black",
                 !g && "bg-card text-primary", goed && "sb-key-good", g && !goed && "sb-key-bad", schud === l && "sb-wiggle", klaar && !g && "opacity-50")}>
               {l}
             </button>
