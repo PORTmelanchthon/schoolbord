@@ -3,6 +3,7 @@ import { Pause, Play, RotateCcw, Flag } from "lucide-react";
 import type { WidgetProps } from "../registry";
 import { beep, fmtMs, useNow } from "../hooks";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 const btn =
   "rounded-lg px-3 py-2 text-sm font-semibold transition active:scale-95 bg-muted text-foreground hover:bg-muted/70";
@@ -189,24 +190,29 @@ const LIGHTS = [
   { key: "groen", cls: "sb-light-groen" },
 ] as const;
 export function Stoplicht({ data, update }: WidgetProps) {
+  const labels = { rood: "Stil werken", oranje: "Fluisteren", groen: "Overleggen", ...data.labels };
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 p-3">
-      <div className="sb-traffic flex flex-col gap-[clamp(0.5rem,2cqh,1.5rem)] rounded-[2rem] p-[clamp(0.6rem,2.5cqh,1.8rem)]">
+    <div className="sb-traffic-layout">
+      <div className="sb-traffic-stage">
+      <div className="sb-traffic sb-traffic-fit">
         {LIGHTS.map((l) => (
-          <button
+          <Button variant="ghost"
             key={l.key}
-            aria-label={data.labels[l.key]}
+            aria-label={labels[l.key]}
+            aria-pressed={data.active === l.key}
+            title={labels[l.key]}
             onClick={() => update({ active: data.active === l.key ? null : l.key })}
             className={cn(
-              "sb-lamp aspect-square w-[clamp(2.5rem,min(20cqh,40cqw),14rem)] rounded-full transition duration-300",
+              "sb-lamp sb-traffic-lamp",
               l.cls,
-              data.active === l.key ? "sb-light-on scale-105" : "opacity-20 saturate-50",
+              data.active === l.key ? "sb-light-on" : "sb-lamp-off",
             )}
-          />
+          ><span className="sb-lamp-mark">{data.active === l.key ? "●" : ""}</span></Button>
         ))}
       </div>
-      <div className="min-h-[2.5rem] text-center text-[clamp(1.5rem,7cqmin,4rem)] font-bold text-foreground">
-        {data.active ? data.labels[data.active] : ""}
+      </div>
+      <div className="sb-traffic-status font-bold text-foreground" aria-live="polite">
+        {data.active ? labels[data.active] : "Kies een werkhouding"}
       </div>
     </div>
   );
