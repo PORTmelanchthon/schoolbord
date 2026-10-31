@@ -12,3 +12,6 @@
 - Schoolbord app lives in `src/sb/`: add widgets only via one entry in `src/sb/registry.tsx` — keeps header/dock/storage untouched when extending.
 - All board state is client-only (zustand in `src/sb/store.ts`, localStorage `schoolbord:v1`, validated on load/import) — product promise: no backend, no account, no tracking.
 - Lesson timing and symbol-text rules live in the browser-safe `src/sb/lesson.ts` module so widget defaults, settings and tests use the same logic.
+- Lesson rows store phase deadlines with timingVersion 2; legacy start-time rows migrate on use without overwriting their text, and a stored lesson start anchors the countdown across reloads.
+- Score arithmetic is kept in the browser-safe `src/sb/score.ts` module so the scoreboard and tests share scoring behavior.
+- Simple permission-style classroom rules use a separate `klasregels` data field; legacy custom rule lists remain preserved in board storage.

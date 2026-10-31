@@ -1,7 +1,7 @@
 import type { FC } from "react";
 import {
   Timer as TimerIcon, StickyNote, TrafficCone, Clock, Watch, Dices, Users, Calculator as CalcIcon,
-  QrCode, CalendarClock, Presentation, PlayCircle, Volume2, Gauge, UsersRound, Megaphone, Cake, SpellCheck, Newspaper, ScrollText, type LucideIcon,
+  QrCode, CalendarClock, Presentation, PlayCircle, Volume2, Gauge, UsersRound, Megaphone, Cake, SpellCheck, Newspaper, ScrollText, Trophy, type LucideIcon,
 } from "lucide-react";
 import type { Widget } from "./types";
 import { Timer, TimerSettings, Notities, StoplichtSettings, Klok, KlokSettings, Stopwatch, StopwatchSettings } from "./widgets/basic";
@@ -14,7 +14,11 @@ import { Groepjesmaker } from "./widgets/groups";
 import { Werkhouding, Verjaardag } from "./widgets/fun";
 import { Galgje } from "./widgets/galgje";
 import { Nieuws } from "./widgets/nieuws";
-import { Leerlingen, WerkhoudingStoplicht, Schoolregels } from "./widgets/samen";
+import { Leerlingen, WerkhoudingStoplicht } from "./widgets/samen";
+import { Klasregels } from "./widgets/klasregels";
+import { Score } from "./widgets/score";
+import { scoreTeams } from "./score";
+import { timeLabel, timeMinutes } from "./lesson";
 
 export interface WidgetProps {
   widget: Widget;
@@ -51,7 +55,7 @@ const defs: WidgetDef[] = [
     defaults: () => ({ remaining: 300000, endAt: null, running: false, laatst: 300000, done: false }) },
   { type: "notities", categorie: "hulp", naam: "Notities", icoon: StickyNote, kleur: "#E5B800", size: { w: 320, h: 260 }, min: { w: 200, h: 160 }, component: Notities,
     defaults: () => ({ text: "", color: "geel", fontSize: 24 }) },
-  { type: "stoplicht", categorie: "klas", naam: "Werkhouding & stoplicht", icoon: TrafficCone, kleur: "#E5484D", size: { w: 340, h: 420 }, min: { w: 260, h: 360 }, component: WerkhoudingStoplicht, settings: StoplichtSettings,
+  { type: "stoplicht", categorie: "klas", naam: "Werkhouding & stoplicht", icoon: TrafficCone, kleur: "#E5484D", size: { w: 300, h: 500 }, min: { w: 260, h: 300 }, component: WerkhoudingStoplicht, settings: StoplichtSettings,
     defaults: () => ({ active: null, labels: { rood: "Stilwerken", oranje: "Fluisteren", groen: "Vrij overleg" } }) },
   { type: "klok", categorie: "tijd", naam: "Analoge klok", icoon: Clock, kleur: "#00447C", size: { w: 280, h: 300 }, min: { w: 160, h: 180 }, component: Klok, settings: KlokSettings,
     defaults: () => ({ stijl: "school" }) },
@@ -66,7 +70,7 @@ const defs: WidgetDef[] = [
   { type: "qr", categorie: "hulp", naam: "QR-code", icoon: QrCode, kleur: "#111827", size: { w: 300, h: 380 }, min: { w: 220, h: 260 }, component: QrWidget,
     defaults: () => ({ url: "" }) },
   { type: "planning", categorie: "tijd", naam: "Lesplanning", icoon: CalendarClock, kleur: "#00447C", size: { w: 420, h: 500 }, min: { w: 340, h: 300 }, component: Dagplanning, settings: LesplanningSettings,
-    defaults: () => ({ doel: "", duration: 45, rows: initialLessonRows() }) },
+    defaults: () => { const rows = initialLessonRows(); return { doel: "", duration: 45, rows, startTime: timeLabel(timeMinutes(rows[rows.length - 1]?.time ?? "00:00") - 45), timingVersion: 2, startedAt: null }; } },
   { type: "krijtbord", categorie: "bord", naam: "Krijtbord", icoon: Presentation, kleur: "#2F6B45", size: { w: 480, h: 340 }, min: { w: 300, h: 220 }, component: Krijtbord,
     defaults: () => ({ bg: "groen", image: null, chalk: true }) },
   { type: "media", categorie: "bord", naam: "Media", icoon: PlayCircle, kleur: "#E11D48", size: { w: 420, h: 320 }, min: { w: 300, h: 200 }, component: Media, verborgen: true,
@@ -85,8 +89,10 @@ const defs: WidgetDef[] = [
     defaults: () => ({ woord: "", geraden: [], hint: "" }) },
   { type: "nieuws", categorie: "bord", naam: "Video & nieuws", icoon: Newspaper, kleur: "#E5484D", size: { w: 460, h: 380 }, min: { w: 320, h: 300 }, component: Nieuws,
     defaults: () => ({ embed: null }) },
-  { type: "schoolregels", categorie: "klas", naam: "Schoolregels", icoon: ScrollText, kleur: "#00447C", size: { w: 440, h: 420 }, min: { w: 300, h: 280 }, component: Schoolregels,
+  { type: "schoolregels", categorie: "klas", naam: "Klasregels", icoon: ScrollText, kleur: "#00447C", size: { w: 420, h: 440 }, min: { w: 300, h: 280 }, component: Klasregels,
     defaults: () => ({ focus: null }) },
+  { type: "score", categorie: "klas", naam: "Scorebord", icoon: Trophy, kleur: "var(--accent)", size: { w: 600, h: 440 }, min: { w: 340, h: 300 }, component: Score,
+    defaults: () => ({ teams: scoreTeams() }) },
 ];
 
 export const REGISTRY: Record<string, WidgetDef> = Object.fromEntries(defs.map((d) => [d.type, d]));

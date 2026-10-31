@@ -5,6 +5,7 @@ import { REGISTRY } from "../registry";
 import { boardSize, useBoard } from "../store";
 import { TITLE_H, clampWidget } from "../geometry";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 type Dir = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
 const HANDLE = 16;
@@ -69,8 +70,6 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
       commit({ ...o, x, y, w, h });
     }
   };
-
-  const setSize = (f: number) => commit({ ...widget, w: Math.max(def.min.w, def.size.w * f), h: Math.max(def.min.h, def.size.h * f), scale: 1 });
 
   const maxed = widget.data?.__max as { x: number; y: number; w: number; h: number; scale: number } | undefined;
   const toggleMax = () => {
@@ -137,19 +136,8 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
           <Body widget={widget} data={widget.data} update={update} />
           {gear && (
             <div className="absolute inset-x-2 top-2 z-30 space-y-3 rounded-lg border bg-popover p-3 text-popover-foreground shadow-xl">
-              <div className="flex items-center gap-2">
-                <span className="w-16 text-xs font-semibold text-muted-foreground">Formaat</span>
-                {([["S", 0.75], ["M", 1], ["L", 1.4]] as const).map(([l, f]) => (
-                  <button key={l} onClick={() => setSize(f)} className="h-8 w-8 rounded-md bg-muted text-sm font-bold hover:bg-primary hover:text-primary-foreground">{l}</button>
-                ))}
-              </div>
-              <label className="flex items-center gap-2">
-                <span className="w-16 text-xs font-semibold text-muted-foreground">Schaal</span>
-                <input type="range" min={50} max={200} step={5} value={Math.round(widget.scale * 100)} onChange={(e) => commit({ ...widget, scale: Number(e.target.value) / 100 })} className="flex-1 accent-[var(--primary)]" />
-                <span className="w-10 text-right text-xs tabular-nums">{Math.round(widget.scale * 100)}%</span>
-              </label>
-              {Settings && <div className="border-t pt-3"><Settings widget={widget} data={widget.data} update={update} /></div>}
-              <button onClick={() => setGear(false)} className="w-full rounded-md bg-primary py-1.5 text-sm font-semibold text-primary-foreground">Klaar</button>
+              {Settings && <Settings widget={widget} data={widget.data} update={update} />}
+              <Button onClick={() => setGear(false)} className="w-full">Klaar</Button>
             </div>
           )}
         </div>
