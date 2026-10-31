@@ -8,6 +8,14 @@ import type { Widget } from "@/sb/types";
 const w = (id: string, x: number, y: number, locked = false): Widget => ({ id, type: "timer", x, y, w: 300, h: 220, scale: 1, z: 1, locked, collapsed: false, data: {} });
 
 describe("Rangschikken", () => {
+  it("houdt het stoplicht als verticale zuil naast andere widgets", () => {
+    const out = arrange([{ ...w("signal", 0, 0), type: "stoplicht" }, w("plan", 0, 0), w("score", 0, 0)], 1280, 700, false);
+    const signal = out[0];
+    if (!signal) throw new Error("Stoplicht ontbreekt");
+    expect(signal.h).toBe(668);
+    expect(signal.w).toBeLessThan(signal.h);
+    for (const item of out.slice(1)) { expect(item.x).toBeGreaterThan(signal.x + signal.w); expect(intersects(rectOf(signal), rectOf(item))).toBe(false); }
+  });
   it("vergrendelde widgets blijven staan en niets overlapt", () => {
     const ws = [w("a", 0, 0), w("b", 0, 0), w("c", 0, 0), w("lock", 500, 200, true)];
     const out = arrange(ws, 1280, 700, false);

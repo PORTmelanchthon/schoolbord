@@ -57,9 +57,23 @@ export function arrange(widgets: Widget[], bw: number, bh: number, mobile: boole
 
   // Tegels: zonder vergrendelde widgets en max 6 widgets vullen ze samen het hele bord.
   if (!locked.length && free.length > 0 && free.length <= 6) {
+    const signals = free.filter((w) => w.type === "stoplicht");
+    if (signals.length === 1) {
+      const signal = signals[0];
+      if (signal) {
+        const others = free.filter((w) => w.id !== signal.id);
+        const height = Math.max(120, bh - GAP * 2);
+        const width = Math.min(bw - GAP * 2, Math.max(260, Math.min(340, height * 0.48)));
+        const placed = new Map<string, Widget>();
+        placed.set(signal.id, { ...signal, x: others.length ? GAP : (bw - width) / 2, y: GAP, w: width, h: height, scale: 1, collapsed: false });
+        const tiles = tileRects(others.length, bw - width - GAP, bh);
+        others.forEach((w, i) => { const r = tiles[i]; if (r) placed.set(w.id, { ...w, ...r, x: r.x + width + GAP, scale: 1, collapsed: false }); });
+        return widgets.map((w) => placed.get(w.id) ?? w);
+      }
+    }
     const tiles = tileRects(free.length, bw, bh);
     const placed = new Map(free.map((w, i) => {
-      const r = tiles[i]!;
+      const r = tiles[i] ?? rectOf(w);
       return [w.id, { ...w, x: r.x, y: r.y, w: r.w, h: r.h, scale: 1, collapsed: false }] as const;
     }));
     return widgets.map((w) => placed.get(w.id) ?? w);
