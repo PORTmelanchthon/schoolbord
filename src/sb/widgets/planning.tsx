@@ -1,61 +1,57 @@
 import { useEffect, useRef, useState } from "react";
-import { BookOpen, PenLine, Laptop, Users, VolumeX, Coffee, Presentation, ClipboardCheck, Video, Music, Dumbbell, Trash2, HelpCircle, Lightbulb, Calculator, Globe, Palette, Scissors, Headphones, Clock, Plus, Eraser, Play, Pause, SkipForward, RotateCcw, Pencil, Check, type LucideIcon } from "lucide-react";
+import { BookOpen, PenLine, Laptop, Users, VolumeX, Coffee, Presentation, ClipboardCheck, Video, Music, Dumbbell, Trash2, HelpCircle, Lightbulb, Calculator, Globe, Palette, Scissors, Headphones, Clock, Plus, Eraser, Play, Pause, SkipForward, RotateCcw, Pencil, Check, Minus, type LucideIcon } from "lucide-react";
 import type { WidgetProps } from "../registry";
 import { uid } from "../store";
 import { useNow } from "../hooks";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { LESSON_DURATIONS, lessonDuration, resizeLesson, symbolPatch, timeLabel, timeMinutes, lessonEnds, validLesson, lessonPhase, extendLesson, migrateLessonRows, type LessonRow } from "../lesson";
+import { timeLabel, timeMinutes, lessonEnds, validLesson, lessonPhase, extendLesson, migrateLessonRows, activityMinutes, lessonTotal, shiftLesson, rowsFromMinutes, type LessonRow } from "../lesson";
 
 export const PICTOS: Record<string, { icon: LucideIcon; label: string }> = {
   boek: { icon: BookOpen, label: "Lezen" }, pen: { icon: PenLine, label: "Schrijven" },
-  laptop: { icon: Laptop, label: "Laptop" }, groep: { icon: Users, label: "Groepswerk" },
+  laptop: { icon: Laptop, label: "Laptop" }, groep: { icon: Users, label: "Samenwerken" },
   stilte: { icon: VolumeX, label: "Zelfstandig werken" }, pauze: { icon: Coffee, label: "Pauze" },
   presentatie: { icon: Presentation, label: "Instructie" }, toets: { icon: ClipboardCheck, label: "Toets" },
   video: { icon: Video, label: "Video" }, muziek: { icon: Music, label: "Muziek" },
-  sport: { icon: Dumbbell, label: "Sport" }, opruimen: { icon: Trash2, label: "Opruimen" },
+  sport: { icon: Dumbbell, label: "Sport" }, opruimen: { icon: Trash2, label: "Afsluiting" },
   vraag: { icon: HelpCircle, label: "Vragen" }, lamp: { icon: Lightbulb, label: "Idee" },
   rekenen: { icon: Calculator, label: "Rekenen" }, globe: { icon: Globe, label: "Aardrijkskunde" },
   palet: { icon: Palette, label: "Tekenen" }, schaar: { icon: Scissors, label: "Knutselen" },
   koptelefoon: { icon: Headphones, label: "Luisteren" }, klok: { icon: Clock, label: "Tijd" },
 };
+/** One-tap choices when adding an activity, with sensible minutes. */
+const QUICK: { icon: string; minutes: number }[] = [
+  { icon: "presentatie", minutes: 10 }, { icon: "stilte", minutes: 15 }, { icon: "groep", minutes: 15 },
+  { icon: "laptop", minutes: 15 }, { icon: "boek", minutes: 10 }, { icon: "toets", minutes: 20 },
+  { icon: "video", minutes: 10 }, { icon: "pauze", minutes: 5 }, { icon: "opruimen", minutes: 5 },
+];
 export type Row = LessonRow;
-export const sortRows = (rows: Row[]) => [...rows].sort((a, b) => timeMinutes(a.time) - timeMinutes(b.time));
 
-export function LesplanningSettings({ data, update }: WidgetProps) {
-  const duration = lessonDuration(data.duration);
-  return <div className="space-y-2"><span className="text-xs font-semibold text-muted-foreground">Lesduur</span>
-    <div className="flex flex-wrap gap-1" role="group" aria-label="Lesduur">
-      {LESSON_DURATIONS.map((minutes) => <Button key={minutes} size="sm" variant={duration === minutes ? "default" : "secondary"} aria-pressed={duration === minutes}
-        disabled={!!data.startedAt} onClick={() => update({ duration: minutes, rows: resizeLesson(data.rows ?? [], duration, minutes, data.startTime), timingVersion: 2 })}>{minutes} min</Button>)}
-    </div></div>;
-}
-
-export function Dagplanning({ data, update, widget }: WidgetProps) {
+export function Dagplanning({ data, update }: WidgetProps) {
   const now = useNow(1000);
   const [edit, setEdit] = useState(false);
-  const duration = lessonDuration(data.duration);
+  const [adding, setAdding] = useState(false);
   const raw: Row[] = Array.isArray(data.rows) ? data.rows : [];
-  const rows = data.timingVersion === 2 ? raw : migrateLessonRows(raw, duration);
-  const startTime: string = data.startTime ?? (data.timingVersion !== 2 ? raw[0]?.time : timeLabel(timeMinutes(rows[rows.length - 1]?.time ?? "00:00") - duration)) ?? "00:00";
+  const rows = data.timingVersion === 2 ? raw : migrateLessonRows(raw, 45);
+  const startTime: string = data.startTime ?? (data.timingVersion !== 2 ? raw[0]?.time : undefined) ?? "08:30";
   const elapsed = data.startedAt ? ((data.pausedAt ?? now) - data.startedAt - (data.pausedMs ?? 0)) / 60000 : 0;
   const phase = lessonPhase(rows, startTime, elapsed);
   const valid = validLesson(rows, startTime);
   const active = rows[phase.index];
   const Icon = PICTOS[active?.icon ?? ""]?.icon ?? Check;
-  const ends = lessonEnds(rows, startTime);
-  const save = (next: Row[]) => update({ rows: next, startTime, timingVersion: 2 });
-  const mins = rows.map((_, i) => (ends[i] ?? 0) - (ends[i - 1] ?? 0));
-  const setMins = (idx: number, m: number) => {
-    const next = mins.map((v, i) => i === idx ? Math.max(1, Math.min(120, m)) : v);
-    let acc = timeMinutes(startTime);
-    save(rows.map((row, i) => { acc += next[i] ?? 0; return { ...row, time: timeLabel(acc) }; }));
-  };
-  const change = (id: string, patch: Partial<Row>) => save(rows.map((row) => row.id === id ? { ...row, ...patch } : row));
+  const mins = activityMinutes(rows, startTime);
+  const total = lessonTotal(rows, startTime);
+  const endTime = timeLabel(timeMinutes(startTime) + total);
+  const save = (next: Row[], start = startTime) => update({ rows: next, startTime: start, timingVersion: 2 });
+  const rebuild = (items: { id?: string; icon: string; text: string; minutes: number }[]) => save(rowsFromMinutes(startTime, items));
+  const items = rows.map((r, i) => ({ id: r.id, icon: r.icon, text: r.text, minutes: mins[i] ?? 5 }));
+  const setMins = (idx: number, m: number) => rebuild(items.map((it, i) => i === idx ? { ...it, minutes: Math.max(1, Math.min(120, m)) } : it));
+  const setStart = (next: string) => save(shiftLesson(rows, startTime, next), next);
+  const startH = Math.floor(timeMinutes(startTime) / 60);
   const start = () => {
     const at = new Date();
-    const actual = at.getHours() * 60 + at.getMinutes();
-    update({ rows: rows.map((row, i) => ({ ...row, time: timeLabel(actual + (ends[i] ?? 0)), done: false })), startTime: timeLabel(actual), timingVersion: 2, startedAt: at.getTime(), pausedAt: null, pausedMs: 0 });
+    const actual = timeLabel(at.getHours() * 60 + at.getMinutes());
+    update({ rows: shiftLesson(rows, startTime, actual), startTime: actual, timingVersion: 2, startedAt: at.getTime(), pausedAt: null, pausedMs: 0 });
     setEdit(false);
   };
   const startScheduled = () => {
@@ -76,40 +72,56 @@ export function Dagplanning({ data, update, widget }: WidgetProps) {
     <div className="flex shrink-0 items-center gap-2 border-b px-4 py-2">
       <BookOpen className="h-5 w-5 shrink-0 text-primary" />
       <input aria-label="Lesdoel" value={data.doel ?? ""} onChange={(e) => update({ doel: e.target.value })} placeholder="Wat leren we vandaag?" className="sb-selectable min-w-0 flex-1 bg-transparent text-base font-semibold outline-none" />
-      <Button variant="ghost" size="icon" aria-label={edit ? "Klaar met plannen" : "Les bewerken"} title={edit ? "Klaar" : "Les bewerken"} onClick={() => setEdit(!edit)}>{edit ? <Check /> : <Pencil />}</Button>
+      {!data.startedAt && <Button variant={edit ? "default" : "secondary"} size="sm" onClick={() => { setEdit(!edit); setAdding(false); }}>{edit ? <><Check />Klaar</> : <><Pencil />Plannen</>}</Button>}
     </div>
-    {edit ? <div className="min-h-0 flex-1 space-y-3 overflow-auto p-4">
-      <div className="flex flex-wrap items-center gap-2"><label className="flex items-center gap-2 text-sm font-semibold">Begin les<input type="time" aria-label="Begin les" value={startTime} disabled={!!data.startedAt} onChange={(e) => update({ startTime: e.target.value, rows, timingVersion: 2 })} className="rounded-md border bg-background px-2 py-1" /></label><LesplanningSettings data={{ ...data, rows, startTime }} update={update} widget={widget} /></div>
-      <div className="flex justify-between text-xs font-semibold text-muted-foreground"><span>Lesfase</span><span>Minuten · totaal {ends[ends.length - 1] ?? 0} min</span></div>
-      {rows.map((row, i) => <div key={row.id} className="space-y-2 border-b pb-3">
-        <div className="flex gap-2"><select aria-label={`Symbool fase ${i + 1}`} value={row.icon} onChange={(e) => change(row.id, symbolPatch(row, e.target.value, PICTOS[e.target.value]?.label ?? "", Object.values(PICTOS).map((p) => p.label)))} className="min-w-0 flex-1 rounded-md border bg-background p-2 text-sm">{Object.entries(PICTOS).map(([key, p]) => <option key={key} value={key}>{p.label}</option>)}</select>
-          <div className="flex shrink-0 items-center gap-1"><Button variant="secondary" size="sm" aria-label={`Fase ${i + 1} 5 minuten korter`} onClick={() => setMins(i, (mins[i] ?? 5) - 5)}>-5</Button>
-            <input type="number" min={1} max={120} aria-label={`Minuten fase ${i + 1}`} value={mins[i] ?? 0} onChange={(e) => setMins(i, Number(e.target.value) || 1)} className="w-14 rounded-md border bg-background px-1 py-1 text-center text-base tabular-nums" />
-            <Button variant="secondary" size="sm" aria-label={`Fase ${i + 1} 5 minuten langer`} onClick={() => setMins(i, (mins[i] ?? 0) + 5)}>+5</Button></div>
-          <Button variant="ghost" size="icon" aria-label={`Verwijder fase ${i + 1}`} className="shrink-0 text-destructive" onClick={() => save(rows.filter((r) => r.id !== row.id))}><Trash2 /></Button></div>
-        <input aria-label={`Tekst fase ${i + 1}`} value={row.text} onChange={(e) => change(row.id, { text: e.target.value })} className="w-full rounded-md border bg-background p-2 text-base" />
-      </div>)}
-      <Button variant="outline" className="w-full" onClick={() => save([...rows, { id: uid(), time: timeLabel(timeMinutes(rows[rows.length - 1]?.time ?? startTime) + 5), text: "Nieuwe activiteit", icon: "boek", done: false }])}><Plus />Activiteit toevoegen</Button>
-      {!valid && <p role="alert" className="text-sm text-destructive">Zet eindtijden op volgorde, na het begin van de les (maximaal 4 uur).</p>}
-      {!data.startedAt && <Button variant="secondary" disabled={!valid} className="w-full" onClick={startScheduled}><Clock />Start om {startTime}</Button>}
+    {edit && !data.startedAt ? <div className="min-h-0 flex-1 space-y-4 overflow-auto p-4">
+      <section className="space-y-2">
+        <p className="text-sm font-semibold">Les begint om</p>
+        <div className="flex items-center justify-center gap-3">
+          <Button variant="secondary" size="icon" aria-label="1 minuut eerder" onClick={() => setStart(timeLabel(timeMinutes(startTime) - 1))}><Minus /></Button>
+          <span className="text-4xl font-bold tabular-nums" aria-label="Begintijd">{startTime}</span>
+          <Button variant="secondary" size="icon" aria-label="1 minuut later" onClick={() => setStart(timeLabel(timeMinutes(startTime) + 1))}><Plus /></Button>
+        </div>
+        <div className="flex items-center justify-center gap-1">
+          <Button variant="ghost" size="sm" aria-label="Uur eerder" onClick={() => setStart(timeLabel(timeMinutes(startTime) - 60))}>−1 uur</Button>
+          {[0, 15, 30, 45].map((q) => { const t = timeLabel(startH * 60 + q); return <Button key={q} size="sm" variant={t === startTime ? "default" : "outline"} onClick={() => setStart(t)}>{t}</Button>; })}
+          <Button variant="ghost" size="sm" aria-label="Uur later" onClick={() => setStart(timeLabel(timeMinutes(startTime) + 60))}>+1 uur</Button>
+        </div>
+      </section>
+      <section className="space-y-2">
+        <p className="text-sm font-semibold">Activiteiten</p>
+        {rows.map((row, i) => { const Picto = PICTOS[row.icon]?.icon ?? Clock; return <div key={row.id} className="flex items-center gap-2 rounded-lg border bg-background p-2">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-primary"><Picto className="h-5 w-5" /></span>
+          <input aria-label={`Naam activiteit ${i + 1}`} value={row.text} onChange={(e) => save(rows.map((r) => r.id === row.id ? { ...r, text: e.target.value } : r))} className="min-w-0 flex-1 bg-transparent text-base font-semibold outline-none" />
+          <Button variant="secondary" size="icon" className="h-8 w-8 shrink-0" aria-label={`Activiteit ${i + 1} 5 minuten korter`} onClick={() => setMins(i, (mins[i] ?? 5) - 5)}>−5</Button>
+          <span className="w-12 shrink-0 text-center text-base font-bold tabular-nums">{mins[i]}<span className="text-xs font-normal"> min</span></span>
+          <Button variant="secondary" size="icon" className="h-8 w-8 shrink-0" aria-label={`Activiteit ${i + 1} 5 minuten langer`} onClick={() => setMins(i, (mins[i] ?? 0) + 5)}>+5</Button>
+          <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-destructive" aria-label={`Verwijder activiteit ${i + 1}`} onClick={() => rebuild(items.filter((it) => it.id !== row.id))}><Trash2 /></Button>
+        </div>; })}
+        {adding ? <div className="rounded-lg border border-dashed p-2">
+          <p className="mb-2 text-xs font-semibold text-muted-foreground">Tik op een activiteit</p>
+          <div className="grid grid-cols-3 gap-2">{QUICK.map((q) => { const p = PICTOS[q.icon]!; const P = p.icon; return <button key={q.icon} onClick={() => { rebuild([...items, { id: uid(), icon: q.icon, text: p.label, minutes: q.minutes }]); setAdding(false); }} className="flex flex-col items-center gap-1 rounded-lg bg-muted p-2 text-xs font-semibold hover:bg-accent"><P className="h-6 w-6 text-primary" />{p.label}</button>; })}</div>
+        </div> : <Button variant="outline" className="w-full" onClick={() => setAdding(true)}><Plus />Activiteit toevoegen</Button>}
+      </section>
+      <p className="rounded-lg bg-muted p-3 text-center text-sm font-semibold">Lesduur {total} min · klaar om {endTime}</p>
     </div> : <div className="min-h-0 flex-1 overflow-auto">
       <div className={cn("sb-lesson-now", data.startedAt ? "bg-primary text-primary-foreground" : "bg-muted text-foreground")}>
-        <span className="text-xs font-semibold uppercase">{!data.startedAt ? "Les klaarzetten" : data.pausedAt ? "Gepauzeerd" : phase.index < 0 ? "Les afgerond" : elapsed < 0 ? `Begint om ${startTime}` : "Nu"}</span>
-        <div className="flex items-center justify-center gap-3"><Icon className="h-7 w-7 shrink-0" /><h2 className="sb-lesson-title">{!data.startedAt ? rows[0]?.text ?? "Maak je lesplanning" : elapsed < 0 ? rows[0]?.text ?? "" : active?.text ?? "Goed gewerkt!"}</h2></div>
-        <div className="sb-lesson-count tabular-nums">{data.startedAt && phase.index >= 0 ? Math.ceil(elapsed < 0 ? -elapsed : phase.remaining) : duration}<span className="ml-2 text-base font-medium">{data.startedAt && phase.index >= 0 ? "minuten over" : data.startedAt ? "✓" : "minuten"}</span></div>
-        {data.startedAt && phase.index >= 0 && <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-primary-foreground/20"><div className="h-full bg-primary-foreground transition-all" style={{ width: `${phase.progress * 100}%` }} /></div>}
+        <span className="text-xs font-semibold uppercase">{!data.startedAt ? `${startTime} – ${endTime} · ${total} min` : data.pausedAt ? "Gepauzeerd" : phase.index < 0 ? "Les afgerond" : elapsed < 0 ? `Begint om ${startTime}` : "Nu"}</span>
+        <div className="flex items-center justify-center gap-3"><Icon className="h-7 w-7 shrink-0" /><h2 className="sb-lesson-title">{!data.startedAt ? rows[0]?.text ?? "Tik op Plannen" : elapsed < 0 ? rows[0]?.text ?? "" : active?.text ?? "Goed gewerkt!"}</h2></div>
+        <div className="sb-lesson-count tabular-nums">{data.startedAt && phase.index >= 0 ? Math.ceil(elapsed < 0 ? -elapsed : phase.remaining) : data.startedAt ? "✓" : mins[0] ?? 0}{(phase.index >= 0 || !data.startedAt) && <span className="ml-2 text-base font-medium">{data.startedAt ? (elapsed < 0 ? "min tot start" : "minuten over") : "minuten"}</span>}</div>
+        {data.startedAt && phase.index >= 0 && elapsed >= 0 && <div className="mt-3 h-2 overflow-hidden rounded-full bg-primary-foreground/20"><div className="h-full bg-primary-foreground transition-all" style={{ width: `${phase.progress * 100}%` }} /></div>}
       </div>
       <ol className="px-4">{rows.map((row, i) => { const Picto = PICTOS[row.icon]?.icon ?? Clock; const past = !!data.startedAt && (phase.index < 0 || i < phase.index); return <li key={row.id} className={cn("sb-lesson-row flex items-center gap-3 border-b", past && "opacity-45", !!data.startedAt && i === phase.index && "text-primary")}>
         <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-full", !!data.startedAt && i === phase.index ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>{past ? <Check className="h-5 w-5" /> : <Picto className="h-5 w-5" />}</span>
-        <span className="sb-lesson-row-text min-w-0 flex-1 font-semibold">{row.text}</span><span className="shrink-0 text-right tabular-nums"><span className="block text-[10px] text-muted-foreground">tot</span><span className="text-base font-semibold">{row.time}</span></span>
+        <span className="sb-lesson-row-text min-w-0 flex-1 font-semibold">{row.text}</span><span className="shrink-0 text-right tabular-nums"><span className="block text-[10px] text-muted-foreground">{mins[i]} min · tot</span><span className="text-base font-semibold">{row.time}</span></span>
       </li>; })}</ol>
-      {!rows.length && <Button variant="ghost" className="m-4" onClick={() => setEdit(true)}><Plus />Lesfase toevoegen</Button>}
+      {!rows.length && <Button variant="ghost" className="m-4" onClick={() => { setEdit(true); setAdding(true); }}><Plus />Activiteit toevoegen</Button>}
     </div>}
     <div className="flex shrink-0 flex-wrap justify-center gap-2 border-t p-3">
       {!data.startedAt ? <><Button disabled={!valid} onClick={start}><Play />Start nu</Button><Button variant="secondary" disabled={!valid} onClick={startScheduled}><Clock />Start om {startTime}</Button></> : <>
         {phase.index >= 0 && <><Button variant="secondary" onClick={pause} aria-label={data.pausedAt ? "Les hervatten" : "Les pauzeren"}>{data.pausedAt ? <Play /> : <Pause />}</Button>
           <Button variant="secondary" onClick={() => save(extendLesson(rows, phase.index))}><Plus />5 min</Button>
-          <Button onClick={() => { const delta = phase.remaining; save(rows.map((row, i) => i >= phase.index ? { ...row, time: timeLabel(timeMinutes(row.time) - delta) } : row)); }} aria-label="Volgende fase"><SkipForward /></Button></>}
+          <Button onClick={() => { const delta = phase.remaining; save(rows.map((row, i) => i >= phase.index ? { ...row, time: timeLabel(timeMinutes(row.time) - delta) } : row)); }} aria-label="Volgende fase"><SkipForward />Volgende</Button></>}
         <Button variant="ghost" onClick={() => update({ startedAt: null, pausedAt: null, pausedMs: 0 })} title="Les opnieuw klaarzetten" aria-label="Les resetten"><RotateCcw /></Button>
       </>}
     </div>
