@@ -1,6 +1,4 @@
 export interface LessonRow { id: string; time: string; text: string; icon: string; done: boolean }
-export const LESSON_DURATIONS = [45, 60, 75] as const;
-export const lessonDuration = (value: unknown): number => LESSON_DURATIONS.some((d) => d === value) ? Number(value) : 45;
 export const timeMinutes = (time: string): number => {
   const [h, m] = time.split(":").map(Number);
   return Number.isFinite(h) && Number.isFinite(m) ? (h ?? 0) * 60 + (m ?? 0) : 0;
@@ -10,25 +8,40 @@ export const timeLabel = (minutes: number): string => {
   return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
 };
 const id = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
-export function initialLessonRows(now = new Date(), duration = 45): LessonRow[] {
-  const start = now.getHours() * 60 + now.getMinutes();
-  return [
-    { icon: "presentatie", text: "Instructie", offset: Math.round(duration / 3) },
-    { icon: "stilte", text: "Zelfstandig werken", offset: duration - 5 },
-    { icon: "opruimen", text: "Opruimen & afsluiting", offset: duration },
-  ].map(({ icon, text, offset }) => ({ id: id(), time: timeLabel(start + offset), icon, text, done: false }));
+
+/** Next whole hour or quarter from now (08:07 -> 08:15). */
+export const nextQuarter = (now = new Date()): string => timeLabel(Math.ceil((now.getHours() * 60 + now.getMinutes()) / 15) * 15);
+
+/** Standard activities; the lesson length is simply the sum of their minutes. */
+export const DEFAULT_ACTIVITIES = [
+  { icon: "presentatie", text: "Instructie", minutes: 10 },
+  { icon: "stilte", text: "Zelfstandig werken", minutes: 25 },
+  { icon: "opruimen", text: "Afsluiting", minutes: 10 },
+];
+/** Build rows (end times) from a start time and minutes per activity. */
+export function rowsFromMinutes(startTime: string, items: { icon: string; text: string; minutes: number; id?: string }[]): LessonRow[] {
+  let acc = timeMinutes(startTime);
+  return items.map((item) => { acc += Math.max(1, Math.round(item.minutes)); return { id: item.id ?? id(), icon: item.icon, text: item.text, time: timeLabel(acc), done: false }; });
 }
-export function resizeLesson(rows: LessonRow[], oldDuration: number, newDuration: number, startTime?: string): LessonRow[] {
-  const first = rows[0];
-  if (!first) return rows;
-  const start = startTime ? timeMinutes(startTime) : timeMinutes(first.time) - Math.round(oldDuration / 3);
-  return rows.map((row) => ({ ...row, time: timeLabel(start + Math.round(((timeMinutes(row.time) - start + 1440) % 1440) * newDuration / oldDuration)) }));
+export function initialLessonRows(startTime: string): LessonRow[] {
+  return rowsFromMinutes(startTime, DEFAULT_ACTIVITIES);
 }
 
 /** Times are phase deadlines, never start times. Midnight is handled relative to lesson start. */
 export function lessonEnds(rows: LessonRow[], startTime: string): number[] {
   const start = timeMinutes(startTime);
   return rows.map((row) => (timeMinutes(row.time) - start + 1440) % 1440);
+}
+export const activityMinutes = (rows: LessonRow[], startTime: string): number[] => {
+  const ends = lessonEnds(rows, startTime);
+  return ends.map((end, i) => end - (ends[i - 1] ?? 0));
+};
+/** Total lesson length = sum of activity minutes. */
+export const lessonTotal = (rows: LessonRow[], startTime: string): number => lessonEnds(rows, startTime).at(-1) ?? 0;
+/** Moving the start keeps every activity's minutes. */
+export function shiftLesson(rows: LessonRow[], oldStart: string, newStart: string): LessonRow[] {
+  const delta = timeMinutes(newStart) - timeMinutes(oldStart);
+  return rows.map((row) => ({ ...row, time: timeLabel(timeMinutes(row.time) + delta) }));
 }
 export function validLesson(rows: LessonRow[], startTime: string): boolean {
   const ends = lessonEnds(rows, startTime);
@@ -47,8 +60,4 @@ export function extendLesson(rows: LessonRow[], index: number, minutes = 5): Les
 export function migrateLessonRows(rows: LessonRow[], duration: number): LessonRow[] {
   const start = timeMinutes(rows[0]?.time ?? "00:00");
   return rows.map((row, i) => ({ ...row, time: rows[i + 1]?.time ?? timeLabel(start + duration), done: false }));
-}
-export function symbolPatch(row: LessonRow, icon: string, label: string, standardLabels: string[]) {
-  const isDefault = !row.text.trim() || standardLabels.includes(row.text) || row.text === "Opruimen & afsluiting";
-  return isDefault ? { icon, text: label } : { icon };
 }
