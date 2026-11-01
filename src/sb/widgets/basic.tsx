@@ -191,6 +191,7 @@ const LIGHTS = [
 ] as const;
 export function Stoplicht({ data, update }: WidgetProps) {
   const labels = { rood: "Stil werken", oranje: "Fluisteren", groen: "Overleggen", ...data.labels };
+  const active: "rood" | "oranje" | "groen" = data.active ?? "rood";
   return (
     <div className="sb-traffic-layout">
       <div className="sb-traffic-stage">
@@ -199,20 +200,20 @@ export function Stoplicht({ data, update }: WidgetProps) {
           <Button variant="ghost"
             key={l.key}
             aria-label={labels[l.key]}
-            aria-pressed={data.active === l.key}
+            aria-pressed={active === l.key}
             title={labels[l.key]}
-            onClick={() => update({ active: data.active === l.key ? null : l.key })}
+            onClick={() => update({ active: l.key })}
             className={cn(
               "sb-lamp sb-traffic-lamp",
               l.cls,
-              data.active === l.key ? "sb-light-on" : "sb-lamp-off",
+              active === l.key ? "sb-light-on" : "sb-lamp-off",
             )}
-          ><span className="sb-lamp-mark">{data.active === l.key ? "●" : ""}</span></Button>
+          ><span className="sb-lamp-mark">{active === l.key ? "●" : ""}</span></Button>
         ))}
       </div>
       </div>
       <div className="sb-traffic-status font-bold text-foreground" aria-live="polite">
-        {data.active ? labels[data.active] : "Kies een werkhouding"}
+        {labels[active]}
       </div>
     </div>
   );

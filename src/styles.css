@@ -239,7 +239,7 @@
 /* Digibord: vaste verhoudingen, inhoud groeit binnen de beschikbare ruimte. */
 .sb-traffic-layout { height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto; padding: 12px; gap: 10px; }
 .sb-traffic-stage { min-height: 0; display: flex; align-items: center; justify-content: center; container-type: size; }
-.sb-traffic-fit { height: min(100cqh, 235cqw); aspect-ratio: 1 / 2.8; display: grid; grid-template-rows: repeat(3, minmax(0,1fr)); gap: 6%; padding: 9%; border-radius: 14%; }
+.sb-traffic-fit { height: min(94cqh, 260cqw); aspect-ratio: 1 / 2.8; display: grid; grid-template-rows: repeat(3, minmax(0,1fr)); gap: 4%; padding: 11% 11%; border-radius: 9999px; }
 .sb-traffic-lamp { height: 100%; width: 100%; min-height: 0; aspect-ratio: 1; padding: 0; border-radius: 50%; transition: opacity .2s, filter .2s; }
 .sb-traffic-lamp:hover { background-color: var(--lamp-color); filter: brightness(1.08); }
 .sb-light-rood { --lamp-color: var(--traffic-red); background-color: var(--lamp-color); }
