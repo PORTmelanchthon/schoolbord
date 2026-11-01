@@ -23,7 +23,7 @@ describe("samengevoegde widgets", () => {
     for (const t of ["media", "groepjes", "werkhouding"]) { expect(menu).not.toContain(t); expect(REGISTRY[t]).toBeDefined(); }
     expect(menu).toContain("schoolregels");
   });
-  it("Jeugdjournaal speelt binnen het venster via de uploadlijst", () =>
-    expect(kanaalEmbed("UC-bbHiTZGWKbsCjpzUfrk6Q")).toContain("list=UU-bbHiTZGWKbsCjpzUfrk6Q"));
+  it("Jeugdjournaal speelt alleen lange uitzendingen (geen Shorts)", () =>
+    expect(kanaalEmbed("UC-bbHiTZGWKbsCjpzUfrk6Q")).toContain("list=UULF-bbHiTZGWKbsCjpzUfrk6Q"));
   it("Spotify-links worden ook herkend", () => expect(nieuwsEmbed("https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M")).toContain("open.spotify.com/embed"));
 });
