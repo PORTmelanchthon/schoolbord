@@ -6,8 +6,8 @@ import {
 import type { Widget } from "./types";
 import { Timer, TimerSettings, Notities, StoplichtSettings, Klok, KlokSettings, Stopwatch, StopwatchSettings } from "./widgets/basic";
 import { Dobbelstenen, DobbelSettings, Calculator, QrWidget, Media } from "./widgets/tools";
-import { Dagplanning, LesplanningSettings, Krijtbord } from "./widgets/planning";
-import { initialLessonRows } from "./lesson";
+import { Dagplanning, Krijtbord } from "./widgets/planning";
+import { initialLessonRows, nextQuarter } from "./lesson";
 import { Geluiden } from "./widgets/sounds";
 import { Geluidsmeter } from "./widgets/meter";
 import { Groepjesmaker } from "./widgets/groups";
@@ -69,8 +69,8 @@ const defs: WidgetDef[] = [
     defaults: () => ({ sci: false, deg: true }) },
   { type: "qr", categorie: "hulp", naam: "QR-code", icoon: QrCode, kleur: "#111827", size: { w: 300, h: 380 }, min: { w: 220, h: 260 }, component: QrWidget,
     defaults: () => ({ url: "" }) },
-  { type: "planning", categorie: "tijd", naam: "Lesplanning", icoon: CalendarClock, kleur: "#00447C", size: { w: 420, h: 500 }, min: { w: 340, h: 300 }, component: Dagplanning, settings: LesplanningSettings,
-    defaults: () => { const rows = initialLessonRows(); return { doel: "", duration: 45, rows, startTime: timeLabel(timeMinutes(rows[rows.length - 1]?.time ?? "00:00") - 45), timingVersion: 2, startedAt: null }; } },
+  { type: "planning", categorie: "tijd", naam: "Lesplanning", icoon: CalendarClock, kleur: "#00447C", size: { w: 420, h: 500 }, min: { w: 340, h: 300 }, component: Dagplanning,
+    defaults: () => { const startTime = nextQuarter(); return { doel: "", rows: initialLessonRows(startTime), startTime, timingVersion: 2, startedAt: null }; } },
   { type: "krijtbord", categorie: "bord", naam: "Krijtbord", icoon: Presentation, kleur: "#2F6B45", size: { w: 480, h: 340 }, min: { w: 300, h: 220 }, component: Krijtbord,
     defaults: () => ({ bg: "groen", image: null, chalk: true }) },
   { type: "media", categorie: "bord", naam: "Media", icoon: PlayCircle, kleur: "#E11D48", size: { w: 420, h: 320 }, min: { w: 300, h: 200 }, component: Media, verborgen: true,
