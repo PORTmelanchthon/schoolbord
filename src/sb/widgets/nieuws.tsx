@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { ArrowLeft, Play } from "lucide-react";
+import { ArrowLeft, Play, Maximize2, ExternalLink } from "lucide-react";
 import type { WidgetProps } from "../registry";
 import { parseMedia } from "./tools";
 import { cn } from "@/lib/utils";
 
-/** Officiële YouTube-kanalen; de "UU"-lijst speelt de nieuwste uploads af, binnen het venster. */
+/** Officiële YouTube-kanalen; de "UULF"-lijst speelt alleen lange video's (geen Shorts) af, binnen het venster. */
 export const KANALEN = [
   { id: "jj", naam: "Jeugdjournaal", sub: "Nieuwste uitzending", emoji: "📺", kleur: "#E5484D", kanaal: "UC-bbHiTZGWKbsCjpzUfrk6Q" },
   { id: "op3", naam: "NOS op 3", sub: "Nieuws uitgelegd", emoji: "🔍", kleur: "#F08A24", kanaal: "UCf63l7Wp_wX7T-5ChM_Km9Q" },
@@ -13,7 +13,7 @@ export const KANALEN = [
 ] as const;
 
 export const kanaalEmbed = (kanaal: string) =>
-  `https://www.youtube-nocookie.com/embed/videoseries?list=UU${kanaal.slice(2)}&rel=0&modestbranding=1`;
+  `https://www.youtube-nocookie.com/embed/videoseries?list=UULF${kanaal.slice(2)}&rel=0&modestbranding=1`;
 
 /** Zet een YouTube-, Spotify- of NPO-link om naar een insluit-adres; null als het niet herkend wordt. */
 export function nieuwsEmbed(raw: string): string | null {
@@ -37,8 +37,19 @@ export function Nieuws({ data, update }: WidgetProps) {
   };
 
   if (embed) {
+    const k = KANALEN.find((c) => embed.includes(c.kanaal.slice(2)));
+    const open = k ? `https://www.youtube.com/channel/${k.kanaal}/videos` : embed;
     return (
       <div className="flex h-full w-full flex-col bg-foreground">
+        <div className="flex shrink-0 items-center gap-2 bg-card px-3 py-2 text-card-foreground">
+          <span className="text-xl">{k?.emoji ?? "🎬"}</span>
+          <div className="min-w-0 flex-1 leading-tight">
+            <div className="truncate text-sm font-black">Nu: {k?.naam ?? "Eigen video"}</div>
+            <div className="truncate text-xs text-muted-foreground">{k ? "Hele uitzendingen, zonder Shorts" : "Ingesloten link"}</div>
+          </div>
+          <button aria-label="Schermvullend" title="Schermvullend" onClick={(e) => (e.currentTarget.closest("div.flex-col")?.querySelector("iframe") as HTMLIFrameElement | null)?.requestFullscreen?.()} className="rounded-md p-1.5 hover:bg-muted"><Maximize2 className="h-4 w-4" /></button>
+          <a href={open} target="_blank" rel="noreferrer" aria-label="Open op YouTube" title="Open los" className="rounded-md p-1.5 hover:bg-muted"><ExternalLink className="h-4 w-4" /></a>
+        </div>
         <iframe src={embed} title="Video" className="min-h-0 w-full flex-1 border-0" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen />
         <button onClick={() => update({ embed: null })} className="flex items-center justify-center gap-1.5 bg-card py-2 text-sm font-semibold text-card-foreground hover:bg-muted">
           <ArrowLeft className="h-4 w-4" /> Andere video kiezen
