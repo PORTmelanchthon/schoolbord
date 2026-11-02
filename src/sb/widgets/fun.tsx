@@ -21,12 +21,12 @@ export function Werkhouding({ data, update }: WidgetProps) {
         <span className="mt-1 text-[clamp(1.4rem,min(9cqw,12cqh),6rem)] font-black" style={{ color: actief.kleur }}>{actief.label}</span>
         <span className="text-[clamp(0.8rem,3.5cqmin,2rem)] text-muted-foreground">{actief.sub}</span>
       </div>
-      <div className="grid grid-cols-4 gap-1.5">
+      <div className="grid grid-cols-2 gap-1.5 @[22rem]:grid-cols-4">
         {WERKHOUDING.map((w) => (
-          <button key={w.id} onClick={() => update({ stand: w.id })} aria-pressed={w.id === actief.id}
-            className={cn("flex flex-col items-center rounded-xl border-b-4 py-1.5 text-xs font-bold transition active:translate-y-0.5", w.id === actief.id ? "text-primary-foreground" : "bg-muted text-foreground")}
+          <button key={w.id} onClick={() => update({ stand: w.id })} aria-pressed={w.id === actief.id} title={w.label}
+            className={cn("flex min-w-0 items-center justify-center gap-1 rounded-xl border-b-4 px-1 py-1.5 text-xs font-bold transition active:translate-y-0.5", w.id === actief.id ? "text-primary-foreground" : "bg-muted text-foreground")}
             style={{ borderColor: w.kleur, background: w.id === actief.id ? w.kleur : undefined }}>
-            <span className="text-xl leading-none">{w.emoji}</span>{w.label}
+            <span className="text-lg leading-none">{w.emoji}</span><span className="truncate">{w.label}</span>
           </button>
         ))}
       </div>
