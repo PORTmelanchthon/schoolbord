@@ -282,3 +282,7 @@
 .sb-rule-state { display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: clamp(28px,7cqmin,48px); height: clamp(28px,7cqmin,48px); border-radius: 50%; background: var(--rule-tone); color: var(--primary-foreground); }
 .sb-rule-state svg { width: 65%; height: 65%; }
 @media (prefers-reduced-motion: reduce) { .sb-confetti, .sb-pop { animation: none; } }
+.sb-wh-samen { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 2fr) minmax(0, 3fr); }
+.sb-wh-licht, .sb-wh-kaart { min-width: 0; min-height: 0; container-type: size; }
+@container (min-aspect-ratio: 1 / 1) { .sb-wh-samen { grid-template-columns: minmax(0, 2fr) minmax(0, 5fr); grid-template-rows: minmax(0, 1fr); } }
+.sb-wh-licht .sb-traffic-status { display: none; }

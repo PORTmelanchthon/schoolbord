@@ -33,16 +33,23 @@ export function Leerlingen(props: WidgetProps) {
   );
 }
 
-/* ---------------- Werkhouding: stoplicht of vier standen ---------------- */
+/* ---------------- Werkhouding + stoplicht naast elkaar, gekoppeld ---------------- */
+const LAMP_NAAR_STAND = { rood: "stil", oranje: "fluister", groen: "overleg" } as const;
+const STAND_NAAR_LAMP: Record<string, "rood" | "oranje" | "groen"> = { stil: "rood", fluister: "oranje", overleg: "groen", klassikaal: "rood" };
+
 export function WerkhoudingStoplicht(props: WidgetProps) {
-  const weergave = props.data.weergave === "werkhouding" ? "werkhouding" : "stoplicht";
-  const data = { stand: "stil", ...props.data };
+  const stand = props.data.stand ?? LAMP_NAAR_STAND[(props.data.active as "rood") ?? "rood"] ?? "stil";
+  const active = props.data.active ?? STAND_NAAR_LAMP[stand] ?? "rood";
+  const data = { ...props.data, stand, active, labels: props.data.labels ?? {} };
+  const update = (p: Record<string, unknown>) => {
+    if (typeof p.active === "string") props.update({ ...p, stand: LAMP_NAAR_STAND[p.active as "rood"] });
+    else if (typeof p.stand === "string") props.update({ ...p, active: STAND_NAAR_LAMP[p.stand as string] });
+    else props.update(p);
+  };
   return (
-    <div className="flex h-full flex-col">
-      <Wissel value={weergave} opties={[["stoplicht", "Stoplicht"], ["werkhouding", "Werkhouding"]]} onChange={(v) => props.update({ weergave: v })} />
-      <div className="relative min-h-0 flex-1">
-        {weergave === "stoplicht" ? <Stoplicht {...props} data={data} /> : <Werkhouding {...props} data={data} />}
-      </div>
+    <div className="sb-wh-samen">
+      <div className="sb-wh-licht"><Stoplicht {...props} data={data} update={update} /></div>
+      <div className="sb-wh-kaart"><Werkhouding {...props} data={data} update={update} /></div>
     </div>
   );
 }

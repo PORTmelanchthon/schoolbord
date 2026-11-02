@@ -55,7 +55,7 @@ const defs: WidgetDef[] = [
     defaults: () => ({ remaining: 300000, endAt: null, running: false, laatst: 300000, done: false }) },
   { type: "notities", categorie: "hulp", naam: "Notities", icoon: StickyNote, kleur: "#E5B800", size: { w: 320, h: 260 }, min: { w: 200, h: 160 }, component: Notities,
     defaults: () => ({ text: "", color: "geel", fontSize: 24 }) },
-  { type: "stoplicht", categorie: "klas", naam: "Werkhouding & stoplicht", icoon: TrafficCone, kleur: "#E5484D", size: { w: 300, h: 500 }, min: { w: 260, h: 300 }, component: WerkhoudingStoplicht, settings: StoplichtSettings,
+  { type: "stoplicht", categorie: "klas", naam: "Werkhouding & stoplicht", icoon: TrafficCone, kleur: "#E5484D", size: { w: 620, h: 440 }, min: { w: 280, h: 300 }, component: WerkhoudingStoplicht, settings: StoplichtSettings,
     defaults: () => ({ active: null, labels: { rood: "Stilwerken", oranje: "Fluisteren", groen: "Vrij overleg" } }) },
   { type: "klok", categorie: "tijd", naam: "Analoge klok", icoon: Clock, kleur: "#00447C", size: { w: 280, h: 300 }, min: { w: 160, h: 180 }, component: Klok, settings: KlokSettings,
     defaults: () => ({ stijl: "school" }) },
