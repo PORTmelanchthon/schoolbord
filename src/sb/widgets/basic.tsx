@@ -18,7 +18,7 @@ export function Timer({ data, update }: WidgetProps) {
     if (data.running && left <= 0 && !fired.current) {
       fired.current = true;
       beep(3);
-      update({ running: false, remaining: 0, endAt: null, done: true });
+      update({ running: false, paused: false, remaining: 0, endAt: null, done: true });
     }
     if (left > 0) fired.current = false;
   }, [left, data.running, update]);
@@ -43,6 +43,8 @@ export function Timer({ data, update }: WidgetProps) {
   const urgent = data.running && left <= 60000;
   const tone = data.done ? "var(--destructive)" : urgent ? "var(--warning)" : "var(--primary)";
   const presets = [3, 5, 10, 15];
+  /** Tijdens lopen en pauze: alleen Pauze/Hervat en Reset. */
+  const busy = !!data.running || !!data.paused;
 
   if (data.schijf) {
     const a = frac * 2 * Math.PI;
@@ -69,9 +71,9 @@ export function Timer({ data, update }: WidgetProps) {
           <div key={i} className="flex items-center gap-1">
             {i === 2 && <span className={cn("font-mono text-[clamp(2.5rem,min(13cqw,26cqh),16rem)] font-bold leading-none", "")}>:</span>}
             <div className="flex w-[clamp(2.5rem,min(12cqw,24cqh),14rem)] flex-col items-center gap-1">
-              <button className={step} aria-label="Plus" onClick={() => add(steps[i]!)}>+</button>
+              <button className={cn(step, busy && "invisible")} aria-hidden={busy} tabIndex={busy ? -1 : 0} aria-label="Plus" onClick={() => add(steps[i]!)}>+</button>
               <span className={cn("font-mono text-[clamp(2.5rem,min(13cqw,26cqh),16rem)] font-bold leading-none tabular-nums")}>{d}</span>
-              <button className={step} aria-label="Min" onClick={() => add(-steps[i]!)}>−</button>
+              <button className={cn(step, busy && "invisible")} aria-hidden={busy} tabIndex={busy ? -1 : 0} aria-label="Min" onClick={() => add(-steps[i]!)}>−</button>
             </div>
           </div>
         ))}
@@ -88,7 +90,7 @@ export function Timer({ data, update }: WidgetProps) {
 function TimerControls({ data, update, presets }: { data: any; update: WidgetProps["update"]; presets: number[]; add: (ms: number) => void }) {
   return (
     <div className="flex flex-col items-center gap-2">
-      {!data.running && (
+      {!data.running && !data.paused && (
         <div className="flex gap-1">
           {presets.map((m) => (
             <button key={m} className="rounded-full bg-muted px-3 py-1 text-xs font-semibold hover:bg-primary hover:text-primary-foreground"
@@ -100,7 +102,7 @@ function TimerControls({ data, update, presets }: { data: any; update: WidgetPro
         {data.running ? (
           <button
             className={cn(btn, "bg-warning text-warning-foreground hover:bg-warning/90")}
-            onClick={() => update({ running: false, remaining: Math.max(0, data.endAt - Date.now()), endAt: null })}
+            onClick={() => update({ running: false, paused: true, remaining: Math.max(0, data.endAt - Date.now()), endAt: null })}
           >
             <Pause className="mr-1 inline h-4 w-4" /> Pauze
           </button>
@@ -109,10 +111,12 @@ function TimerControls({ data, update, presets }: { data: any; update: WidgetPro
             className={cn(btn, "bg-primary text-primary-foreground hover:bg-primary/90")}
             disabled={data.remaining <= 0}
             onClick={() =>
-              update({ running: true, endAt: Date.now() + data.remaining, laatst: data.remaining, done: false })
+              update(data.paused
+                ? { running: true, paused: false, endAt: Date.now() + data.remaining, done: false }
+                : { running: true, endAt: Date.now() + data.remaining, laatst: data.remaining, done: false })
             }
           >
-            <Play className="mr-1 inline h-4 w-4" /> Start
+            <Play className="mr-1 inline h-4 w-4" /> {data.paused ? "Hervat" : "Start"}
           </button>
         )}
         <button
@@ -120,6 +124,7 @@ function TimerControls({ data, update, presets }: { data: any; update: WidgetPro
           onClick={() =>
             update({
               running: false,
+              paused: false,
               endAt: null,
               done: false,
               remaining: !data.running && data.remaining === data.laatst ? 0 : (data.laatst ?? 0),

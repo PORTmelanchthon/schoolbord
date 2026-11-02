@@ -83,9 +83,30 @@ export function DobbelSettings({ data, update }: WidgetProps) {
 }
 
 /* ---------------- Namenkiezer ---------------- */
+/** Haalt lege regels en dubbele namen (hoofdletterongevoelig) weg; eerste schrijfwijze blijft. */
+export function cleanNames(raw: string) {
+  const lines = raw.split(/\r?\n/);
+  const seen = new Set<string>();
+  const out: string[] = [];
+  let dubbel = 0, leeg = 0;
+  for (const l of lines.flatMap((x) => x.split(/[\t;]+/))) {
+    const n = l.trim();
+    if (!n) { leeg++; continue; }
+    const k = n.toLocaleLowerCase("nl");
+    if (seen.has(k)) { dubbel++; continue; }
+    seen.add(k); out.push(n);
+  }
+  return { text: out.join("\n"), dubbel, leeg };
+}
+export function namenMelding(dubbel: number, leeg: number): string | null {
+  const d = dubbel ? `${dubbel} dubbele ${dubbel === 1 ? "naam" : "namen"} verwijderd` : "";
+  const l = leeg ? `${leeg} lege ${leeg === 1 ? "regel" : "regels"} verwijderd` : "";
+  return [d, l].filter(Boolean).join(", ") || null;
+}
 export function Namenkiezer({ data, update }: WidgetProps) {
   const [edit, setEdit] = useState(!data.names.trim());
   const [anim, setAnim] = useState<string | null>(null);
+  const [melding, setMelding] = useState<string | null>(null);
   const all: string[] = data.names.split(/[\r\n\t;]+/).map((n: string) => n.trim()).filter(Boolean);
   const pool = data.skip ? all.filter((n) => !data.drawn.includes(n)) : all;
   const kies = () => {
@@ -104,7 +125,12 @@ export function Namenkiezer({ data, update }: WidgetProps) {
       <div className="flex h-full flex-col gap-2 p-3">
         <p className="text-sm text-muted-foreground">Eén naam per regel (plakken uit Excel of Magister werkt).</p>
         <textarea className="sb-selectable flex-1 resize-none rounded-lg border bg-background p-2 text-sm outline-none focus:ring-2 focus:ring-ring" value={data.names} onChange={(e) => update({ names: e.target.value, drawn: [] })} placeholder={"Anna\nBram\nCem"} />
-        <button className={cn(btn, "bg-primary text-primary-foreground")} onClick={() => setEdit(false)}><Check className="mr-1 inline h-4 w-4" />Klaar ({all.length} namen)</button>
+        <button className={cn(btn, "bg-primary text-primary-foreground")} onClick={() => {
+          const r = cleanNames(data.names);
+          if (r.text !== data.names) update({ names: r.text, drawn: [] });
+          setMelding(namenMelding(r.dubbel, r.leeg));
+          setEdit(false);
+        }}><Check className="mr-1 inline h-4 w-4" />Klaar ({new Set(all.map((n) => n.toLowerCase())).size} namen)</button>
       </div>
     );
   }
@@ -115,6 +141,7 @@ export function Namenkiezer({ data, update }: WidgetProps) {
           {anim ?? (data.current ? `🎉 ${data.current}` : "?")}
         </div>
       </div>
+      {melding && <button onClick={() => setMelding(null)} className="rounded-full bg-accent/15 px-3 py-1 text-sm font-semibold text-accent" role="status">{melding} ✕</button>}
       <div className="text-sm text-muted-foreground">{data.skip ? `Nog ${pool.length} van ${all.length} over` : `${all.length} namen`}</div>
       <div className="flex flex-wrap justify-center gap-2">
         <button className={cn(btn, "bg-accent px-6 text-accent-foreground hover:bg-accent/90")} disabled={!pool.length} onClick={kies}><Shuffle className="mr-1 inline h-4 w-4" />Kies</button>
