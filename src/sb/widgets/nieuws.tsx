@@ -50,7 +50,7 @@ export function Nieuws({ data, update }: WidgetProps) {
           <button aria-label="Schermvullend" title="Schermvullend" onClick={(e) => (e.currentTarget.closest("div.flex-col")?.querySelector("iframe") as HTMLIFrameElement | null)?.requestFullscreen?.()} className="rounded-md p-1.5 hover:bg-muted"><Maximize2 className="h-4 w-4" /></button>
           <a href={open} target="_blank" rel="noreferrer" aria-label="Open op YouTube" title="Open los" className="rounded-md p-1.5 hover:bg-muted"><ExternalLink className="h-4 w-4" /></a>
         </div>
-        <iframe src={embed} title="Video" className="min-h-0 w-full flex-1 border-0" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen />
+        <VideoFrame key={embed} src={embed} />
         <button onClick={() => update({ embed: null })} className="flex items-center justify-center gap-1.5 bg-card py-2 text-sm font-semibold text-card-foreground hover:bg-muted">
           <ArrowLeft className="h-4 w-4" /> Andere video kiezen
         </button>
@@ -80,6 +80,22 @@ export function Nieuws({ data, update }: WidgetProps) {
         </div>
         {fout && <p className="mt-1 text-xs text-destructive">Deze link herken ik niet. Gebruik een YouTube-, Spotify- of NPO-link.</p>}
       </form>
+    </div>
+  );
+}
+
+/** Iframe met laadindicator tot de video geladen is. */
+function VideoFrame({ src }: { src: string }) {
+  const [geladen, setGeladen] = useState(false);
+  return (
+    <div className="relative min-h-0 w-full flex-1">
+      <iframe src={src} title="Video" onLoad={() => setGeladen(true)} className="absolute inset-0 h-full w-full border-0" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen />
+      {!geladen && (
+        <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-foreground text-background">
+          <span className="h-10 w-10 animate-spin rounded-full border-4 border-background/30 border-t-background" />
+          <span className="text-sm font-semibold">Video laden…</span>
+        </div>
+      )}
     </div>
   );
 }

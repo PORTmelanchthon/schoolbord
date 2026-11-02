@@ -118,7 +118,13 @@ export function Dagplanning({ data, update }: WidgetProps) {
       {!rows.length && <Button variant="ghost" className="m-4" onClick={() => { setEdit(true); setAdding(true); }}><Plus />Activiteit toevoegen</Button>}
     </div>}
     <div className="flex shrink-0 flex-wrap justify-center gap-2 border-t p-3">
-      {!data.startedAt ? <><Button disabled={!valid} onClick={start}><Play />Start nu</Button><Button variant="secondary" disabled={!valid} onClick={startScheduled}><Clock />Start om {startTime}</Button></> : <>
+      {!data.startedAt ? <><Button disabled={!valid} onClick={start}><Play />Start nu</Button><span className="flex items-center gap-1 rounded-md bg-secondary pl-2">
+        <label htmlFor="sb-start-om" className="text-sm font-medium">Start om</label>
+        <input id="sb-start-om" type="time" step={60} value={startTime} aria-label="Begintijd kiezen"
+          onChange={(e) => { if (/^\d{2}:\d{2}$/.test(e.target.value)) setStart(e.target.value); }}
+          className="sb-selectable rounded-md border bg-background px-1.5 py-1 text-base font-semibold tabular-nums outline-none focus:ring-2 focus:ring-ring" />
+        <Button variant="secondary" disabled={!valid} onClick={startScheduled} aria-label={`Start om ${startTime}`}><Clock />Klaarzetten</Button>
+      </span></> : <>
         {phase.index >= 0 && <><Button variant="secondary" onClick={pause} aria-label={data.pausedAt ? "Les hervatten" : "Les pauzeren"}>{data.pausedAt ? <Play /> : <Pause />}</Button>
           <Button variant="secondary" onClick={() => save(extendLesson(rows, phase.index))}><Plus />5 min</Button>
           <Button onClick={() => { const delta = phase.remaining; save(rows.map((row, i) => i >= phase.index ? { ...row, time: timeLabel(timeMinutes(row.time) - delta) } : row)); }} aria-label="Volgende fase"><SkipForward />Volgende</Button></>}
