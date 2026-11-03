@@ -20,7 +20,7 @@ describe("Rangschikken", () => {
     for (let i = 0; i < out.length; i++)
       for (let j = i + 1; j < out.length; j++) expect(intersects(rectOf(out[i]!), rectOf(out[j]!))).toBe(false);
   });
-  for (const [width, height] of [[1366, 768], [1920, 1080]]) {
+  for (const [width, height] of [[1366, 768], [1920, 1080]] as const) {
     it(`vult ${width}×${height} zonder overlap, met 16 px tussenruimte`, () => {
       const bh = height - HEADER_H - DOCK_RESERVE;
       for (const count of [1, 2, 3, 4, 6, 7, 12, 19, 30]) {
@@ -56,7 +56,7 @@ describe("Nieuwe widget plaatsen", () => {
     expect(findFreeSpot([{ ...w("full", 16, 16), w: 900, h: 550 }], 600, 400, 1000, 600)).toEqual({ x: 56, y: 56 });
   });
   it("houdt de verschoven widget volledig binnen beeld", () => {
-    expect(findFreeSpot([{ ...w("full", 900, 500), w: 1000, h: 600 }], 600, 400, 1000, 600)).toEqual({ x: 400, y: 200 });
+    expect(findFreeSpot([{ ...w("obstacle", 0, 0), w: 1000, h: 600 }, w("last", 700, 300)], 600, 400, 1000, 600)).toEqual({ x: 400, y: 200 });
   });
 });
 
