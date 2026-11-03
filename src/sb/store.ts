@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import type { BoardState, Settings, Stroke, Tab, Widget } from "./types";
-import { DOCK_RESERVE, HEADER_H, MOBILE_BP, arrange, clampWidget } from "./geometry";
+import { DOCK_RESERVE, HEADER_H, MOBILE_BP, arrange, clampWidget, findFreeSpot } from "./geometry";
 
 export const STORAGE_KEY = "schoolbord:v1";
 export const MAX_TABS = 10;
@@ -196,19 +196,20 @@ export const useBoard = create<Store>((set, get) => ({
     }),
   addWidget: (type, size, data) =>
     set((s) => {
-      const tab = s.tabs.find((t) => t.id === s.activeTabId)!;
+      const tab = s.tabs.find((t) => t.id === s.activeTabId);
+      if (!tab) return {};
       const b = boardSize();
-      const off = (tab.widgets.length % 6) * 28;
       const z = Math.max(0, ...tab.widgets.map((w) => w.z)) + 1;
-      const w = Math.min(size.w, b.w - 32);
+      const w = Math.min(size.w, Math.max(1, b.w - 32));
+      const h = Math.min(size.h, Math.max(1, b.h - 32));
+      const spot = findFreeSpot(tab.widgets, w, h, b.w, b.h);
       const widget: Widget = clampWidget(
         {
           id: uid(),
           type,
-          x: (b.w - w) / 2 + off - 70,
-          y: Math.max(16, (b.h - size.h) / 2 + off - 70),
+          ...spot,
           w,
-          h: size.h,
+          h,
           scale: 1,
           z,
           locked: false,

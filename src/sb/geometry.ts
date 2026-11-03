@@ -55,22 +55,8 @@ export function arrange(widgets: Widget[], bw: number, bh: number, mobile: boole
     return widgets.map((w) => placed.get(w.id) ?? w);
   }
 
-  // Tegels: zonder vergrendelde widgets en max 6 widgets vullen ze samen het hele bord.
-  if (!locked.length && free.length > 0 && free.length <= 6) {
-    const signals = free.filter((w) => w.type === "stoplicht");
-    if (signals.length === 1) {
-      const signal = signals[0];
-      if (signal) {
-        const others = free.filter((w) => w.id !== signal.id);
-        const height = Math.max(120, bh - GAP * 2);
-        const width = Math.min(bw - GAP * 2, Math.max(260, Math.min(340, height * 0.48)));
-        const placed = new Map<string, Widget>();
-        placed.set(signal.id, { ...signal, x: others.length ? GAP : (bw - width) / 2, y: GAP, w: width, h: height, scale: 1, collapsed: false });
-        const tiles = tileRects(others.length, bw - width - GAP, bh);
-        others.forEach((w, i) => { const r = tiles[i]; if (r) placed.set(w.id, { ...w, ...r, x: r.x + width + GAP, scale: 1, collapsed: false }); });
-        return widgets.map((w) => placed.get(w.id) ?? w);
-      }
-    }
+  // Alle vrije widgets krijgen een gelijkwaardig deel, ook het gecombineerde stoplicht.
+  if (!locked.length && free.length > 0) {
     const tiles = tileRects(free.length, bw, bh);
     const placed = new Map(free.map((w, i) => {
       const r = tiles[i] ?? rectOf(w);
@@ -144,9 +130,10 @@ function tryPlace(
   return new Map(placed.map((p) => [p.id, p]));
 }
 
-/** Verdeelt het bord in n tegels: 1 = vol, 2 = naast elkaar, 3-4 = 2×2, 5-6 = 3×2. */
+/** Verdeelt het hele bord in tegels, met dezelfde tussenruimte langs de randen. */
 export function tileRects(n: number, bw: number, bh: number): Rect[] {
-  const cols = n <= 1 ? 1 : n <= 4 ? 2 : 3;
+  if (n <= 0) return [];
+  const cols = n <= 1 ? 1 : n <= 4 ? 2 : n <= 6 ? 3 : Math.min(n, Math.ceil(Math.sqrt(n * bw / bh)));
   const rows = Math.ceil(n / cols);
   const ch = (bh - GAP * (rows + 1)) / rows;
   const out: Rect[] = [];
@@ -158,4 +145,17 @@ export function tileRects(n: number, bw: number, bh: number): Rect[] {
     out.push({ x: GAP + c * (w + GAP), y: GAP + r * (ch + GAP), w: Math.floor(w), h: Math.floor(ch) });
   }
   return out;
+}
+
+/** Exacte eerste vrije positie: obstakelranden zijn de enige relevante omslagpunten. */
+export function findFreeSpot(widgets: Widget[], width: number, height: number, bw: number, bh: number) {
+  const rects = widgets.map(rectOf);
+  const xs = [...new Set([GAP, ...rects.map((r) => r.x + r.w + GAP)])].sort((a, b) => a - b);
+  const ys = [...new Set([GAP, ...rects.map((r) => r.y + r.h + GAP)])].sort((a, b) => a - b);
+  for (const y of ys) for (const x of xs) {
+    const candidate = { x, y, w: width, h: height };
+    if (x + width <= bw - GAP && y + height <= bh - GAP && rects.every((r) => !intersects(candidate, r, GAP))) return { x, y };
+  }
+  const last = widgets.at(-1);
+  return { x: clamp((last?.x ?? 0) + 40, 0, bw - width), y: clamp((last?.y ?? 0) + 40, 0, bh - height) };
 }

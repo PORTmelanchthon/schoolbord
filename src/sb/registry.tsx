@@ -17,6 +17,7 @@ import { Nieuws } from "./widgets/nieuws";
 import { Leerlingen, WerkhoudingStoplicht } from "./widgets/samen";
 import { Klasregels } from "./widgets/klasregels";
 import { Score } from "./widgets/score";
+import { Vandaag } from "./widgets/vandaag";
 import { scoreTeams } from "./score";
 import { timeLabel, timeMinutes } from "./lesson";
 
@@ -51,6 +52,8 @@ export interface WidgetDef {
 }
 
 const defs: WidgetDef[] = [
+  { type: "vandaag", categorie: "tijd", naam: "Vandaag", icoon: CalendarClock, kleur: "var(--primary)", size: { w: 620, h: 520 }, min: { w: 340, h: 300 }, component: Vandaag,
+    defaults: () => ({ lesdoel: "", programma: "", huiswerk: "" }) },
   { type: "timer", categorie: "tijd", naam: "Timer", icoon: TimerIcon, kleur: "#F08A24", size: { w: 360, h: 280 }, min: { w: 280, h: 230 }, component: Timer, settings: TimerSettings,
     defaults: () => ({ remaining: 300000, endAt: null, running: false, laatst: 300000, done: false }) },
   { type: "notities", categorie: "hulp", naam: "Notities", icoon: StickyNote, kleur: "#E5B800", size: { w: 320, h: 260 }, min: { w: 200, h: 160 }, component: Notities,
