@@ -42,8 +42,8 @@ export function WerkhoudingStoplicht(props: WidgetProps) {
   const active = props.data.active ?? STAND_NAAR_LAMP[stand] ?? "rood";
   const data = { ...props.data, stand, active, labels: props.data.labels ?? {} };
   const update = (p: Record<string, unknown>) => {
-    if (typeof p.active === "string") props.update({ ...p, stand: LAMP_NAAR_STAND[p.active as "rood"] });
-    else if (typeof p.stand === "string") props.update({ ...p, active: STAND_NAAR_LAMP[p.stand as string] });
+    if (typeof p['active'] === "string") props.update({ ...p, stand: LAMP_NAAR_STAND[p['active'] as "rood"] });
+    else if (typeof p['stand'] === "string") props.update({ ...p, active: STAND_NAAR_LAMP[p['stand']] });
     else props.update(p);
   };
   return (

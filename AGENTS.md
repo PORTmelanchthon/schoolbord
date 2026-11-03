@@ -15,3 +15,5 @@
 - Lesson rows store phase deadlines with timingVersion 2; legacy start-time rows migrate on use without overwriting their text, and a stored lesson start anchors the countdown across reloads.
 - Score arithmetic is kept in the browser-safe `src/sb/score.ts` module so the scoreboard and tests share scoring behavior.
 - Simple permission-style classroom rules use a separate `klasregels` data field; legacy custom rule lists remain preserved in board storage.
+- Widget placement and arrangement share browser-safe geometry helpers; unpinned widgets use an equal grid regardless of widget type so combined tools receive equal space.
+- Vandaag uses the existing per-class widget data and persistence; no separate storage mechanism is needed.

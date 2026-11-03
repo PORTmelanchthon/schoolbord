@@ -286,3 +286,8 @@
 .sb-wh-samen { height: 100%; display: grid; grid-template-columns: minmax(90px, 1fr) minmax(0, 3fr); grid-template-rows: minmax(0, 1fr); }
 .sb-wh-licht, .sb-wh-kaart { min-width: 0; min-height: 0; container-type: size; }
 .sb-wh-licht .sb-traffic-status { display: none; }
+
+.sb-today { container-type: size; }
+.sb-today-section { padding-block: clamp(12px, 2.5cqh, 26px); }
+.sb-today-goal { font-size: clamp(24px, min(5cqw, 7cqh), 56px); line-height: 1.25; overflow-wrap: anywhere; }
+.sb-today-list { font-size: clamp(20px, min(4cqw, 5cqh), 38px); line-height: 1.4; overflow-wrap: anywhere; }

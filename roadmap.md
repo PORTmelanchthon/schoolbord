@@ -1,14 +1,5 @@
-# Lesplanning
-- [x] Drie beginregels vanaf huidige tijd en instelbare lesduur 45/60/75 minuten.
-- [x] Rustige regels met symbolen, plusknop en verwijderen.
-- [x] Tests en controle van toevoegen, aanpassen, verwijderen en bewaren op desktop.
-# Widgets
-- [ ] Stoplicht verticaal passend; slim rangschikken; S/M/L en schaalbediening verwijderen.
-- [ ] Lesplanning vernieuwen met fase-eindtijden, live afteller en docentknoppen.
-- [ ] Visuele één-tik-klasregels en sport/quiz-scoreteller.
-- [ ] Tests en gebruikscontrole van de vier vernieuwde widgets.
-- [x] Widgetmenu in categorieën met zoekveld.
-- [x] Geluiden opnieuw gemaakt in hogere kwaliteit (galm, echte klank).
-- [x] Nieuwe widgets: Werkhouding en Verjaardag.
-- [x] Inhoud groeit mee met venster; Video & nieuws speelt binnen widget.
-- [x] Samengevoegd: Namen & groepjes, Werkhouding & stoplicht, Video & nieuws. Nieuw: Schoolregels.
+# Openstaande Claude-punten
+- [x] Nieuwe widgets: eerste vrije plek, anders 40 px verschoven en binnen beeld.
+- [x] Rangschikken: eerlijk schermvullend raster met 16 px ruimte, ook gecombineerd stoplicht.
+- [x] Vandaag: lesdoel, programma, huiswerk; bewerken en bewaren per klas.
+- [x] Eerdere vier aanpassingen controleren en testen op 1366×768 en 1920×1080 (videolaadindicator met gecontroleerd iframe; externe uitzending niet geverifieerd).
