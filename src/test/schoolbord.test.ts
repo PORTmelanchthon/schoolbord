@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arrange, intersects, rectOf } from "@/sb/geometry";
+import { arrange, intersects, rectOf, findFreeSpot, HEADER_H, DOCK_RESERVE } from "@/sb/geometry";
 import { evaluate } from "@/sb/calc";
 import { makeGroups } from "@/sb/widgets/groups";
 import { validateState, validateTab, nextTabName, defaultState } from "@/sb/store";
@@ -8,13 +8,10 @@ import type { Widget } from "@/sb/types";
 const w = (id: string, x: number, y: number, locked = false): Widget => ({ id, type: "timer", x, y, w: 300, h: 220, scale: 1, z: 1, locked, collapsed: false, data: {} });
 
 describe("Rangschikken", () => {
-  it("houdt het stoplicht als verticale zuil naast andere widgets", () => {
-    const out = arrange([{ ...w("signal", 0, 0), type: "stoplicht" }, w("plan", 0, 0), w("score", 0, 0)], 1280, 700, false);
-    const signal = out[0];
-    if (!signal) throw new Error("Stoplicht ontbreekt");
-    expect(signal.h).toBe(668);
-    expect(signal.w).toBeLessThan(signal.h);
-    for (const item of out.slice(1)) { expect(item.x).toBeGreaterThan(signal.x + signal.w); expect(intersects(rectOf(signal), rectOf(item))).toBe(false); }
+  it("geeft het gecombineerde stoplicht dezelfde helft als lesplanning", () => {
+    const out = arrange([{ ...w("signal", 0, 0), type: "stoplicht" }, w("plan", 0, 0)], 1366, 616, false);
+    expect(out[0]).toMatchObject({ x: 16, y: 16, w: 659, h: 584 });
+    expect(out[1]).toMatchObject({ x: 691, y: 16, w: 659, h: 584 });
   });
   it("vergrendelde widgets blijven staan en niets overlapt", () => {
     const ws = [w("a", 0, 0), w("b", 0, 0), w("c", 0, 0), w("lock", 500, 200, true)];
@@ -23,11 +20,23 @@ describe("Rangschikken", () => {
     for (let i = 0; i < out.length; i++)
       for (let j = i + 1; j < out.length; j++) expect(intersects(rectOf(out[i]!), rectOf(out[j]!))).toBe(false);
   });
-  it("schaalt niet kleiner dan 60%", () => {
-    const ws = Array.from({ length: 30 }, (_, i) => w(String(i), 0, 0));
-    const out = arrange(ws, 800, 500, false);
-    expect(Math.min(...out.map((x) => x.scale))).toBeCloseTo(0.6);
-  });
+  for (const [width, height] of [[1366, 768], [1920, 1080]]) {
+    it(`vult ${width}×${height} zonder overlap, met 16 px tussenruimte`, () => {
+      const bh = height - HEADER_H - DOCK_RESERVE;
+      for (const count of [1, 2, 3, 4, 6, 7, 12, 19, 30]) {
+        const out = arrange(Array.from({ length: count }, (_, i) => w(String(i), 0, 0)), width, bh, false);
+        expect(Math.min(...out.map((item) => item.x))).toBe(16);
+        expect(Math.min(...out.map((item) => item.y))).toBe(16);
+        expect(Math.max(...out.map((item) => item.x + item.w))).toBeGreaterThanOrEqual(width - 17);
+        expect(Math.max(...out.map((item) => item.y + item.h))).toBeGreaterThanOrEqual(bh - 17);
+        for (const [i, item] of out.entries()) {
+          expect(item.x + item.w).toBeLessThanOrEqual(width - 16);
+          expect(item.y + item.h).toBeLessThanOrEqual(bh - 16);
+          for (const other of out.slice(i + 1)) expect(intersects(rectOf(item), rectOf(other), 15.9)).toBe(false);
+        }
+      }
+    });
+  }
   it("1 widget vult het bord, 2 widgets staan naast elkaar", () => {
     const [one] = arrange([w("a", 0, 0)], 1280, 700, false);
     expect(one).toMatchObject({ x: 16, y: 16, w: 1248, h: 668, scale: 1 });
@@ -35,6 +44,19 @@ describe("Rangschikken", () => {
     expect(two[0]!.w).toBe(616);
     expect(two[1]!.x).toBe(648);
     expect(two[1]!.h).toBe(668);
+  });
+});
+
+describe("Nieuwe widget plaatsen", () => {
+  it("kiest de eerste vrije plek met 16 px tussenruimte", () => {
+    expect(findFreeSpot([], 300, 220, 1366, 616)).toEqual({ x: 16, y: 16 });
+    expect(findFreeSpot([w("first", 16, 16)], 300, 220, 1366, 616)).toEqual({ x: 332, y: 16 });
+  });
+  it("verschuift 40 px wanneer er geen vrije plek is", () => {
+    expect(findFreeSpot([{ ...w("full", 16, 16), w: 900, h: 550 }], 600, 400, 1000, 600)).toEqual({ x: 56, y: 56 });
+  });
+  it("houdt de verschoven widget volledig binnen beeld", () => {
+    expect(findFreeSpot([{ ...w("full", 900, 500), w: 1000, h: 600 }], 600, 400, 1000, 600)).toEqual({ x: 400, y: 200 });
   });
 });
 
@@ -57,6 +79,16 @@ describe("Opslag en import", () => {
   });
   it("nieuwe tabbladen heten Klas N", () => {
     expect(nextTabName([{ id: "1", naam: "Klas 1", widgets: [], strokes: [] }])).toBe("Klas 2");
+  });
+  it("behoudt Vandaag-inhoud per klas na serialiseren en laden", () => {
+    const state = defaultState();
+    const first = state.tabs[0];
+    if (!first) throw new Error("Klas ontbreekt");
+    first.widgets = [{ ...w("today", 16, 16), type: "vandaag", data: { lesdoel: "Breuken optellen", programma: "Uitleg\nOefenen", huiswerk: "Opdracht 12" } }];
+    state.tabs.push({ id: "second", naam: "Klas 2", widgets: [], strokes: [] });
+    const loaded = validateState(JSON.parse(JSON.stringify(state)));
+    expect(loaded?.tabs[0]?.widgets[0]?.data).toEqual({ lesdoel: "Breuken optellen", programma: "Uitleg\nOefenen", huiswerk: "Opdracht 12" });
+    expect(loaded?.tabs[1]?.widgets).toEqual([]);
   });
 });
 
