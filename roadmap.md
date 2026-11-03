@@ -1,5 +1,8 @@
-# Openstaande Claude-punten
-- [x] Nieuwe widgets: eerste vrije plek, anders 40 px verschoven en binnen beeld.
-- [x] Rangschikken: eerlijk schermvullend raster met 16 px ruimte, ook gecombineerd stoplicht.
-- [x] Vandaag: lesdoel, programma, huiswerk; bewerken en bewaren per klas.
-- [x] Eerdere vier aanpassingen controleren en testen op 1366×768 en 1920×1080 (videolaadindicator met gecontroleerd iframe; externe uitzending niet geverifieerd).
+# Ronde: Claude-brief (centreren, menu, responsief, Kaarten)
+- [ ] Inhoud widgets centreren + meeschalen
+- [ ] Widgetmenu: + niet over titel, menu sluit na toevoegen, nieuw widget licht op, "Nx open"
+- [ ] Afkappen titels/knoppen voorkomen, minimale widgetmaat
+- [ ] Telefoon: één kolom; tablet max 2-3 kolommen; digibord grotere tekst; 44 px knoppen
+- [ ] Spatiebalk start/pauze Timer & Stopwatch; timer kleur/geluid bij 0
+- [ ] Nieuw widget Kaarten (staatkundig/natuurkundig/stomme kaart, gebieden, zoom, quiz, info)
+- [ ] Testen op 375, 768, 1920
