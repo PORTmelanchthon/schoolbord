@@ -7,8 +7,6 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { DEFAULT_BACKGROUND, resizeUpload } from "../background";
 import { AtlasMap } from "./AtlasMap";
-import { SUBJECTS } from "../subjects";
-import { SubjectBackground } from "./SubjectBackground";
 import wall from "@/assets/wandkaart-2048.webp.asset.json";
 
 export const BACKGROUNDS = [
@@ -35,7 +33,7 @@ export function StyleMenu({ onExport, onImport }: { onExport: () => void; onImpo
   const imageInput = useRef<HTMLInputElement>(null);
   const background = useBoard(s => s.tabs.find(t => t.id === s.activeTabId)?.background) ?? {...DEFAULT_BACKGROUND,id:settings.achtergrond};
   const setBackground = useBoard(s => s.setBackground);
-  const maps = [{id:"wereld-staatkundig",naam:"Wereld staatkundig"},{id:"wereld-fysisch",naam:"Wereld fysisch"},{id:"wereld-blind",naam:"Wereld blind"},{id:"kaart-europa",naam:"Europa"},{id:"kaart-nederland",naam:"Nederland"},{id:"wandkaart",naam:"Wandkaart NL"}];
+  const maps = [{id:"wandkaart",naam:"Wereldkaart NL"}];
 
   const onLogo = (f?: File) => {
     if (!f) return;
@@ -77,12 +75,11 @@ export function StyleMenu({ onExport, onImport }: { onExport: () => void; onImpo
         </div>
       </section>
       <section>
-        <h3 className="mb-2 text-sm font-semibold text-muted-foreground">Kaarten</h3>
+        <h3 className="mb-2 text-sm font-semibold text-muted-foreground">Kaart</h3>
         <div className="grid grid-cols-2 gap-2">{maps.map(m=><Button aria-label={m.naam} key={m.id} variant="outline" className={cn("h-auto flex-col p-2 whitespace-normal",background.id===m.id&&"border-accent border-2")} onClick={()=>setBackground({id:m.id,image:undefined,zoom:1,x:0,y:0})}><span className="h-20 w-full overflow-hidden">{m.id==='wandkaart'?<img src={wall.url} alt="" className="h-full w-full object-contain"/>:<AtlasMap id={m.id}/>}</span>{m.naam}</Button>)}</div>
         <Button variant="secondary" className="mt-3 w-full" onClick={()=>imageInput.current?.click()}><ImagePlus/>Eigen afbeelding</Button>
         <input ref={imageInput} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={async e=>{const f=e.target.files?.[0];if(!f)return;try{const image=await resizeUpload(f);setBackground({id:'eigen',image,zoom:1,x:0,y:0});toast.success('Afbeelding verkleind en opgeslagen.')}catch(err){toast.error(err instanceof Error?err.message:'Afbeelding kon niet laden.')}}}/>
       </section>
-      {['Talen','Exact'].map(group=><section key={group}><h3 className="mb-2 text-sm font-semibold text-muted-foreground">{group}</h3><div className="grid grid-cols-2 gap-2">{SUBJECTS.filter(s=>s.groep===group).map(subject=><Button aria-label={subject.naam} key={subject.id} variant="outline" className={cn('h-auto flex-col p-2 whitespace-normal',background.id===subject.id&&'border-accent border-2')} onClick={()=>setBackground({id:subject.id,image:undefined,zoom:1,x:0,y:0})}><span className="h-20 w-full overflow-hidden"><SubjectBackground id={subject.id}/></span>{subject.naam}</Button>)}</div></section>)}
       <section className="space-y-3 border-t pt-3">
         <label className="flex items-center justify-between gap-2 text-sm">Weergave<select aria-label="Achtergrondweergave" className="rounded border bg-background p-2" value={background.fit} onChange={e=>setBackground({fit:e.target.value as 'contain'|'cover'|'center'})}><option value="contain">Passend</option><option value="cover">Vullend</option><option value="center">Gecentreerd</option></select></label>
         <label className="block text-sm">Achtergrond dimmen · {background.dim}%<input aria-label="Achtergrond dimmen" type="range" min="0" max="60" value={background.dim} className="w-full" onChange={e=>setBackground({dim:Number(e.target.value)})}/></label>

@@ -33,9 +33,9 @@ export function Aardrijkskunde({data,update}:WidgetProps) {
  const label=(name:string)=>!blind||reveal===name;
  const activeAnimation=animate&&visible;
  return <div ref={root} className={cn('ak-widget flex h-full flex-col',!activeAnimation&&'ak-paused')}>
- <div role="tablist" aria-label="Aardrijkskunde" className="flex shrink-0 justify-center gap-2 border-b p-2" onKeyDown={e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();const next=tab==='kaart'?'aarde':'kaart';setTab(next);root.current?.querySelector<HTMLButtonElement>(`[data-tab="${next}"]`)?.focus()}}}>
- <Button role="tab" aria-selected={tab==='kaart'} data-tab="kaart" variant={tab==='kaart'?'default':'ghost'} onClick={()=>setTab('kaart')}>Wereld & lagen</Button><Button role="tab" data-tab="aarde" aria-selected={tab==='aarde'} variant={tab==='aarde'?'default':'ghost'} onClick={()=>setTab('aarde')}>Aardlagen</Button></div>
- {tab==='aarde'?<EarthSection/>:<div className="flex min-h-0 flex-1 flex-col">
+ <div role="tablist" aria-label="Aardrijkskunde" className="flex shrink-0 justify-center gap-2 border-b p-2" onKeyDown={e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();const tabs=['kaart','aarde','animaties'];const next=tabs[(tabs.indexOf(tab)+(e.key==='ArrowRight'?1:2))%3]??'kaart';setTab(next);root.current?.querySelector<HTMLButtonElement>(`[data-tab="${next}"]`)?.focus()}}}>
+ <Button role="tab" aria-selected={tab==='kaart'} data-tab="kaart" variant={tab==='kaart'?'default':'ghost'} onClick={()=>setTab('kaart')}>Wereld & lagen</Button><Button role="tab" data-tab="aarde" aria-selected={tab==='aarde'} variant={tab==='aarde'?'default':'ghost'} onClick={()=>setTab('aarde')}>Aardlagen</Button><Button role="tab" data-tab="animaties" aria-selected={tab==='animaties'} variant={tab==='animaties'?'default':'ghost'} onClick={()=>setTab('animaties')}>Animaties</Button></div>
+ {tab==='animaties'?<GeoAnimaties/>:tab==='aarde'?<EarthSection/>:<div className="flex min-h-0 flex-1 flex-col">
  <div className="flex flex-wrap justify-center gap-1 border-b p-1.5"><Button variant={panel?'default':'secondary'} onClick={()=>setPanel(!panel)} aria-expanded={panel}><Layers/>Lagen</Button><Button variant={blind?'default':'ghost'} aria-pressed={blind} onClick={()=>{update({blind:!blind});setInfo(null);setQuiz(null)}}>{blind?<EyeOff/>:<Eye/>}{blind?'Toon alles':'Blinde kaart'}</Button><Button variant={quiz?'default':'ghost'} onClick={()=>{setInfo(null);update({blind:true,layers:{...layers,stromen:true}});setQuiz(quiz?null:{vraag:volgendeVraag(STROMEN.map(s=>s.naam),null)??'Golfstroom',goed:0,totaal:0,feedback:''})}}><Target/>{quiz?'Stop quiz':'Quiz'}</Button><Button variant="ghost" size="icon" aria-label="Animatie pauzeren" onClick={()=>setAnimate(!animate)}>{animate?<Pause/>:<Play/>}</Button></div>
  {quiz&&<div role="status" className="border-b bg-muted p-2 text-center font-semibold">Wijs aan: <span className="text-accent">{quiz.vraag}</span> · {quiz.goed}/{quiz.totaal} goed {quiz.feedback}</div>}
  <div className="relative min-h-64 flex-1 overflow-hidden bg-background">
@@ -62,4 +62,12 @@ export function Aardrijkskunde({data,update}:WidgetProps) {
  </div>}
  <p className="shrink-0 border-t px-2 py-1 text-center text-xs text-muted-foreground">Natural Earth · publiek domein · plaatgrenzen: Peter Bird, PB2002 / fraxen · ODC-By 1.0</p>
  </div>
+}
+
+const ANIMATIES=[{id:'platen',naam:'Platentektoniek',url:'https://geobronnen.com/geoanimaties/platentektoniek_doorsnee_aarde.html'},{id:'itcz',naam:'ITCZ',url:'https://geobronnen.com/geoanimaties/itcz.html'}];
+function GeoAnimaties() {
+ const [keuze,setKeuze]=useState(ANIMATIES[0]!);const [laden,setLaden]=useState(true);
+ return <div className="flex min-h-0 flex-1 flex-col"><div className="flex flex-wrap justify-center gap-1 border-b p-1.5">{ANIMATIES.map(a=><Button key={a.id} variant={keuze.id===a.id?'default':'secondary'} onClick={()=>{setKeuze(a);setLaden(true)}}>{a.naam}</Button>)}</div>
+ <div className="relative min-h-64 flex-1 bg-background">{laden&&<div className="absolute inset-0 flex items-center justify-center">Animatie laden…</div>}<iframe key={keuze.id} src={keuze.url} title={keuze.naam} className="absolute inset-0 h-full w-full border-0" onLoad={()=>setLaden(false)} allowFullScreen/></div>
+ <p className="shrink-0 border-t px-2 py-1 text-center text-xs text-muted-foreground">Animatie: <a className="underline" href={keuze.url} target="_blank" rel="noreferrer">De Geobronnen</a></p></div>
 }
