@@ -150,11 +150,11 @@ export function Header() {
     <header className="sb-header fixed inset-x-0 top-0 z-50 grid h-16 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-border/60 bg-card/85 px-3 backdrop-blur-xl">
       <div className="flex min-w-0 items-center gap-2">
         {settings.logoZichtbaar ? (
-          <Button onClick={() => setSettings({ logoZichtbaar: false })} title="Logo verbergen" className="h-10 min-w-0 shrink">
+          <Button variant="ghost" onClick={() => setSettings({ logoZichtbaar: false })} title="Logo verbergen" className="h-10 min-w-0 shrink">
             <img src={settings.logo ?? schoolLogo.url} alt="Schoollogo" className="h-7 w-auto max-w-[90px] object-contain object-left sm:h-10 sm:max-w-[200px]" />
           </Button>
         ) : (
-          <Button onClick={() => setSettings({ logoZichtbaar: true })} title="Logo tonen" className="shrink-0 rounded-md p-1.5 text-muted-foreground hover:bg-muted"><Eye className="h-4 w-4" /></Button>
+          <Button variant="ghost" onClick={() => setSettings({ logoZichtbaar: true })} title="Logo tonen" className="shrink-0 rounded-md p-1.5 text-muted-foreground hover:bg-muted"><Eye className="h-4 w-4" /></Button>
         )}
         <ClassPicker />
       </div>
@@ -183,7 +183,7 @@ export function Header() {
 import { forwardRef } from "react";
 const HBtn = forwardRef<HTMLButtonElement, { label: string; onClick: () => void; children: React.ReactNode; active?: boolean; className?: string }>(
   ({ label, onClick, children, active, className }, ref) => (
-    <Button ref={ref} aria-label={label} title={label} onClick={onClick}
+    <Button variant="ghost" size="icon" ref={ref} aria-label={label} title={label} onClick={onClick}
       className={cn("flex h-11 w-11 items-center justify-center rounded-lg text-foreground transition hover:bg-muted", active && "bg-primary text-primary-foreground hover:bg-primary", className)}>
       {children}
     </Button>

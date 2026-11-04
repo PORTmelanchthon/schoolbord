@@ -56,7 +56,7 @@ export function Dock() {
         <DockBtn ref={btnRef} active={menu} onClick={() => setMenu((m) => !m)} icon={LayoutGrid} label="Widgets" badge={tab.widgets.length} />
         <DockBtn active={drawing} onClick={() => setUI({ drawing: !drawing })} icon={PenTool} label="Tekenen" />
         <DockBtn onClick={arrangeAll} icon={LayoutDashboard} label="Rangschikken" />
-        <Button onClick={() => { setMenu(false); setUI({ dockCollapsed: true }); }} aria-label="Dock inklappen" className="flex h-12 w-9 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted">
+        <Button variant="ghost" onClick={() => { setMenu(false); setUI({ dockCollapsed: true }); }} aria-label="Dock inklappen" className="flex h-12 w-9 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted">
           <ChevronDown className="h-5 w-5" />
         </Button>
       </nav>
@@ -116,7 +116,7 @@ export function Dock() {
 import { forwardRef } from "react";
 const DockBtn = forwardRef<HTMLButtonElement, { active?: boolean; onClick: () => void; icon: typeof Plus; label: string; badge?: number }>(
   ({ active, onClick, icon: Icon, label, badge }, ref) => (
-    <Button ref={ref} onClick={onClick} aria-pressed={active}
+    <Button variant="ghost" ref={ref} onClick={onClick} aria-pressed={active}
       className={cn("relative flex h-12 min-w-16 flex-col items-center justify-center gap-0.5 rounded-xl px-3 text-foreground transition",
         active ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>
       <Icon className="h-5 w-5" />

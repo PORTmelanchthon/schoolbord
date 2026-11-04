@@ -30,13 +30,14 @@ export interface Tab {
   naam: string;
   widgets: Widget[];
   strokes: Stroke[];
-  background?: BackgroundSettings;
-  viewport?: { w: number; h: number };
+  background?: BackgroundSettings | undefined;
+  viewport?: { w: number; h: number } | undefined;
+  arranged?: boolean | undefined;
 }
 
 export interface BackgroundSettings {
   id: string;
-  image?: string;
+  image?: string | undefined;
   fit: "contain" | "cover" | "center";
   dim: number;
   locked: boolean;
