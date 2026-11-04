@@ -61,7 +61,7 @@ export function Dock() {
         </Button>
       </nav>
       {menu && createPortal(
-        <div ref={menuRef} className="fixed left-1/2 z-[70] w-[min(92vw,560px)] -translate-x-1/2 overflow-y-auto rounded-2xl border bg-popover p-3 text-popover-foreground shadow-2xl"
+        <div ref={menuRef} className="fixed left-1/2 z-[70] w-[min(94vw,660px)] -translate-x-1/2 overflow-y-auto rounded-2xl border bg-popover p-3 text-popover-foreground shadow-2xl"
           style={{ bottom: "calc(env(safe-area-inset-bottom) + 84px)", maxHeight: "70vh" }}>
           <div className="mb-3 flex flex-wrap items-center gap-1.5">
             <label className="relative mr-1 flex-1 basis-40">
@@ -71,7 +71,7 @@ export function Dock() {
             </label>
             {([{ id: "alles", naam: "Alles" }, ...CATEGORIEEN] as const).map((c) => (
               <Button key={c.id} onClick={() => setCat(c.id)}
-                className={cn("rounded-full px-3 py-1.5 text-xs font-semibold transition", cat === c.id ? "bg-primary text-primary-foreground" : "bg-muted hover:bg-muted/70")}>{c.naam}</Button>
+                className={cn("rounded-full px-3 py-1.5 text-xs font-semibold transition", cat === c.id ? "bg-primary text-primary-foreground" : "bg-muted text-foreground hover:bg-muted/70")}>{c.naam}</Button>
             ))}
           </div>
           {CATEGORIEEN.filter((c) => cat === "alles" || cat === c.id).map((c) => {
@@ -80,7 +80,7 @@ export function Dock() {
             return (
           <section key={c.id} className="mb-3 last:mb-0">
           <h3 className="mb-1.5 px-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">{c.naam}</h3>
-          <div className="sb-widget-menu-grid grid grid-cols-2 gap-2 md:grid-cols-3">
+          <div className="sb-widget-menu-grid grid grid-cols-1 gap-2 sm:grid-cols-2">
             {items.map((d) => {
               const n = counts[d.type] ?? 0;
               return (
@@ -90,9 +90,9 @@ export function Dock() {
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ background: `${d.kleur}1f`, color: d.kleur }}>
                       <d.icoon className="h-5 w-5" />
                     </span>
-                    <span className="min-w-0">
-                      <span className="block text-sm font-semibold leading-tight [overflow-wrap:break-word]">{d.naam}</span>
-                      <span className="text-xs text-muted-foreground">{n > 0 ? `${n}x open` : "0x open"}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold leading-snug">{d.naam}</span>
+                      <span className="text-xs text-muted-foreground">{n > 0 ? `${n}x open` : "nog niet open"}</span>
                     </span>
                   </Button>
                   <Button variant="ghost" onClick={() => add(d.type)} aria-label={`Nog een ${d.naam} toevoegen`}
