@@ -133,17 +133,7 @@ interface Actions {
   updateData: (id: string, patch: Record<string, unknown>) => void;
   removeWidget: (id: string) => void;
   bringToFront: (id: string) => void;
-  clampAll: () => set(s => {
-    const b=boardSize();
-    return {tabs:s.tabs.map(t=>{
-      if(t.id!==s.activeTabId)return t;
-      const old=t.viewport;
-      let widgets=t.widgets.map(w=>old?{...w,x:w.x*b.w/old.w,y:w.y*b.h/old.h,w:w.w*b.w/old.w,h:w.h*b.h/old.h}:w);
-      if(b.mobile) widgets=arrange(widgets,b.w,b.h,true);
-      else widgets=widgets.map(w=>clampWidget({...w,scale:1,w:Math.min(b.w-32,Math.max(280,w.w*w.scale)),h:Math.max(300,w.h*w.scale)},b.w,b.h,true));
-      return {...t,viewport:{w:b.w,h:b.h},widgets};
-    })};
-  }),
+  clampAll: () => void;
   arrangeAll: () => void;
   setStrokes: (strokes: Stroke[]) => void;
 }
@@ -253,13 +243,17 @@ export const useBoard = create<Store>((set, get) => ({
       if (!cur || cur.z === max) return {};
       return mapWidget(s, id, (w) => ({ ...w, z: max + 1 }));
     }),
-  clampAll: () =>
-    set((s) => {
-      const b = boardSize();
-      return {
-        tabs: s.tabs.map((t) => ({ ...t, widgets: t.widgets.map((w) => clampWidget(w, b.w, b.h, b.mobile)) })),
-      };
-    }),
+  clampAll: () => set(s => {
+    const b=boardSize();
+    return {tabs:s.tabs.map(t=>{
+      if(t.id!==s.activeTabId)return t;
+      const old=t.viewport;
+      let widgets=t.widgets.map(w=>old?{...w,x:w.x*b.w/old.w,y:w.y*b.h/old.h,w:w.w*b.w/old.w,h:w.h*b.h/old.h}:w);
+      if(b.mobile) widgets=arrange(widgets,b.w,b.h,true);
+      else widgets=widgets.map(w=>clampWidget({...w,scale:1,w:Math.min(b.w-32,Math.max(280,w.w*w.scale)),h:Math.max(300,w.h*w.scale)},b.w,b.h,true));
+      return {...t,viewport:{w:b.w,h:b.h},widgets};
+    })};
+  }),
   arrangeAll: () => {
     const b = boardSize();
     set((s) => ({ ...mapActive(s, (t) => ({ ...t, viewport:{w:b.w,h:b.h}, widgets: arrange(t.widgets, b.w, b.h, b.mobile) })), arranging: true }));

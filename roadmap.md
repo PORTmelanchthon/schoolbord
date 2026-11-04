@@ -6,3 +6,5 @@
 - [ ] Aardlagen: doorsnede, niet-lineaire diepte, op schaal/uitvergroot, convectie
 - [ ] Widgets centreren, kop/menu passend, touchknoppen, live schaling en relatieve posities
 - [ ] Tests en echte bediening op telefoon, laptop, digibord en 4K
+
+- [ ] Vakachtergronden verbreden: Duits, Nederlands, Grieks, Latijn, Frans, natuurkunde en scheikunde
