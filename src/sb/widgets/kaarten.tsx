@@ -7,6 +7,7 @@ import { RotateCcw, Target, X } from "lucide-react";
 import type { WidgetProps } from "../registry";
 import { GEBIEDEN, HOOFDSTAD, KAARTTYPEN, PROV_HOOFDSTAD, inBox, landNaam, volgendeVraag, type Gebied, type KaartType } from "../kaarten";
 import { playSound } from "../audio";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 interface Gebiedsdeel { id: string; naam: string; hoofdstad?: string | undefined; f: Feature<Geometry> }
@@ -148,13 +149,13 @@ export function Kaarten({ data, update }: WidgetProps) {
           {GEBIEDEN.map((g) => <option key={g.id} value={g.id}>{g.naam}</option>)}
         </select>
         {type !== "stom" && (
-          <button className={cn(chip, namen ? "bg-primary text-primary-foreground" : "bg-muted")} aria-pressed={namen} onClick={() => update({ namen: !namen })}>Namen tonen</button>
+          <Button variant="secondary" className={cn(chip, namen ? "bg-primary text-primary-foreground" : "bg-muted")} aria-pressed={namen} onClick={() => update({ namen: !namen })}>Namen tonen</Button>
         )}
-        <button className={cn(chip, "bg-muted")} onClick={() => setView({ k: 1, x: 0, y: 0 })}><RotateCcw className="mr-1 inline h-3.5 w-3.5" />Hele gebied</button>
+        <Button variant="secondary" className={cn(chip, "bg-muted")} onClick={() => setView({ k: 1, x: 0, y: 0 })}><RotateCcw className="mr-1 inline h-3.5 w-3.5" />Hele gebied</Button>
         {quiz ? (
-          <button className={cn(chip, "bg-accent text-accent-foreground")} onClick={() => setQuiz(null)}><X className="mr-1 inline h-3.5 w-3.5" />Stop quiz</button>
+          <Button variant="secondary" className={cn(chip, "bg-accent text-accent-foreground")} onClick={() => setQuiz(null)}><X className="mr-1 inline h-3.5 w-3.5" />Stop quiz</Button>
         ) : (
-          <button className={cn(chip, "bg-accent text-accent-foreground")} disabled={!delen} onClick={startQuiz}><Target className="mr-1 inline h-3.5 w-3.5" />Quiz</button>
+          <Button variant="secondary" className={cn(chip, "bg-accent text-accent-foreground")} disabled={!delen} onClick={startQuiz}><Target className="mr-1 inline h-3.5 w-3.5" />Quiz</Button>
         )}
       </div>
 
@@ -190,12 +191,12 @@ export function Kaarten({ data, update }: WidgetProps) {
           </svg>
         )}
         <div className="absolute bottom-2 right-2 flex flex-col gap-1">
-          <button aria-label="Inzoomen" className="h-10 w-10 rounded-lg bg-card text-lg font-bold shadow" onClick={() => zoomOm(W / 2, H / 2, 1.5)}>+</button>
-          <button aria-label="Uitzoomen" className="h-10 w-10 rounded-lg bg-card text-lg font-bold shadow" onClick={() => zoomOm(W / 2, H / 2, 1 / 1.5)}>−</button>
+          <Button variant="secondary" aria-label="Inzoomen" className="h-10 w-10 rounded-lg bg-card text-lg font-bold shadow" onClick={() => zoomOm(W / 2, H / 2, 1.5)}>+</Button>
+          <Button variant="secondary" aria-label="Uitzoomen" className="h-10 w-10 rounded-lg bg-card text-lg font-bold shadow" onClick={() => zoomOm(W / 2, H / 2, 1 / 1.5)}>−</Button>
         </div>
         {info && (
           <div className="absolute left-1/2 top-3 z-10 w-[min(90%,20rem)] -translate-x-1/2 rounded-xl border bg-card p-3 text-center shadow-xl">
-            <button aria-label="Sluiten" className="absolute right-1 top-1 rounded-md p-1 text-muted-foreground hover:bg-muted" onClick={() => setInfo(null)}><X className="h-4 w-4" /></button>
+            <Button variant="secondary" aria-label="Sluiten" className="absolute right-1 top-1 rounded-md p-1 text-muted-foreground hover:bg-muted" onClick={() => setInfo(null)}><X className="h-4 w-4" /></Button>
             <p className="text-xl font-bold">{info.naam}</p>
             <p className="text-sm text-muted-foreground">{info.hoofdstad ? <>Hoofdstad: <b className="text-foreground">{info.hoofdstad}</b></> : "Hoofdstad onbekend"}</p>
           </div>

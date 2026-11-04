@@ -188,7 +188,7 @@ export function Notities({ data, update }: WidgetProps) {
         onChange={(e) => update({ text: e.target.value })}
         placeholder="Typ hier…"
         className="sb-selectable flex-1 resize-none bg-transparent p-3 leading-snug outline-none placeholder:text-foreground/40"
-        style={{ fontSize: data.fontSize }}
+        style={{ fontSize: `clamp(14px,${data.fontSize/8}cqi,${data.fontSize*2}px)`,textAlign:"center" }}
       />
     </div>
   );

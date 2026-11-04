@@ -353,3 +353,13 @@ html {font-size:16px;letter-spacing:0}
 @media (max-width:620px){.sb-header{grid-template-columns:minmax(0,1fr) auto;gap:4px;padding-inline:8px}.sb-header>div:nth-child(2){display:none}.sb-header>div:first-child{gap:5px}.sb-header img{max-width:60px;height:25px}.sb-class-picker{max-width:110px}.sb-header button[aria-label=Info]{display:none}.sb-widget-menu-grid{grid-template-columns:1fr}.sb-dock button{padding-inline:8px;min-width:44px}.sb-dock button span{font-size:11px}}
 @media(min-width:2200px){.sb-widget-body button{min-height:56px}}
 @media(prefers-reduced-motion:reduce){.ak-current,.ak-convection,.sb-nieuw,.sb-pop,.sb-float,.sb-confetti{animation:none!important}}
+.sb-widget-body {font-size:clamp(14px,2cqi,28px)}
+.sb-widget-body :is(.text-xs,.text-sm,.text-base) {font-size:clamp(14px,2cqi,26px)}
+.sb-widget-body button:not(.sb-traffic-lamp) {font-size:clamp(14px,2cqi,26px)}
+.sb-widget-body input,.sb-widget-body textarea {font-size:clamp(16px,2cqi,28px)}
+.ak-widget>p{font-size:12px}.ak-layer-panel{font-size:14px}.ak-layer-panel button{font-size:14px}
+.sb-widget-body>.ak-widget {min-height:420px}
+.sb-widget-body>div:has(.sb-score-grid) {min-height:420px}
+.sb-widget-body>div:has(.sb-score-multi) {min-height:620px}
+.sb-widget-body>div:has(.sb-rule) {min-height:420px}
+.sb-widget-title {white-space:normal}
