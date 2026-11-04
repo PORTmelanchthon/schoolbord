@@ -4,7 +4,7 @@ import { Header } from "./components/Header";
 import { Dock } from "./components/Dock";
 import { DrawLayer } from "./components/DrawLayer";
 import { WidgetFrame } from "./components/WidgetFrame";
-import { backgroundProps } from "./components/StyleMenu";
+import { BoardBackground } from "./components/BoardBackground";
 import { loadState, useActiveTab, useBoard } from "./store";
 import { DOCK_RESERVE, HEADER_H, MOBILE_BP, visualSize } from "./geometry";
 import { REGISTRY } from "./registry";
@@ -28,9 +28,9 @@ function Board() {
   const mobile = typeof window !== "undefined" && window.innerWidth < MOBILE_BP;
   const contentH = Math.max(0, ...tab.widgets.map((w) => w.y + visualSize(w).h)) + DOCK_RESERVE;
   return (
-    <main className={cn("sb-board fixed inset-x-0 bottom-0 z-10", mobile ? "overflow-y-auto overflow-x-hidden" : "overflow-hidden", drawing && "pointer-events-none")}
+    <main className={cn("sb-board fixed inset-x-0 bottom-0 z-10", "overflow-y-auto overflow-x-hidden", drawing && "pointer-events-none")}
       style={{ top: HEADER_H }}>
-      <div className="relative w-full" style={{ height: mobile ? Math.max(contentH, 100) : "100%" }}>
+      <div className="relative w-full" style={{ height: Math.max(contentH, 100) }}>
         {tab.widgets.filter((w) => REGISTRY[w.type]).map((w) => <WidgetFrame key={w.id} widget={w} />)}
         {tab.widgets.length === 0 && (
           <div className="pointer-events-none fixed inset-x-0 flex items-center justify-center p-6" style={{ top: HEADER_H, bottom: DOCK_RESERVE }}>
@@ -47,7 +47,7 @@ function Board() {
 
 export function SchoolbordApp() {
   const hydrated = useBoard((s) => s.hydrated);
-  const bg = useBoard((s) => s.settings.achtergrond);
+
   useWakeLock();
 
   useEffect(() => {
@@ -59,11 +59,11 @@ export function SchoolbordApp() {
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  const bgp = backgroundProps(bg);
   return (
-    <div className={cn("sb-root fixed inset-0", bgp.className)} style={bgp.style}>
+    <div className="sb-root fixed inset-0">
       {hydrated && (
         <>
+          <BoardBackground />
           <Header />
           <Board />
           <DrawLayer />

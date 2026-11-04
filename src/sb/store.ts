@@ -1,6 +1,8 @@
 import { create } from "zustand";
-import type { BoardState, Settings, Stroke, Tab, Widget } from "./types";
+import type { BackgroundSettings, BoardState, Settings, Stroke, Tab, Widget } from "./types";
 import { DOCK_RESERVE, HEADER_H, MOBILE_BP, arrange, clampWidget, findFreeSpot } from "./geometry";
+
+import { DEFAULT_BACKGROUND, validateBackground } from "./background";
 
 export const STORAGE_KEY = "schoolbord:v1";
 export const MAX_TABS = 10;
@@ -56,6 +58,8 @@ export function validateTab(t: unknown): Tab | null {
     naam: o.naam.slice(0, 40) || "Klas",
     widgets: o.widgets.map(validateWidget).filter((w: Widget | null): w is Widget => !!w),
     strokes,
+    background: validateBackground(o.background),
+    viewport: o.viewport && typeof o.viewport.w === "number" && typeof o.viewport.h === "number" && o.viewport.w > 0 && o.viewport.h > 0 ? { w: o.viewport.w, h: o.viewport.h } : undefined,
   };
 }
 
@@ -117,6 +121,7 @@ interface Actions {
   hydrate: (s: BoardState) => void;
   setUI: (p: Partial<UI>) => void;
   setSettings: (p: Partial<Settings>) => void;
+  setBackground: (p: Partial<BackgroundSettings>) => void;
   setActiveTab: (id: string) => void;
   addTab: () => void;
   renameTab: (id: string, naam: string) => void;
@@ -128,7 +133,17 @@ interface Actions {
   updateData: (id: string, patch: Record<string, unknown>) => void;
   removeWidget: (id: string) => void;
   bringToFront: (id: string) => void;
-  clampAll: () => void;
+  clampAll: () => set(s => {
+    const b=boardSize();
+    return {tabs:s.tabs.map(t=>{
+      if(t.id!==s.activeTabId)return t;
+      const old=t.viewport;
+      let widgets=t.widgets.map(w=>old?{...w,x:w.x*b.w/old.w,y:w.y*b.h/old.h,w:w.w*b.w/old.w,h:w.h*b.h/old.h}:w);
+      if(b.mobile) widgets=arrange(widgets,b.w,b.h,true);
+      else widgets=widgets.map(w=>clampWidget({...w,scale:1,w:Math.min(b.w-32,Math.max(280,w.w*w.scale)),h:Math.max(300,w.h*w.scale)},b.w,b.h,true));
+      return {...t,viewport:{w:b.w,h:b.h},widgets};
+    })};
+  }),
   arrangeAll: () => void;
   setStrokes: (strokes: Stroke[]) => void;
 }
@@ -152,7 +167,8 @@ export const useBoard = create<Store>((set, get) => ({
   hydrate: (s) => set({ ...s, hydrated: true }),
   setUI: (p) => set(p),
   setSettings: (p) => set((s) => ({ settings: { ...s.settings, ...p } })),
-  setActiveTab: (id) => set({ activeTabId: id }),
+  setBackground: (p) => set(s => mapActive(s,t => ({...t,background: validateBackground({...DEFAULT_BACKGROUND,id:s.settings.achtergrond,...t.background,...p})}))),
+  setActiveTab: (id) => { set({ activeTabId: id }); get().clampAll(); },
   addTab: () =>
     set((s) => {
       if (s.tabs.length >= MAX_TABS) return {};
@@ -220,9 +236,11 @@ export const useBoard = create<Store>((set, get) => ({
         b.h,
         b.mobile,
       );
-      return mapActive(s, (t) => ({ ...t, widgets: [...t.widgets, widget] }));
+      const all = [...tab.widgets,widget];
+      const collision = tab.widgets.some(o => o.x < widget.x + widget.w && o.x + o.w * o.scale > widget.x && o.y < widget.y + widget.h && o.y + o.h * o.scale > widget.y);
+      return mapActive(s, (t) => ({ ...t, viewport:{w:b.w,h:b.h}, widgets: collision ? arrange(all,b.w,b.h,b.mobile) : all }));
     }),
-  updateWidget: (id, patch) => set((s) => mapWidget(s, id, (w) => ({ ...w, ...patch }))),
+  updateWidget: (id, patch) => set((s) => {const b=boardSize();return mapActive(s,t=>({...t,viewport:{w:b.w,h:b.h},widgets:t.widgets.map(w=>w.id===id?{...w,...patch}:w)}));}),
   updateData: (id, patch) =>
     set((s) => mapWidget(s, id, (w) => ({ ...w, data: { ...w.data, ...patch } }))),
   removeWidget: (id) =>
@@ -244,7 +262,7 @@ export const useBoard = create<Store>((set, get) => ({
     }),
   arrangeAll: () => {
     const b = boardSize();
-    set((s) => ({ ...mapActive(s, (t) => ({ ...t, widgets: arrange(t.widgets, b.w, b.h, b.mobile) })), arranging: true }));
+    set((s) => ({ ...mapActive(s, (t) => ({ ...t, viewport:{w:b.w,h:b.h}, widgets: arrange(t.widgets, b.w, b.h, b.mobile) })), arranging: true }));
     setTimeout(() => get().setUI({ arranging: false }), 260);
   },
   setStrokes: (strokes) => set((s) => mapActive(s, (t) => ({ ...t, strokes }))),
