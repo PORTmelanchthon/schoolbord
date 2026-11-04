@@ -29,6 +29,13 @@ export function Dock() {
   const add = (type: string) => {
     const d = WIDGET_LIST.find((x) => x.type === type)!;
     addWidget(type, d.size, d.defaults());
+    setMenu(false);
+    const nieuw = useBoard.getState().tabs.find((t) => t.id === useBoard.getState().activeTabId)?.widgets.at(-1);
+    if (nieuw) requestAnimationFrame(() => {
+      const el = document.querySelector<HTMLElement>(`[data-wid="${nieuw.id}"]`);
+      el?.classList.add("sb-nieuw");
+      setTimeout(() => el?.classList.remove("sb-nieuw"), 1600);
+    });
   };
 
   if (collapsed) {
@@ -77,18 +84,18 @@ export function Dock() {
               const n = counts[d.type] ?? 0;
               return (
                 <div key={d.type} className="relative">
-                  <button onClick={() => { add(d.type); setMenu(false); }}
-                    className="flex w-full items-center gap-3 rounded-xl border bg-card p-3 pr-10 text-left transition hover:border-primary hover:shadow-md">
+                  <button onClick={() => add(d.type)}
+                    className="flex w-full items-center gap-3 rounded-xl border bg-card p-3 pr-11 text-left min-h-[64px] transition hover:border-primary hover:shadow-md">
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ background: `${d.kleur}1f`, color: d.kleur }}>
                       <d.icoon className="h-5 w-5" />
                     </span>
                     <span className="min-w-0">
-                      <span className="block text-sm font-semibold leading-tight">{d.naam}</span>
-                      {n > 0 && <span className="text-xs text-muted-foreground">{n}x open</span>}
+                      <span className="block text-sm font-semibold leading-tight [overflow-wrap:break-word]">{d.naam}</span>
+                      <span className="text-xs text-muted-foreground">{n > 0 ? `${n}x open` : "\u00a0"}</span>
                     </span>
                   </button>
                   <button onClick={() => add(d.type)} aria-label={`Nog een ${d.naam} toevoegen`}
-                    className="absolute bottom-2 right-2 flex h-7 w-7 items-center justify-center rounded-full bg-success text-success-foreground shadow transition hover:scale-110 active:scale-95">
+                    className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-success text-success-foreground shadow transition hover:scale-110 active:scale-95">
                     <Plus className="h-4 w-4" />
                   </button>
                 </div>

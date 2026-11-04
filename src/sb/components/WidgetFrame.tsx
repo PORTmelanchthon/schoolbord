@@ -104,6 +104,7 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
         borderColor: tint ? def.kleur : undefined,
         containerType: "inline-size",
       }}
+      data-wid={widget.id}
       onPointerDownCapture={() => bringToFront(widget.id)}
     >
       <div
@@ -115,8 +116,8 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg" style={{ background: `${def.kleur}22`, color: def.kleur }}>
           <Icon className="h-4 w-4" />
         </span>
-        <span className="truncate text-sm font-semibold text-card-foreground">{def.naam}</span>
-        <div className="ml-auto flex items-center gap-0.5">
+        <span title={def.naam} className="min-w-0 truncate text-sm font-semibold text-card-foreground">{def.naam}</span>
+        <div className="ml-auto flex shrink-0 items-center gap-0.5">
           <IconBtn label={widget.collapsed ? "Uitklappen" : "Inklappen"} onClick={() => commit({ ...widget, collapsed: !widget.collapsed })}>
             {widget.collapsed ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
           </IconBtn>

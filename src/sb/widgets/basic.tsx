@@ -45,13 +45,19 @@ export function Timer({ data, update }: WidgetProps) {
   const presets = [3, 5, 10, 15];
   /** Tijdens lopen en pauze: alleen Pauze/Hervat en Reset. */
   const busy = !!data.running || !!data.paused;
+  const spatie = (e: React.KeyboardEvent) => {
+    if (e.code !== "Space" || e.target !== e.currentTarget) return;
+    e.preventDefault();
+    if (data.running) update({ running: false, paused: true, remaining: Math.max(0, data.endAt - Date.now()), endAt: null });
+    else if (data.remaining > 0) update({ running: true, paused: false, endAt: Date.now() + data.remaining, laatst: data.paused ? data.laatst : data.remaining, done: false });
+  };
 
   if (data.schijf) {
     const a = frac * 2 * Math.PI;
     const x = 100 + 88 * Math.sin(a), y = 100 - 88 * Math.cos(a);
     const path = frac >= 0.9999 ? "" : `M100 100 L100 12 A88 88 0 ${frac > 0.5 ? 1 : 0} 1 ${x} ${y} Z`;
     return (
-      <div className={cn("flex h-full flex-col items-center justify-center gap-2 p-3", data.done && "sb-flash rounded-b-xl")}>
+      <div tabIndex={0} onKeyDown={spatie} className={cn("flex h-full flex-col items-center justify-center gap-2 p-3 text-center outline-none", data.done && "sb-flash rounded-b-xl")}>
         <svg viewBox="0 0 200 200" className="min-h-0 w-full flex-1">
           <circle cx="100" cy="100" r="96" fill="var(--card)" stroke="var(--border)" strokeWidth="4" />
           {frac >= 0.9999 ? <circle cx="100" cy="100" r="88" fill={tone} /> : frac > 0 && <path d={path} fill={tone} style={{ transition: "d 0.2s linear" }} />}
@@ -65,7 +71,7 @@ export function Timer({ data, update }: WidgetProps) {
   }
 
   return (
-    <div className={cn("flex h-full flex-col items-center justify-center gap-3 p-3", data.done && "sb-flash rounded-b-xl")}>
+    <div tabIndex={0} onKeyDown={spatie} className={cn("flex h-full flex-col items-center justify-center gap-3 p-3 text-center outline-none", data.done && "sb-flash rounded-b-xl")}>
       <div className="flex items-center gap-1" style={{ color: tone }}>
         {digits.map((d, i) => (
           <div key={i} className="flex items-center gap-1">
@@ -91,7 +97,7 @@ function TimerControls({ data, update, presets }: { data: any; update: WidgetPro
   return (
     <div className="flex flex-col items-center gap-2">
       {!data.running && !data.paused && (
-        <div className="flex gap-1">
+        <div className="flex flex-wrap justify-center gap-1">
           {presets.map((m) => (
             <button key={m} className="rounded-full bg-muted px-3 py-1 text-xs font-semibold hover:bg-primary hover:text-primary-foreground"
               onClick={() => update({ remaining: m * 60000, laatst: m * 60000, done: false })}>{m} min</button>
@@ -294,7 +300,8 @@ export function Stopwatch({ data, update }: WidgetProps) {
   const elapsed = data.running ? data.elapsed + (now - data.startAt) : data.elapsed;
   const [, force] = useState(0);
   return (
-    <div className="flex h-full flex-col items-center gap-2 p-3">
+    <div tabIndex={0} aria-label="Stopwatch, spatiebalk = start/pauze" className="flex h-full flex-col items-center justify-center gap-3 p-3 text-center outline-none"
+      onKeyDown={(e) => { if (e.code === "Space" && e.target === e.currentTarget) { e.preventDefault(); update(data.running ? { running: false, elapsed } : { running: true, startAt: Date.now() }); } }}>
       {data.analoog && (
         <svg viewBox="0 0 100 100" className="h-24 w-24 shrink-0">
           <circle cx="50" cy="50" r="46" fill="var(--card)" stroke="var(--primary)" strokeWidth="4" />
@@ -303,7 +310,7 @@ export function Stopwatch({ data, update }: WidgetProps) {
         </svg>
       )}
       <div className="font-mono text-[clamp(2rem,min(14cqw,28cqh),14rem)] font-bold tabular-nums leading-none text-foreground">{fmtMs(elapsed, true)}</div>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap justify-center gap-2">
         {data.running ? (
           <button className={cn(btn, "bg-warning text-warning-foreground")} onClick={() => update({ running: false, elapsed })}>
             <Pause className="mr-1 inline h-4 w-4" />Pauze
@@ -320,14 +327,14 @@ export function Stopwatch({ data, update }: WidgetProps) {
           <RotateCcw className="mr-1 inline h-4 w-4" />Reset
         </button>
       </div>
-      <ol className="w-full flex-1 overflow-y-auto text-sm">
+      {data.laps.length > 0 && <ol className="max-h-[40%] w-full max-w-sm overflow-y-auto text-sm">
         {data.laps.map((l: number, i: number) => (
           <li key={i} className="flex justify-between border-b border-border py-1 font-mono tabular-nums">
             <span className="text-muted-foreground">Ronde {data.laps.length - i}</span>
             <span>{fmtMs(l, true)}</span>
           </li>
         ))}
-      </ol>
+      </ol>}
     </div>
   );
 }
