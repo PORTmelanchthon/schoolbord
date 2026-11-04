@@ -35,6 +35,7 @@ export const CATEGORIEEN = [
   { id: "klas", naam: "Klassenmanagement" },
   { id: "hulp", naam: "Hulpmiddelen" },
   { id: "bord", naam: "Bord, media & feest" },
+  { id: "ak", naam: "Aardrijkskunde" },
 ] as const;
 export type Categorie = (typeof CATEGORIEEN)[number]["id"];
 
@@ -54,7 +55,7 @@ export interface WidgetDef {
 }
 
 const defs: WidgetDef[] = [
-  {type:"aardrijkskunde",categorie:"bord",naam:"Aardrijkskunde",icoon:Globe2,kleur:"var(--primary)",size:{w:1100,h:740},min:{w:288,h:420},component:Aardrijkskunde,defaults:()=>({layers:{stromen:true,gebergten:true,zeeen:true,breedte:true},blind:false})},
+  {type:"aardrijkskunde",categorie:"ak",naam:"Aardrijkskunde",icoon:Globe2,kleur:"var(--primary)",size:{w:1100,h:740},min:{w:288,h:420},component:Aardrijkskunde,defaults:()=>({layers:{stromen:true,gebergten:true,zeeen:true,breedte:true},blind:false})},
   { type: "vandaag", categorie: "tijd", naam: "Vandaag", icoon: CalendarClock, kleur: "var(--primary)", size: { w: 620, h: 520 }, min: { w: 340, h: 300 }, component: Vandaag,
     defaults: () => ({ lesdoel: "", programma: "", huiswerk: "" }) },
   { type: "timer", categorie: "tijd", naam: "Timer", icoon: TimerIcon, kleur: "#F08A24", size: { w: 360, h: 280 }, min: { w: 280, h: 230 }, component: Timer, settings: TimerSettings,
@@ -99,7 +100,7 @@ const defs: WidgetDef[] = [
     defaults: () => ({ focus: null }) },
   { type: "score", categorie: "klas", naam: "Scorebord", icoon: Trophy, kleur: "var(--accent)", size: { w: 600, h: 440 }, min: { w: 340, h: 300 }, component: Score,
     defaults: () => ({ teams: scoreTeams() }) },
-  { type: "kaarten", categorie: "bord", naam: "Kaarten", icoon: Map, kleur: "#0E7490", size: { w: 720, h: 520 }, min: { w: 360, h: 320 }, component: Kaarten,
+  { type: "kaarten", categorie: "ak", naam: "Kaarten", icoon: Map, kleur: "#0E7490", size: { w: 720, h: 520 }, min: { w: 360, h: 320 }, component: Kaarten,
     defaults: () => ({ type: "staatkundig", gebied: "europa", namen: true }) },
 ];
 
