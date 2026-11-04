@@ -75,7 +75,7 @@ export function StyleMenu({ onExport, onImport }: { onExport: () => void; onImpo
         </div>
       </section>
       <section>
-        <h3 className="mb-2 text-sm font-semibold text-muted-foreground">Kaart</h3>
+        <h3 className="mb-2 text-sm font-semibold text-muted-foreground">Wereldkaarten</h3>
         <div className="grid grid-cols-2 gap-2">{maps.map(m=><Button aria-label={m.naam} key={m.id} variant="outline" className={cn("h-auto flex-col p-2 whitespace-normal",background.id===m.id&&"border-accent border-2")} onClick={()=>setBackground({id:m.id,image:undefined,zoom:1,x:0,y:0})}><span className="h-20 w-full overflow-hidden"><img src={m.id==='wandkaart'?wall.url:fys.url} alt="" className="h-full w-full object-contain"/></span>{m.naam}</Button>)}</div>
         <Button variant="secondary" className="mt-3 w-full" onClick={()=>imageInput.current?.click()}><ImagePlus/>Eigen afbeelding</Button>
         <input ref={imageInput} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={async e=>{const f=e.target.files?.[0];if(!f)return;try{const image=await resizeUpload(f);setBackground({id:'eigen',image,zoom:1,x:0,y:0});toast.success('Afbeelding verkleind en opgeslagen.')}catch(err){toast.error(err instanceof Error?err.message:'Afbeelding kon niet laden.')}}}/>
