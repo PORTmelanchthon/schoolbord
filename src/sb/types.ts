@@ -30,6 +30,19 @@ export interface Tab {
   naam: string;
   widgets: Widget[];
   strokes: Stroke[];
+  background?: BackgroundSettings;
+  viewport?: { w: number; h: number };
+}
+
+export interface BackgroundSettings {
+  id: string;
+  image?: string;
+  fit: "contain" | "cover" | "center";
+  dim: number;
+  locked: boolean;
+  zoom: number;
+  x: number;
+  y: number;
 }
 
 export interface Settings {
