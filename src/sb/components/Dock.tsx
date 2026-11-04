@@ -116,7 +116,7 @@ export function Dock() {
 import { forwardRef } from "react";
 const DockBtn = forwardRef<HTMLButtonElement, { active?: boolean; onClick: () => void; icon: typeof Plus; label: string; badge?: number }>(
   ({ active, onClick, icon: Icon, label, badge }, ref) => (
-    <Button variant="ghost" ref={ref} onClick={onClick} aria-pressed={active}
+    <Button variant="ghost" aria-label={label} ref={ref} onClick={onClick} aria-pressed={active}
       className={cn("relative flex h-12 min-w-16 flex-col items-center justify-center gap-0.5 rounded-xl px-3 text-foreground transition",
         active ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>
       <Icon className="h-5 w-5" />
