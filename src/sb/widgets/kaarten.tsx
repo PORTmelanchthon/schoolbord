@@ -9,7 +9,7 @@ import { GEBIEDEN, HOOFDSTAD, KAARTTYPEN, PROV_HOOFDSTAD, inBox, landNaam, volge
 import { playSound } from "../audio";
 import { cn } from "@/lib/utils";
 
-interface Gebiedsdeel { id: string; naam: string; hoofdstad?: string; f: Feature<Geometry> }
+interface Gebiedsdeel { id: string; naam: string; hoofdstad?: string | undefined; f: Feature<Geometry> }
 
 let wereldCache: Promise<Gebiedsdeel[]> | null = null;
 let provCache: Promise<Gebiedsdeel[]> | null = null;
