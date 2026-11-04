@@ -7,7 +7,9 @@
 - [x] Widgets centreren, kop/menu passend, touchknoppen, live schaling en relatieve posities
 - [x] Tests en echte bediening op telefoon, laptop, digibord en 4K
 
-- [x] Vakachtergronden verbreden: Duits, Nederlands, Grieks, Latijn, Frans, natuurkunde en scheikunde
+- [x] Vakachtergronden verwijderd; alleen Wereldkaart NL als kaartachtergrond
+- [x] Convectie uit aardlagen
+- [x] Geobronnen-animaties (platentektoniek, ITCZ) in Aardrijkskunde
 
 ## Grenzen van deze oplevering
 - PB2002 specificeert alleen subductie; overige grenssoorten blijven bewust onbekend. Volledige drie-soortenweergave wacht op een betrouwbare getypeerde dataset.
