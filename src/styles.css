@@ -291,3 +291,13 @@
 .sb-today-section { padding-block: clamp(12px, 2.5cqh, 26px); }
 .sb-today-goal { font-size: clamp(24px, min(5cqw, 7cqh), 56px); line-height: 1.25; overflow-wrap: anywhere; }
 .sb-today-list { font-size: clamp(20px, min(4cqw, 5cqh), 38px); line-height: 1.4; overflow-wrap: anywhere; }
+
+/* Nieuw toegevoegd widget licht kort op */
+@keyframes sb-nieuw { 0%,100% { box-shadow: var(--sb-shadow); } 40% { box-shadow: 0 0 0 4px var(--accent), var(--sb-shadow); } }
+.sb-nieuw { animation: sb-nieuw 0.8s ease-in-out 2; }
+/* Woorden niet midden afbreken */
+.sb-widget { overflow-wrap: break-word; hyphens: auto; }
+.sb-widget button { min-height: 2.75rem; }
+.sb-widget [data-wid] button, .sb-widget .h-8.w-8 { min-height: 0; }
+/* Digibord: alles groter */
+@media (min-width: 1600px) { html { font-size: clamp(16px, 0.95vw, 22px); } }
