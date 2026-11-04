@@ -1,10 +1,15 @@
 # Ronde: 2D-schoolatlas en vloeiend Schoolbord
-- [ ] Bestaande kaartfout herstellen en 50m Equal Earth-kaartlogica delen
-- [ ] Achtergrondkiezer: basis, papier, vectorkaarten, wandkaart, eigen upload
-- [ ] Per-klas achtergronden, dimmen, weergave, vergrendelen en zoom
-- [ ] Aardrijkskunde: stromen, reliëf, zeeën, plaatgrenzen, breedtelijnen, blinde kaart en quiz
-- [ ] Aardlagen: doorsnede, niet-lineaire diepte, op schaal/uitvergroot, convectie
-- [ ] Widgets centreren, kop/menu passend, touchknoppen, live schaling en relatieve posities
-- [ ] Tests en echte bediening op telefoon, laptop, digibord en 4K
+- [x] Bestaande kaartfout herstellen en 50m Equal Earth-kaartlogica delen
+- [x] Achtergrondkiezer: basis, papier, vectorkaarten, wandkaart, eigen upload
+- [x] Per-klas achtergronden, dimmen, weergave, vergrendelen en zoom
+- [x] Aardrijkskunde: stromen, reliëf, zeeën, plaatgrenzen, breedtelijnen, blinde kaart en quiz
+- [x] Aardlagen: doorsnede, niet-lineaire diepte, op schaal/uitvergroot, convectie
+- [x] Widgets centreren, kop/menu passend, touchknoppen, live schaling en relatieve posities
+- [x] Tests en echte bediening op telefoon, laptop, digibord en 4K
 
-- [ ] Vakachtergronden verbreden: Duits, Nederlands, Grieks, Latijn, Frans, natuurkunde en scheikunde
+- [x] Vakachtergronden verbreden: Duits, Nederlands, Grieks, Latijn, Frans, natuurkunde en scheikunde
+
+## Grenzen van deze oplevering
+- PB2002 specificeert alleen subductie; overige grenssoorten blijven bewust onbekend. Volledige drie-soortenweergave wacht op een betrouwbare getypeerde dataset.
+- De geüploade wandkaart is 1920 × 1019; grotere varianten voegen geen oorspronkelijke details toe.
+- Getest: 52 tests, achtergronden kiezen/uploaden/herladen, atlasquiz, aardlagen, fullscreen en 14 schermformaten. Niet volledig getest: alle widgets tegelijk, 25 MB-upload, alle zoom/DPR-combinaties en beeldsnelheid.

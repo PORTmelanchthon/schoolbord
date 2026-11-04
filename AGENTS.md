@@ -17,3 +17,8 @@
 - Simple permission-style classroom rules use a separate `klasregels` data field; legacy custom rule lists remain preserved in board storage.
 - Widget placement and arrangement share browser-safe geometry helpers; unpinned widgets use an equal grid regardless of widget type so combined tools receive equal space.
 - Vandaag uses the existing per-class widget data and persistence; no separate storage mechanism is needed.
+
+- Atlas rendering uses browser-safe Equal Earth helpers and separate source layers under src/data/ak; reuse them so map backgrounds and lessons stay aligned.
+- Backgrounds are validated inside each class tab; legacy global backgrounds remain the fallback so old boards still load.
+- Each class saves viewport dimensions with widget geometry and an arrangement flag; resize converts the geometry proportionally or reapplies the equal grid, with vertical overflow instead of unusably short tiles.
+- Only explicitly classified PB2002 boundaries may be given a tectonic type; blank source values stay unknown to avoid teaching invented classifications.

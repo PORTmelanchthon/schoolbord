@@ -3,6 +3,7 @@ import {sliderDepth,depthSlider,layerAt,AARDLAGEN} from '@/data/ak/aardlagen';
 import {STROMEN} from '@/data/ak/stromen';
 import {DEFAULT_BACKGROUND,validateBackground} from '@/sb/background';
 import {defaultState,validateState} from '@/sb/store';
+import {tileRects,arrange} from '@/sb/geometry';
 import {SUBJECTS} from '@/sb/subjects';
 describe('Aardlagen',()=>{
  it('gebruikt de vijf niet-lineaire dieptesegmenten',()=>{expect([0,20,40,65,85,100].map(sliderDepth)).toEqual([0,100,660,2890,5150,6371]);});
@@ -18,4 +19,8 @@ describe('Achtergronden',()=>{
  it('dimmen loopt van 0 tot 60 procent',()=>{expect(validateBackground({...DEFAULT_BACKGROUND,dim:80})?.dim).toBe(60);expect(validateBackground({...DEFAULT_BACKGROUND,dim:-3})?.dim).toBe(0)});
  it('achtergronden blijven verschillend per klas bij herladen',()=>{const s=defaultState();const t=s.tabs[0];if(!t)throw Error('geen klas');t.background={...DEFAULT_BACKGROUND,id:'vak-duits',dim:20};s.tabs.push({id:'twee',naam:'Klas 2',widgets:[],strokes:[],background:{...DEFAULT_BACKGROUND,id:'wereld-fysisch'}});const loaded=validateState(JSON.parse(JSON.stringify(s)));expect(loaded?.tabs[0]?.background?.id).toBe('vak-duits');expect(loaded?.tabs[0]?.background?.dim).toBe(20);expect(loaded?.tabs[1]?.background?.id).toBe('wereld-fysisch')});
  it('weigert externe en onveilige geimporteerde afbeeldingen',()=>{expect(validateBackground({...DEFAULT_BACKGROUND,image:'javascript:alert(1)'})?.image).toBeUndefined();expect(validateBackground({...DEFAULT_BACKGROUND,image:'https://external.example/x'})?.image).toBeUndefined()});
+});
+
+describe('Leesbare indeling',()=>{
+ it('rangschikken bewaart minimaal 420 px hoogte als het bord moet scrollen',()=>{expect(tileRects(20,1366,616).every(r=>r.h>=420)).toBe(true)});
 });
