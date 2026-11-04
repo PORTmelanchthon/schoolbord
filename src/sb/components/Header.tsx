@@ -43,7 +43,7 @@ function Clock() {
 
 function MenuItem({ icon: Icon, children, onClick, danger, disabled }: { icon: typeof Copy; children: React.ReactNode; onClick: () => void; danger?: boolean; disabled?: boolean }) {
   return (
-    <Button disabled={disabled} onClick={onClick} className={cn("flex items-center gap-2 rounded-md px-3 py-2 text-left hover:bg-muted disabled:opacity-40", danger && "text-destructive")}>
+    <Button variant="ghost" disabled={disabled} onClick={onClick} className={cn("flex w-full items-center justify-start gap-2 rounded-md px-3 py-2 text-left text-foreground hover:bg-muted hover:text-foreground disabled:opacity-40", danger && "text-destructive")}>
       <Icon className="h-4 w-4" /> {children}
     </Button>
   );
@@ -74,12 +74,12 @@ function ClassPicker() {
                     onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); if (e.key === "Escape") setEditing(null); }}
                     className="sb-selectable m-1 flex-1 rounded border bg-card px-2 py-1 outline-none" />
                 ) : (
-                  <Button className={cn("flex-1 truncate px-3 py-2 text-left", t.id === activeTabId && "font-semibold text-primary")}
+                  <Button variant="ghost" className={cn("min-w-0 flex-1 justify-start truncate px-3 py-2 text-left text-foreground hover:bg-transparent hover:text-foreground", t.id === activeTabId && "font-semibold text-primary")}
                     onClick={() => { setActiveTab(t.id); setOpen(false); }}>{t.naam}</Button>
                 )}
-                <Button aria-label="Hernoemen" title="Hernoemen" onClick={() => setEditing(t.id)} className="rounded p-1.5 text-muted-foreground hover:bg-muted"><Pencil className="h-3.5 w-3.5" /></Button>
-                <Button aria-label="Dupliceren" title="Dupliceren" disabled={tabs.length >= MAX_TABS} onClick={() => duplicateTab(t.id)} className="rounded p-1.5 text-muted-foreground hover:bg-muted disabled:opacity-30"><Copy className="h-3.5 w-3.5" /></Button>
-                <Button aria-label={tabs.length <= 1 ? "Leegmaken" : "Sluiten"} title={tabs.length <= 1 ? "Leegmaken" : "Sluiten"} onClick={() => {
+                <Button variant="ghost" size="icon" aria-label="Hernoemen" title="Hernoemen" onClick={() => setEditing(t.id)} className="rounded p-1.5 text-muted-foreground hover:bg-muted"><Pencil className="h-3.5 w-3.5" /></Button>
+                <Button variant="ghost" size="icon" aria-label="Dupliceren" title="Dupliceren" disabled={tabs.length >= MAX_TABS} onClick={() => duplicateTab(t.id)} className="rounded p-1.5 text-muted-foreground hover:bg-muted disabled:opacity-30"><Copy className="h-3.5 w-3.5" /></Button>
+                <Button variant="ghost" size="icon" aria-label={tabs.length <= 1 ? "Leegmaken" : "Sluiten"} title={tabs.length <= 1 ? "Leegmaken" : "Sluiten"} onClick={() => {
                   const last = tabs.length <= 1;
                   if (window.confirm(last ? `Het bord "${t.naam}" leegmaken?` : `Klas "${t.naam}" sluiten? Alles op dit bord verdwijnt.`)) closeTab(t.id);
                 }} className="mr-1 rounded p-1.5 text-destructive hover:bg-muted"><X className="h-3.5 w-3.5" /></Button>
