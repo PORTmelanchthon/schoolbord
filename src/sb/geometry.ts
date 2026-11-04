@@ -41,7 +41,7 @@ export function arrange(widgets: Widget[], bw: number, bh: number, mobile: boole
     const placed = new Map<string, Widget>();
     for (const w of free) {
       const nw = Math.max(120, bw - GAP * 2);
-      const item: Widget = { ...w, x: GAP, w: nw, scale: 1 };
+      const item: Widget = { ...w, x: GAP, w: nw, h: Math.max(420,w.h), scale: 1 };
       const h = visualSize(item).h;
       let guard = 0;
       let hit = lockedRects.find((o) => intersects({ x: GAP, y, w: nw, h }, o, GAP));
@@ -137,7 +137,7 @@ export function tileRects(n: number, bw: number, bh: number): Rect[] {
   // Nooit smaller dan 280 px: dan liever minder kolommen (tablet max 2-3).
   cols = Math.max(1, Math.min(cols, Math.floor((bw - GAP) / (280 + GAP))));
   const rows = Math.ceil(n / cols);
-  const ch = (bh - GAP * (rows + 1)) / rows;
+  const ch = Math.max(420,(bh - GAP * (rows + 1)) / rows);
   const cw = (bw - GAP * (cols + 1)) / cols;
   const out: Rect[] = [];
   for (let i = 0; i < n; i++) {

@@ -21,7 +21,7 @@ describe("Rangschikken", () => {
       for (let j = i + 1; j < out.length; j++) expect(intersects(rectOf(out[i]!), rectOf(out[j]!))).toBe(false);
   });
   for (const [width, height] of [[1366, 768], [1920, 1080]] as const) {
-    it(`vult ${width}×${height} zonder overlap, met 16 px tussenruimte`, () => {
+    it(`vult ${width}×${height} zonder overlap, met 16 px tussenruimte en zo nodig verticale scroll`, () => {
       const bh = height - HEADER_H - DOCK_RESERVE;
       for (const count of [1, 2, 3, 4, 6, 7, 12, 19, 30]) {
         const out = arrange(Array.from({ length: count }, (_, i) => w(String(i), 0, 0)), width, bh, false);
@@ -31,7 +31,7 @@ describe("Rangschikken", () => {
         expect(Math.max(...out.map((item) => item.y + item.h))).toBeGreaterThanOrEqual(bh - 17);
         for (const [i, item] of out.entries()) {
           expect(item.x + item.w).toBeLessThanOrEqual(width - 16);
-          expect(item.y + item.h).toBeLessThanOrEqual(bh - 16);
+          expect(item.h).toBeGreaterThanOrEqual(420);
           for (const other of out.slice(i + 1)) expect(intersects(rectOf(item), rectOf(other), 15.9)).toBe(false);
         }
       }

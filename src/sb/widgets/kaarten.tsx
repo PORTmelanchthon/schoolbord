@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { geoGraticule10, geoMercator, geoNaturalEarth1, geoPath, geoCentroid } from "d3-geo";
+import { geoGraticule10, geoMercator, geoEqualEarth, geoPath, geoCentroid } from "d3-geo";
 import { feature } from "topojson-client";
 import type { Feature, FeatureCollection, Geometry } from "geojson";
-import { numericToAlpha2 } from "i18n-iso-countries";
+import countries from "i18n-iso-countries";
 import { RotateCcw, Target, X } from "lucide-react";
 import type { WidgetProps } from "../registry";
 import { GEBIEDEN, HOOFDSTAD, KAARTTYPEN, PROV_HOOFDSTAD, inBox, landNaam, volgendeVraag, type Gebied, type KaartType } from "../kaarten";
 import { playSound } from "../audio";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 interface Gebiedsdeel { id: string; naam: string; hoofdstad?: string | undefined; f: Feature<Geometry> }
@@ -15,12 +16,12 @@ let wereldCache: Promise<Gebiedsdeel[]> | null = null;
 let provCache: Promise<Gebiedsdeel[]> | null = null;
 
 function laadWereld() {
-  wereldCache ??= import("world-atlas/countries-110m.json").then((m) => {
+  wereldCache ??= import("world-atlas/countries-50m.json").then((m) => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const topo = (m as any).default ?? m;
     const fc = feature(topo, topo.objects.countries) as unknown as FeatureCollection<Geometry, { name: string }>;
     return fc.features.filter((f) => f.properties?.name !== "Antarctica").map((f, i) => {
-      const a2 = f.id != null ? numericToAlpha2(String(f.id).padStart(3, "0")) : undefined;
+      const a2 = f.id != null ? countries.numericToAlpha2(String(f.id).padStart(3, "0")) : undefined;
       const code = a2 ?? (f.properties.name === "Kosovo" ? "XK" : undefined);
       return { id: String(f.id ?? `x${i}`), naam: landNaam(code, f.properties.name), hoofdstad: code ? HOOFDSTAD[code] : undefined, f };
     });
@@ -31,7 +32,8 @@ function laadProvincies() {
   provCache ??= import("../data/provincies.json").then((m) => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const topo = (m as any).default ?? m;
-    const key = Object.keys(topo.objects)[0]!;
+    const key = Object.keys(topo.objects)[0];
+    if (!key) return [];
     const fc = feature(topo, topo.objects[key]) as unknown as FeatureCollection<Geometry, { statnaam: string; statcode: string }>;
     return fc.features.map((f) => ({ id: f.properties.statcode, naam: f.properties.statnaam, hoofdstad: PROV_HOOFDSTAD[f.properties.statnaam], f }));
   });
@@ -68,9 +70,9 @@ export function Kaarten({ data, update }: WidgetProps) {
     return () => { weg = true; };
   }, [gebied]);
 
-  const box = GEBIEDEN.find((g) => g.id === gebied)!.box;
+  const box = (GEBIEDEN.find((g) => g.id === gebied) ?? GEBIEDEN[0])?.box ?? [[-180, -85], [180, 85]];
   const { path, zichtbaar } = useMemo(() => {
-    const proj = gebied === "wereld" ? geoNaturalEarth1() : geoMercator();
+    const proj = gebied === "wereld" ? geoEqualEarth() : geoMercator();
     const [[w, s], [e, n]] = box;
     const pts: [number, number][] = [];
     for (let i = 0; i <= 4; i++) { pts.push([w + ((e - w) * i) / 4, s], [w + ((e - w) * i) / 4, n], [w, s + ((n - s) * i) / 4], [e, s + ((n - s) * i) / 4]); }
@@ -147,13 +149,13 @@ export function Kaarten({ data, update }: WidgetProps) {
           {GEBIEDEN.map((g) => <option key={g.id} value={g.id}>{g.naam}</option>)}
         </select>
         {type !== "stom" && (
-          <button className={cn(chip, namen ? "bg-primary text-primary-foreground" : "bg-muted")} aria-pressed={namen} onClick={() => update({ namen: !namen })}>Namen tonen</button>
+          <Button variant="secondary" className={cn(chip, namen ? "bg-primary text-primary-foreground" : "bg-muted")} aria-pressed={namen} onClick={() => update({ namen: !namen })}>Namen tonen</Button>
         )}
-        <button className={cn(chip, "bg-muted")} onClick={() => setView({ k: 1, x: 0, y: 0 })}><RotateCcw className="mr-1 inline h-3.5 w-3.5" />Hele gebied</button>
+        <Button variant="secondary" className={cn(chip, "bg-muted")} onClick={() => setView({ k: 1, x: 0, y: 0 })}><RotateCcw className="mr-1 inline h-3.5 w-3.5" />Hele gebied</Button>
         {quiz ? (
-          <button className={cn(chip, "bg-accent text-accent-foreground")} onClick={() => setQuiz(null)}><X className="mr-1 inline h-3.5 w-3.5" />Stop quiz</button>
+          <Button variant="secondary" className={cn(chip, "bg-accent text-accent-foreground")} onClick={() => setQuiz(null)}><X className="mr-1 inline h-3.5 w-3.5" />Stop quiz</Button>
         ) : (
-          <button className={cn(chip, "bg-accent text-accent-foreground")} disabled={!delen} onClick={startQuiz}><Target className="mr-1 inline h-3.5 w-3.5" />Quiz</button>
+          <Button variant="secondary" className={cn(chip, "bg-accent text-accent-foreground")} disabled={!delen} onClick={startQuiz}><Target className="mr-1 inline h-3.5 w-3.5" />Quiz</Button>
         )}
       </div>
 
@@ -189,12 +191,12 @@ export function Kaarten({ data, update }: WidgetProps) {
           </svg>
         )}
         <div className="absolute bottom-2 right-2 flex flex-col gap-1">
-          <button aria-label="Inzoomen" className="h-10 w-10 rounded-lg bg-card text-lg font-bold shadow" onClick={() => zoomOm(W / 2, H / 2, 1.5)}>+</button>
-          <button aria-label="Uitzoomen" className="h-10 w-10 rounded-lg bg-card text-lg font-bold shadow" onClick={() => zoomOm(W / 2, H / 2, 1 / 1.5)}>−</button>
+          <Button variant="secondary" aria-label="Inzoomen" className="h-10 w-10 rounded-lg bg-card text-lg font-bold shadow" onClick={() => zoomOm(W / 2, H / 2, 1.5)}>+</Button>
+          <Button variant="secondary" aria-label="Uitzoomen" className="h-10 w-10 rounded-lg bg-card text-lg font-bold shadow" onClick={() => zoomOm(W / 2, H / 2, 1 / 1.5)}>−</Button>
         </div>
         {info && (
           <div className="absolute left-1/2 top-3 z-10 w-[min(90%,20rem)] -translate-x-1/2 rounded-xl border bg-card p-3 text-center shadow-xl">
-            <button aria-label="Sluiten" className="absolute right-1 top-1 rounded-md p-1 text-muted-foreground hover:bg-muted" onClick={() => setInfo(null)}><X className="h-4 w-4" /></button>
+            <Button variant="secondary" aria-label="Sluiten" className="absolute right-1 top-1 rounded-md p-1 text-muted-foreground hover:bg-muted" onClick={() => setInfo(null)}><X className="h-4 w-4" /></Button>
             <p className="text-xl font-bold">{info.naam}</p>
             <p className="text-sm text-muted-foreground">{info.hoofdstad ? <>Hoofdstad: <b className="text-foreground">{info.hoofdstad}</b></> : "Hoofdstad onbekend"}</p>
           </div>

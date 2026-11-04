@@ -1,5 +1,5 @@
 import { memo, useCallback, useRef, useState } from "react";
-import { ChevronDown, ChevronUp, Lock, LockOpen, Maximize2, Minimize2, Settings2, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Lock, LockOpen, Maximize2, Minimize2, Settings2, MoreHorizontal, X } from "lucide-react";
 import type { Widget } from "../types";
 import { REGISTRY } from "../registry";
 import { boardSize, useBoard } from "../store";
@@ -16,6 +16,7 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
   const arranging = useBoard((s) => s.arranging);
   const { updateWidget, updateData, removeWidget, bringToFront } = useBoard.getState();
   const [gear, setGear] = useState(false);
+  const [more, setMore] = useState(false);
   const drag = useRef<{ px: number; py: number; w: Widget } | null>(null);
 
   const update = useCallback((patch: Record<string, unknown>) => updateData(widget.id, patch), [updateData, widget.id]);
@@ -79,7 +80,7 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
     } else {
       const b = boardSize();
       updateData(widget.id, { __max: { x: widget.x, y: widget.y, w: widget.w, h: widget.h, scale: widget.scale } });
-      updateWidget(widget.id, { x: 12, y: 12, w: Math.max(def.min.w, b.w - 24), h: Math.max(def.min.h, b.h - 24), scale: 1, collapsed: false });
+      updateWidget(widget.id, { x: 12, y: 12, w: Math.max(120, b.w - 24), h: Math.max(300, b.h - 24), scale: 1, collapsed: false });
       bringToFront(widget.id);
     }
   };
@@ -108,7 +109,7 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
       onPointerDownCapture={() => bringToFront(widget.id)}
     >
       <div
-        className={cn("flex shrink-0 items-center gap-2 rounded-t-xl px-3", !widget.locked && "cursor-grab active:cursor-grabbing", widget.collapsed && "rounded-b-xl")}
+        className={cn("sb-widget-head flex shrink-0 items-center gap-2 rounded-t-xl px-3", !widget.locked && "cursor-grab active:cursor-grabbing", widget.collapsed && "rounded-b-xl")}
         style={{ height: TITLE_H, touchAction: "none", background: tint ? `${def.kleur}1f` : undefined }}
         onPointerDown={onTitleDown} onPointerMove={onTitleMove} onPointerUp={end} onPointerCancel={end}
         onDoubleClick={(e) => { if (!(e.target as HTMLElement).closest("button")) updateWidget(widget.id, { collapsed: !widget.collapsed }); }}
@@ -116,8 +117,8 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg" style={{ background: `${def.kleur}22`, color: def.kleur }}>
           <Icon className="h-4 w-4" />
         </span>
-        <span title={def.naam} className="min-w-0 truncate text-sm font-semibold text-card-foreground">{def.naam}</span>
-        <div className="ml-auto flex shrink-0 items-center gap-0.5">
+        <span title={def.naam} className="sb-widget-title min-w-0 text-sm font-semibold text-card-foreground">{def.naam}</span>
+        <div className="sb-widget-actions ml-auto flex shrink-0 items-center gap-0.5">
           <IconBtn label={widget.collapsed ? "Uitklappen" : "Inklappen"} onClick={() => commit({ ...widget, collapsed: !widget.collapsed })}>
             {widget.collapsed ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
           </IconBtn>
@@ -130,10 +131,11 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
           <IconBtn label="Instellingen" onClick={() => setGear((g) => !g)} pressed={gear}><Settings2 className="h-4 w-4" /></IconBtn>
           <IconBtn label="Sluiten" disabled={widget.locked} onClick={() => removeWidget(widget.id)}><X className="h-4 w-4" /></IconBtn>
         </div>
+        <div className="sb-widget-more relative ml-auto"><IconBtn label="Meer widgetopties" onClick={()=>setMore(!more)}><MoreHorizontal/></IconBtn>{more&&<div className="absolute right-0 top-full z-40 flex flex-col rounded-lg border bg-popover p-1 shadow-xl"><Button variant="ghost" onClick={()=>{commit({...widget,collapsed:!widget.collapsed});setMore(false)}}>{widget.collapsed?"Uitklappen":"Inklappen"}</Button><Button variant="ghost" disabled={widget.locked} onClick={()=>{toggleMax();setMore(false)}}>{maxed?"Verkleinen":"Schermvullend"}</Button><Button variant="ghost" onClick={()=>{updateWidget(widget.id,{locked:!widget.locked});setMore(false)}}>{widget.locked?"Ontgrendelen":"Vastzetten"}</Button><Button variant="ghost" onClick={()=>{setGear(!gear);setMore(false)}}>Instellingen</Button><Button variant="ghost" disabled={widget.locked} onClick={()=>removeWidget(widget.id)}>Sluiten</Button></div>}</div>
       </div>
 
       {!widget.collapsed && (
-        <div className="relative min-h-0 flex-1 overflow-hidden rounded-b-xl text-card-foreground" style={{ containerType: "size" }}>
+        <div className="sb-widget-body relative min-h-0 flex-1 overflow-auto rounded-b-xl text-card-foreground" style={{ containerType: "size" }}>
           <Body widget={widget} data={widget.data} update={update} />
           {gear && (
             <div className="absolute inset-x-2 top-2 z-30 space-y-3 rounded-lg border bg-popover p-3 text-popover-foreground shadow-xl">
@@ -165,11 +167,11 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
 
 function IconBtn({ children, label, onClick, active, disabled, pressed }: { children: React.ReactNode; label: string; onClick: () => void; active?: boolean; disabled?: boolean; pressed?: boolean }) {
   return (
-    <button aria-label={label} title={label} disabled={disabled} onClick={onClick}
-      className={cn("flex h-8 w-8 items-center justify-center rounded-md transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-30",
+    <Button variant="ghost" size="icon" aria-label={label} title={label} disabled={disabled} onClick={onClick}
+      className={cn("flex h-11 w-11 items-center justify-center rounded-md transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-30",
         active ? "text-accent" : "text-muted-foreground", pressed && "bg-muted")}>
       {children}
-    </button>
+    </Button>
   );
 }
 
