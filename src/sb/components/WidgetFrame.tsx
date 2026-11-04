@@ -122,7 +122,7 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
           <IconBtn label={widget.collapsed ? "Uitklappen" : "Inklappen"} onClick={() => commit({ ...widget, collapsed: !widget.collapsed })}>
             {widget.collapsed ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
           </IconBtn>
-          <IconBtn label={maxed ? "Verkleinen" : "Schermvullend"} disabled={widget.locked} onClick={toggleMax}>
+          <IconBtn label={maxed ? "Verkleinen" : "Schermvullend"} disabled={widget.locked} onClick={toggleMax} className="text-foreground hover:bg-muted">
             {maxed ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
           </IconBtn>
           <IconBtn label={widget.locked ? "Ontgrendelen" : "Vastzetten"} active={widget.locked} onClick={() => updateWidget(widget.id, { locked: !widget.locked })}>
@@ -165,11 +165,11 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
   );
 }
 
-function IconBtn({ children, label, onClick, active, disabled, pressed }: { children: React.ReactNode; label: string; onClick: () => void; active?: boolean; disabled?: boolean; pressed?: boolean }) {
+function IconBtn({ children, label, onClick, active, disabled, pressed, className }: { children: React.ReactNode; label: string; onClick: () => void; active?: boolean; disabled?: boolean; pressed?: boolean; className?: string }) {
   return (
     <Button variant="ghost" size="icon" aria-label={label} title={label} disabled={disabled} onClick={onClick}
       className={cn("flex h-11 w-11 items-center justify-center rounded-md transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-30",
-        active ? "text-accent" : "text-muted-foreground", pressed && "bg-muted")}>
+        active ? "text-accent" : "text-muted-foreground", pressed && "bg-muted", className)}>
       {children}
     </Button>
   );
