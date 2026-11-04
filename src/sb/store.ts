@@ -81,6 +81,7 @@ export function validateState(x: unknown): BoardState | null {
       achtergrond: typeof s.achtergrond === "string" ? s.achtergrond : base.achtergrond,
       logoZichtbaar: s.logoZichtbaar !== false,
       logo: typeof s.logo === "string" ? s.logo : null,
+      leegBordVerborgen: s.leegBordVerborgen === true,
     },
     tabs,
   };
