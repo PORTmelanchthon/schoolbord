@@ -6,7 +6,6 @@ import type { Bordstijl } from "../types";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { DEFAULT_BACKGROUND, resizeUpload } from "../background";
-import { AtlasMap } from "./AtlasMap";
 import wall from "@/assets/wandkaart-2048.webp.asset.json";
 import fys from "@/assets/wereld-fysisch.webp.asset.json";
 
