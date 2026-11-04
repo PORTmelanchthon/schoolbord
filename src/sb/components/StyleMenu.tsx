@@ -49,8 +49,8 @@ export function StyleMenu({ onExport, onImport }: { onExport: () => void; onImpo
         <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Bordstijl</h3>
         <div className="grid grid-cols-3 gap-1.5">
           {(["wit", "kleur", "glas"] as Bordstijl[]).map((s) => (
-            <Button key={s} onClick={() => setSettings({ bordstijl: s })}
-              className={cn("rounded-lg border-2 px-2 py-2 text-sm font-semibold capitalize", settings.bordstijl === s ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-muted")}>
+            <Button variant="ghost" key={s} aria-pressed={settings.bordstijl === s} onClick={() => setSettings({ bordstijl: s })}
+              className={cn("rounded-lg border-2 px-2 py-2 text-sm font-semibold capitalize", settings.bordstijl === s ? "border-primary bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground" : "border-border bg-card text-card-foreground hover:bg-muted hover:text-foreground")}>
               {s}
             </Button>
           ))}
@@ -60,10 +60,10 @@ export function StyleMenu({ onExport, onImport }: { onExport: () => void; onImpo
         <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Achtergrond</h3>
         <div className="grid grid-cols-3 gap-1.5">
           {BACKGROUNDS.map((b) => (
-            <Button variant="outline" key={b.id} onClick={() => setBackground({ id: b.id, image: undefined })} title={b.naam}
-              className={cn("flex h-16 flex-col justify-end overflow-hidden rounded-lg border-2 text-left", background.id === b.id ? "border-accent" : "border-border")}>
-              <span className={cn("block flex-1 w-full", `sb-bg-${b.id}`)} />
-              <span className="bg-card px-1.5 py-0.5 text-[11px] font-medium">{b.naam}</span>
+            <Button variant="outline" key={b.id} aria-pressed={background.id === b.id} onClick={() => setBackground({ id: b.id, image: undefined })} title={b.naam}
+              className={cn("flex h-16 min-w-0 flex-col justify-end gap-0 overflow-hidden rounded-lg border-2 p-0 text-left text-card-foreground hover:bg-card hover:text-card-foreground", background.id === b.id ? "border-accent" : "border-border")}>
+              <span className={cn("block min-h-0 flex-1 w-full", `sb-bg-${b.id}`)} />
+              <span className="w-full shrink-0 bg-card px-1.5 py-1 text-center text-[11px] font-medium text-card-foreground">{b.naam}</span>
             </Button>
           ))}
           <label className={cn("flex h-16 cursor-pointer flex-col overflow-hidden rounded-lg border-2", background.id.startsWith("#") ? "border-accent" : "border-border")}>
@@ -90,14 +90,14 @@ export function StyleMenu({ onExport, onImport }: { onExport: () => void; onImpo
       <section>
         <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Schoollogo</h3>
         <div className="flex gap-1.5">
-          <Button onClick={() => logoInput.current?.click()} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-muted py-2 text-sm font-medium hover:bg-muted/70"><ImagePlus className="h-4 w-4" />Logo kiezen</Button>
-          {settings.logo && <Button onClick={() => setSettings({ logo: null })} aria-label="Logo verwijderen" className="rounded-lg bg-muted px-3 hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>}
+          <Button variant="secondary" onClick={() => logoInput.current?.click()} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-medium"><ImagePlus className="h-4 w-4" />Logo kiezen</Button>
+          {settings.logo && <Button variant="secondary" onClick={() => setSettings({ logo: null })} aria-label="Logo verwijderen" className="rounded-lg px-3 hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>}
         </div>
         <input ref={logoInput} type="file" accept="image/png,image/svg+xml,image/webp,image/jpeg" hidden onChange={(e) => onLogo(e.target.files?.[0])} />
       </section>
       <section className="flex gap-1.5 border-t pt-3 sm:hidden">
-        <Button onClick={onExport} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-muted py-2 text-sm"><Download className="h-4 w-4" />Exporteren</Button>
-        <Button onClick={onImport} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-muted py-2 text-sm"><Upload className="h-4 w-4" />Importeren</Button>
+        <Button variant="secondary" onClick={onExport} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-sm"><Download className="h-4 w-4" />Exporteren</Button>
+        <Button variant="secondary" onClick={onImport} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-sm"><Upload className="h-4 w-4" />Importeren</Button>
       </section>
     </div>
   );

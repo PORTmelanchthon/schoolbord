@@ -17,3 +17,4 @@
 - Getest: 52 tests, achtergronden kiezen/uploaden/herladen, atlasquiz, aardlagen, fullscreen en 14 schermformaten. Niet volledig getest: alle widgets tegelijk, 25 MB-upload, alle zoom/DPR-combinaties en beeldsnelheid.
 - [x] Kruisje op leeg-bord-melding
 - [x] Widgets Aardrijkskunde en Kaarten naar nieuwe categorie verplaatsen
+- [x] Krijtbord en prikbord herstellen, geselecteerde stijl/namen leesbaar houden en kaartlagen zonder horizontale overloop
