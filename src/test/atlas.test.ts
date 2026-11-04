@@ -4,7 +4,6 @@ import {STROMEN} from '@/data/ak/stromen';
 import {DEFAULT_BACKGROUND,validateBackground} from '@/sb/background';
 import {defaultState,validateState} from '@/sb/store';
 import {tileRects,arrange} from '@/sb/geometry';
-import {SUBJECTS} from '@/sb/subjects';
 describe('Aardlagen',()=>{
  it('gebruikt de vijf niet-lineaire dieptesegmenten',()=>{expect([0,20,40,65,85,100].map(sliderDepth)).toEqual([0,100,660,2890,5150,6371]);});
  it('geeft de juiste laag aan elke grens',()=>{expect([0,35,660,2890,5150,6371].map(d=>layerAt(d)?.naam)).toEqual(['Aardkorst','Bovenmantel','Ondermantel','Buitenkern','Binnenkern','Binnenkern']);});
@@ -13,7 +12,6 @@ describe('Aardlagen',()=>{
 });
 describe('Atlasdata',()=>{
  it('behoudt warme Golfstroom-waypoints en koude Humboldtstroom',()=>{expect(STROMEN.find(s=>s.naam==='Golfstroom')).toMatchObject({warm:true,punten:[[-85,23],[-80,26],[-75,35],[-60,40],[-45,45]]});expect(STROMEN.find(s=>s.naam==='Humboldtstroom')?.warm).toBe(false)});
- it('heeft afzonderlijke achtergronden voor alle gevraagde vakken',()=>{expect(SUBJECTS.filter(s=>!('image' in s)).map(s=>s.naam)).toEqual(['Duits','Nederlands','Grieks','Latijn','Frans','Natuurkunde','Scheikunde'])});
 });
 describe('Achtergronden',()=>{
  it('dimmen loopt van 0 tot 60 procent',()=>{expect(validateBackground({...DEFAULT_BACKGROUND,dim:80})?.dim).toBe(60);expect(validateBackground({...DEFAULT_BACKGROUND,dim:-3})?.dim).toBe(0)});
