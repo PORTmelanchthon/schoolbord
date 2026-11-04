@@ -71,7 +71,7 @@ export function Dock() {
             </label>
             {([{ id: "alles", naam: "Alles" }, ...CATEGORIEEN] as const).map((c) => (
               <Button key={c.id} onClick={() => setCat(c.id)}
-                className={cn("rounded-full px-3 py-1.5 text-xs font-semibold transition", cat === c.id ? "bg-primary text-primary-foreground" : "bg-muted hover:bg-muted/70")}>{c.naam}</Button>
+                className={cn("rounded-full px-3 py-1.5 text-xs font-semibold transition", cat === c.id ? "bg-primary text-primary-foreground" : "bg-muted text-foreground hover:bg-muted/70")}>{c.naam}</Button>
             ))}
           </div>
           {CATEGORIEEN.filter((c) => cat === "alles" || cat === c.id).map((c) => {
