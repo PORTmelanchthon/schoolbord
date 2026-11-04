@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { geoGraticule10, geoMercator, geoNaturalEarth1, geoPath, geoCentroid } from "d3-geo";
+import { geoGraticule10, geoMercator, geoEqualEarth, geoPath, geoCentroid } from "d3-geo";
 import { feature } from "topojson-client";
 import type { Feature, FeatureCollection, Geometry } from "geojson";
-import { numericToAlpha2 } from "i18n-iso-countries";
+import countries from "i18n-iso-countries";
 import { RotateCcw, Target, X } from "lucide-react";
 import type { WidgetProps } from "../registry";
 import { GEBIEDEN, HOOFDSTAD, KAARTTYPEN, PROV_HOOFDSTAD, inBox, landNaam, volgendeVraag, type Gebied, type KaartType } from "../kaarten";
@@ -15,12 +15,12 @@ let wereldCache: Promise<Gebiedsdeel[]> | null = null;
 let provCache: Promise<Gebiedsdeel[]> | null = null;
 
 function laadWereld() {
-  wereldCache ??= import("world-atlas/countries-110m.json").then((m) => {
+  wereldCache ??= import("world-atlas/countries-50m.json").then((m) => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const topo = (m as any).default ?? m;
     const fc = feature(topo, topo.objects.countries) as unknown as FeatureCollection<Geometry, { name: string }>;
     return fc.features.filter((f) => f.properties?.name !== "Antarctica").map((f, i) => {
-      const a2 = f.id != null ? numericToAlpha2(String(f.id).padStart(3, "0")) : undefined;
+      const a2 = f.id != null ? countries.numericToAlpha2(String(f.id).padStart(3, "0")) : undefined;
       const code = a2 ?? (f.properties.name === "Kosovo" ? "XK" : undefined);
       return { id: String(f.id ?? `x${i}`), naam: landNaam(code, f.properties.name), hoofdstad: code ? HOOFDSTAD[code] : undefined, f };
     });
@@ -31,7 +31,8 @@ function laadProvincies() {
   provCache ??= import("../data/provincies.json").then((m) => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const topo = (m as any).default ?? m;
-    const key = Object.keys(topo.objects)[0]!;
+    const key = Object.keys(topo.objects)[0];
+    if (!key) return [];
     const fc = feature(topo, topo.objects[key]) as unknown as FeatureCollection<Geometry, { statnaam: string; statcode: string }>;
     return fc.features.map((f) => ({ id: f.properties.statcode, naam: f.properties.statnaam, hoofdstad: PROV_HOOFDSTAD[f.properties.statnaam], f }));
   });
@@ -68,9 +69,9 @@ export function Kaarten({ data, update }: WidgetProps) {
     return () => { weg = true; };
   }, [gebied]);
 
-  const box = GEBIEDEN.find((g) => g.id === gebied)!.box;
+  const box = (GEBIEDEN.find((g) => g.id === gebied) ?? GEBIEDEN[0])?.box ?? [[-180, -85], [180, 85]];
   const { path, zichtbaar } = useMemo(() => {
-    const proj = gebied === "wereld" ? geoNaturalEarth1() : geoMercator();
+    const proj = gebied === "wereld" ? geoEqualEarth() : geoMercator();
     const [[w, s], [e, n]] = box;
     const pts: [number, number][] = [];
     for (let i = 0; i <= 4; i++) { pts.push([w + ((e - w) * i) / 4, s], [w + ((e - w) * i) / 4, n], [w, s + ((n - s) * i) / 4], [e, s + ((n - s) * i) / 4]); }
