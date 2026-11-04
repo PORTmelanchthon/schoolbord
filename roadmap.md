@@ -15,3 +15,5 @@
 - PB2002 specificeert alleen subductie; overige grenssoorten blijven bewust onbekend. Volledige drie-soortenweergave wacht op een betrouwbare getypeerde dataset.
 - De geüploade wandkaart is 1920 × 1019; grotere varianten voegen geen oorspronkelijke details toe.
 - Getest: 52 tests, achtergronden kiezen/uploaden/herladen, atlasquiz, aardlagen, fullscreen en 14 schermformaten. Niet volledig getest: alle widgets tegelijk, 25 MB-upload, alle zoom/DPR-combinaties en beeldsnelheid.
+- [x] Kruisje op leeg-bord-melding
+- [x] Widgets Aardrijkskunde en Kaarten naar nieuwe categorie verplaatsen

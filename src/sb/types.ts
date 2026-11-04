@@ -51,6 +51,7 @@ export interface Settings {
   achtergrond: string; // preset id or #hex
   logoZichtbaar: boolean;
   logo: string | null; // data URL
+  leegBordVerborgen?: boolean; // melding "Een leeg bord voor …" weggeklikt
 }
 
 export interface BoardState {

@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { X } from "lucide-react";
 import { Toaster } from "sonner";
 import { Header } from "./components/Header";
 import { Dock } from "./components/Dock";
@@ -24,6 +25,7 @@ function useWakeLock() {
 
 function Board() {
   const tab = useActiveTab();
+  const leegVerborgen = useBoard((s) => s.settings.leegBordVerborgen === true);
   const drawing = useBoard((s) => s.drawing);
   const mobile = typeof window !== "undefined" && window.innerWidth < MOBILE_BP;
   const contentH = Math.max(0, ...tab.widgets.map((w) => w.y + visualSize(w).h)) + DOCK_RESERVE;
@@ -32,9 +34,13 @@ function Board() {
       style={{ top: HEADER_H }}>
       <div className="relative w-full" style={{ height: Math.max(contentH, 100) }}>
         {tab.widgets.filter((w) => REGISTRY[w.type]).map((w) => <WidgetFrame key={w.id} widget={w} />)}
-        {tab.widgets.length === 0 && (
+        {tab.widgets.length === 0 && !leegVerborgen && (
           <div className="pointer-events-none fixed inset-x-0 flex items-center justify-center p-6" style={{ top: HEADER_H, bottom: DOCK_RESERVE }}>
-            <div className="max-w-sm rounded-2xl bg-card/85 p-6 text-center shadow-[var(--sb-shadow)] backdrop-blur">
+            <div className="relative max-w-sm rounded-2xl bg-card/85 p-6 text-center shadow-[var(--sb-shadow)] backdrop-blur pointer-events-auto">
+              <button type="button" aria-label="Melding sluiten" onClick={() => useBoard.getState().setSettings({ leegBordVerborgen: true })}
+                className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground">
+                <X className="h-5 w-5" />
+              </button>
               <p className="text-lg font-bold text-foreground">Een leeg bord voor “{tab.naam}”</p>
               <p className="mt-1 text-sm text-muted-foreground">Tik onderaan op <b>Widgets</b> om een timer, stoplicht, namenkiezer en meer toe te voegen.</p>
             </div>
