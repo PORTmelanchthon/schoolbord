@@ -1,7 +1,7 @@
 import type { FC } from "react";
 import {
   Timer as TimerIcon, StickyNote, TrafficCone, Clock, Watch, Dices, Users, Calculator as CalcIcon,
-  QrCode, CalendarClock, Presentation, PlayCircle, Volume2, Gauge, UsersRound, Megaphone, Cake, SpellCheck, Newspaper, ScrollText, Trophy, type LucideIcon,
+  QrCode, CalendarClock, Presentation, PlayCircle, Volume2, Gauge, UsersRound, Megaphone, Cake, SpellCheck, Newspaper, ScrollText, Trophy, Globe2, type LucideIcon,
 } from "lucide-react";
 import type { Widget } from "./types";
 import { Timer, TimerSettings, Notities, StoplichtSettings, Klok, KlokSettings, Stopwatch, StopwatchSettings } from "./widgets/basic";
@@ -18,6 +18,7 @@ import { Leerlingen, WerkhoudingStoplicht } from "./widgets/samen";
 import { Klasregels } from "./widgets/klasregels";
 import { Score } from "./widgets/score";
 import { Vandaag } from "./widgets/vandaag";
+import { Kaarten } from "./widgets/kaarten";
 import { scoreTeams } from "./score";
 import { timeLabel, timeMinutes } from "./lesson";
 
@@ -96,6 +97,8 @@ const defs: WidgetDef[] = [
     defaults: () => ({ focus: null }) },
   { type: "score", categorie: "klas", naam: "Scorebord", icoon: Trophy, kleur: "var(--accent)", size: { w: 600, h: 440 }, min: { w: 340, h: 300 }, component: Score,
     defaults: () => ({ teams: scoreTeams() }) },
+  { type: "kaarten", categorie: "bord", naam: "Kaarten", icoon: Globe2, kleur: "#0E7490", size: { w: 720, h: 520 }, min: { w: 360, h: 320 }, component: Kaarten,
+    defaults: () => ({ type: "staatkundig", gebied: "europa", namen: true }) },
 ];
 
 export const REGISTRY: Record<string, WidgetDef> = Object.fromEntries(defs.map((d) => [d.type, d]));
