@@ -7,6 +7,8 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { DEFAULT_BACKGROUND, resizeUpload } from "../background";
 import { AtlasMap } from "./AtlasMap";
+import { SUBJECTS } from "../subjects";
+import { SubjectBackground } from "./SubjectBackground";
 import wall from "@/assets/wandkaart-2048.webp.asset.json";
 
 export const BACKGROUNDS = [
@@ -22,6 +24,7 @@ export const BACKGROUNDS = [
 
 export function backgroundProps(bg: string): { className: string; style?: React.CSSProperties } {
   if (bg.startsWith("#")) return { className: "", style: { backgroundColor: bg } };
+  if(bg.startsWith("wereld-")||bg.startsWith("kaart-")||bg.startsWith("vak-")||bg==="wandkaart"||bg==="eigen")return {className:"sb-bg-whiteboard"};
   return { className: `sb-bg-${BACKGROUNDS.some((b) => b.id === bg) ? bg : "donkerblauw"}` };
 }
 
@@ -59,7 +62,7 @@ export function StyleMenu({ onExport, onImport }: { onExport: () => void; onImpo
         <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Achtergrond</h3>
         <div className="grid grid-cols-3 gap-1.5">
           {BACKGROUNDS.map((b) => (
-            <Button key={b.id} onClick={() => setBackground({ id: b.id, image: undefined })} title={b.naam}
+            <Button variant="outline" key={b.id} onClick={() => setBackground({ id: b.id, image: undefined })} title={b.naam}
               className={cn("flex h-16 flex-col justify-end overflow-hidden rounded-lg border-2 text-left", background.id === b.id ? "border-accent" : "border-border")}>
               <span className={cn("block flex-1 w-full", `sb-bg-${b.id}`)} />
               <span className="bg-card px-1.5 py-0.5 text-[11px] font-medium">{b.naam}</span>
@@ -79,6 +82,7 @@ export function StyleMenu({ onExport, onImport }: { onExport: () => void; onImpo
         <Button variant="secondary" className="mt-3 w-full" onClick={()=>imageInput.current?.click()}><ImagePlus/>Eigen afbeelding</Button>
         <input ref={imageInput} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={async e=>{const f=e.target.files?.[0];if(!f)return;try{const image=await resizeUpload(f);setBackground({id:'eigen',image,zoom:1,x:0,y:0});toast.success('Afbeelding verkleind en opgeslagen.')}catch(err){toast.error(err instanceof Error?err.message:'Afbeelding kon niet laden.')}}}/>
       </section>
+      {['Talen','Exact'].map(group=><section key={group}><h3 className="mb-2 text-sm font-semibold text-muted-foreground">{group}</h3><div className="grid grid-cols-2 gap-2">{SUBJECTS.filter(s=>s.groep===group).map(subject=><Button key={subject.id} variant="outline" className={cn('h-auto flex-col p-2 whitespace-normal',background.id===subject.id&&'border-accent border-2')} onClick={()=>setBackground({id:subject.id,image:undefined,zoom:1,x:0,y:0})}><span className="h-20 w-full overflow-hidden"><SubjectBackground id={subject.id}/></span>{subject.naam}</Button>)}</div></section>)}
       <section className="space-y-3 border-t pt-3">
         <label className="flex items-center justify-between gap-2 text-sm">Weergave<select aria-label="Achtergrondweergave" className="rounded border bg-background p-2" value={background.fit} onChange={e=>setBackground({fit:e.target.value as 'contain'|'cover'|'center'})}><option value="contain">Passend</option><option value="cover">Vullend</option><option value="center">Gecentreerd</option></select></label>
         <label className="block text-sm">Achtergrond dimmen · {background.dim}%<input aria-label="Achtergrond dimmen" type="range" min="0" max="60" value={background.dim} className="w-full" onChange={e=>setBackground({dim:Number(e.target.value)})}/></label>
