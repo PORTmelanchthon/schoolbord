@@ -1,8 +1,8 @@
-# Ronde: Claude-brief (centreren, menu, responsief, Kaarten)
-- [ ] Inhoud widgets centreren + meeschalen
-- [ ] Widgetmenu: + niet over titel, menu sluit na toevoegen, nieuw widget licht op, "Nx open"
-- [ ] Afkappen titels/knoppen voorkomen, minimale widgetmaat
-- [ ] Telefoon: één kolom; tablet max 2-3 kolommen; digibord grotere tekst; 44 px knoppen
-- [ ] Spatiebalk start/pauze Timer & Stopwatch; timer kleur/geluid bij 0
-- [ ] Nieuw widget Kaarten (staatkundig/natuurkundig/stomme kaart, gebieden, zoom, quiz, info)
-- [ ] Testen op 375, 768, 1920
+# Ronde: 2D-schoolatlas en vloeiend Schoolbord
+- [ ] Bestaande kaartfout herstellen en 50m Equal Earth-kaartlogica delen
+- [ ] Achtergrondkiezer: basis, papier, vectorkaarten, wandkaart, eigen upload
+- [ ] Per-klas achtergronden, dimmen, weergave, vergrendelen en zoom
+- [ ] Aardrijkskunde: stromen, reliëf, zeeën, plaatgrenzen, breedtelijnen, blinde kaart en quiz
+- [ ] Aardlagen: doorsnede, niet-lineaire diepte, op schaal/uitvergroot, convectie
+- [ ] Widgets centreren, kop/menu passend, touchknoppen, live schaling en relatieve posities
+- [ ] Tests en echte bediening op telefoon, laptop, digibord en 4K
