@@ -18,7 +18,7 @@ export function defaultState(): BoardState {
   return {
     version: 1,
     activeTabId: t.id,
-    settings: { bordstijl: "wit", achtergrond: "donkerblauw", logoZichtbaar: true, logo: null },
+    settings: { bordstijl: "wit", achtergrond: "donkerblauw", logoZichtbaar: true, logo: null, leegBordVerborgen: false },
     tabs: [t],
   };
 }
