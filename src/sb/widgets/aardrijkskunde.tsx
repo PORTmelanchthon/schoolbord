@@ -64,10 +64,12 @@ export function Aardrijkskunde({data,update}:WidgetProps) {
  </div>
 }
 
-const ANIMATIES=[{id:'platen',naam:'Platentektoniek',url:'https://geobronnen.com/geoanimaties/platentektoniek_doorsnee_aarde.html'},{id:'itcz',naam:'ITCZ',url:'https://geobronnen.com/geoanimaties/itcz.html'}];
+const ANIMATIES=[{id:'platen',naam:'Platentektoniek',url:'https://geobronnen.com/geoanimaties/platentektoniek_doorsnee_aarde.html',w:1280,h:1024},{id:'itcz',naam:'ITCZ',url:'https://geobronnen.com/geoanimaties/itcz.html',w:1280,h:720}];
 function GeoAnimaties() {
  const [keuze,setKeuze]=useState(ANIMATIES[0]!);const [laden,setLaden]=useState(true);
+ const wrapRef=useRef<HTMLDivElement>(null);const [fit,setFit]=useState(1);
+ useEffect(()=>{const el=wrapRef.current;if(!el)return;const meet=()=>{const r=el.getBoundingClientRect();if(r.width&&r.height)setFit(Math.min(r.width/keuze.w,r.height/keuze.h));};meet();const ro=new ResizeObserver(meet);ro.observe(el);return()=>ro.disconnect();},[keuze]);
  return <div className="flex min-h-0 flex-1 flex-col"><div className="flex flex-wrap justify-center gap-1 border-b p-1.5">{ANIMATIES.map(a=><Button key={a.id} variant={keuze.id===a.id?'default':'secondary'} onClick={()=>{setKeuze(a);setLaden(true)}}>{a.naam}</Button>)}</div>
- <div className="relative min-h-64 flex-1 bg-background">{laden&&<div className="absolute inset-0 flex items-center justify-center">Animatie laden…</div>}<iframe key={keuze.id} src={keuze.url} title={keuze.naam} className="absolute inset-0 h-full w-full border-0" onLoad={()=>setLaden(false)} allowFullScreen/></div>
+ <div ref={wrapRef} className="relative flex min-h-64 flex-1 items-center justify-center overflow-hidden bg-background">{laden&&<div className="absolute inset-0 z-10 flex items-center justify-center">Animatie laden…</div>}<iframe key={keuze.id} src={keuze.url} title={keuze.naam} className="border-0" style={{width:keuze.w,height:keuze.h,transform:`scale(${fit})`,flex:'none'}} onLoad={()=>setLaden(false)} allowFullScreen/></div>
  <p className="shrink-0 border-t px-2 py-1 text-center text-xs text-muted-foreground">Animatie: <a className="underline" href={keuze.url} target="_blank" rel="noreferrer">De Geobronnen</a></p></div>
 }
