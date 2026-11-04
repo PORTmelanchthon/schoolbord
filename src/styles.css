@@ -297,7 +297,5 @@
 .sb-nieuw { animation: sb-nieuw 0.8s ease-in-out 2; }
 /* Woorden niet midden afbreken */
 .sb-widget { overflow-wrap: break-word; hyphens: auto; }
-.sb-widget button { min-height: 2.75rem; }
-.sb-widget [data-wid] button, .sb-widget .h-8.w-8 { min-height: 0; }
 /* Digibord: alles groter */
 @media (min-width: 1600px) { html { font-size: clamp(16px, 0.95vw, 22px); } }
