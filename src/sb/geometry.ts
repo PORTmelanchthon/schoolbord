@@ -133,16 +133,21 @@ function tryPlace(
 /** Verdeelt het hele bord in tegels, met dezelfde tussenruimte langs de randen. */
 export function tileRects(n: number, bw: number, bh: number): Rect[] {
   if (n <= 0) return [];
-  const cols = n <= 1 ? 1 : n <= 4 ? 2 : n <= 6 ? 3 : Math.min(n, Math.ceil(Math.sqrt(n * bw / bh)));
+  let cols = n <= 1 ? 1 : n <= 4 ? 2 : n <= 6 ? 3 : Math.min(n, Math.ceil(Math.sqrt(n * bw / bh)));
+  // Nooit smaller dan 280 px: dan liever minder kolommen (tablet max 2-3).
+  cols = Math.max(1, Math.min(cols, Math.floor((bw - GAP) / (280 + GAP))));
   const rows = Math.ceil(n / cols);
   const ch = (bh - GAP * (rows + 1)) / rows;
+  const cw = (bw - GAP * (cols + 1)) / cols;
   const out: Rect[] = [];
   for (let i = 0; i < n; i++) {
     const r = Math.floor(i / cols);
     const inRow = r === rows - 1 ? n - r * cols : cols;
-    const w = (bw - GAP * (inRow + 1)) / inRow;
+    // Losse widgets in de laatste rij: zelfde breedte als erboven, rij gecentreerd.
+    const w = rows > 1 ? cw : (bw - GAP * (inRow + 1)) / inRow;
+    const offset = (bw - (inRow * w + (inRow - 1) * GAP)) / 2;
     const c = i - r * cols;
-    out.push({ x: GAP + c * (w + GAP), y: GAP + r * (ch + GAP), w: Math.floor(w), h: Math.floor(ch) });
+    out.push({ x: Math.floor(offset + c * (w + GAP)), y: GAP + r * (ch + GAP), w: Math.floor(w), h: Math.floor(ch) });
   }
   return out;
 }

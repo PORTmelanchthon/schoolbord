@@ -219,9 +219,9 @@ export function QrWidget({ data, update }: WidgetProps) {
     QRCode.toDataURL(url, { width: 1024, margin: 1, color: { dark: "#00305a", light: "#ffffff" } }).then(setSrc).catch(() => setSrc(""));
   }, [url]);
   return (
-    <div className="flex h-full flex-col gap-2 p-3">
-      <input className="sb-selectable rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring" placeholder="Plak een link, bijv. school.nl" value={data.url} onChange={(e) => update({ url: e.target.value })} />
-      <div className="flex min-h-0 flex-1 items-center justify-center">
+    <div className={cn("flex h-full flex-col items-center gap-2 p-3 text-center", !src && "justify-center")}>
+      <input className="sb-selectable w-full max-w-sm rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring" placeholder="Plak een link, bijv. school.nl" value={data.url} onChange={(e) => update({ url: e.target.value })} />
+      <div className={cn("flex min-h-0 items-center justify-center", src && "w-full flex-1")}>
         {src ? <img src={src} alt={`QR-code voor ${url}`} className="h-full max-h-full w-auto rounded-lg bg-card object-contain" /> : <p className="text-sm text-muted-foreground">Vul een link in voor een QR-code.</p>}
       </div>
       {src && <button className={cn(btn, "bg-primary text-primary-foreground")} onClick={() => setBig(true)}><Maximize2 className="mr-1 inline h-4 w-4" />Groot tonen</button>}

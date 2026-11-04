@@ -291,3 +291,19 @@
 .sb-today-section { padding-block: clamp(12px, 2.5cqh, 26px); }
 .sb-today-goal { font-size: clamp(24px, min(5cqw, 7cqh), 56px); line-height: 1.25; overflow-wrap: anywhere; }
 .sb-today-list { font-size: clamp(20px, min(4cqw, 5cqh), 38px); line-height: 1.4; overflow-wrap: anywhere; }
+
+/* Nieuw toegevoegd widget licht kort op */
+@keyframes sb-nieuw { 0%,100% { box-shadow: var(--sb-shadow); } 40% { box-shadow: 0 0 0 4px var(--accent), var(--sb-shadow); } }
+.sb-nieuw { animation: sb-nieuw 0.8s ease-in-out 2; }
+/* Woorden niet midden afbreken */
+.sb-widget { overflow-wrap: break-word; hyphens: auto; }
+/* Digibord: alles groter */
+@media (min-width: 1600px) { html { font-size: clamp(16px, 0.95vw, 22px); } }
+:root {
+  --sb-map-1: oklch(0.82 0.09 145); --sb-map-2: oklch(0.85 0.1 85); --sb-map-3: oklch(0.8 0.09 25);
+  --sb-map-4: oklch(0.8 0.08 250); --sb-map-5: oklch(0.82 0.09 320); --sb-map-6: oklch(0.86 0.08 195);
+  --sb-map-zee: oklch(0.93 0.03 230); --sb-map-zee-diep: oklch(0.72 0.08 235);
+  --sb-map-land: oklch(0.72 0.1 130); --sb-map-stom: oklch(0.88 0.02 90);
+  --sb-map-grens: oklch(0.35 0.03 250); --sb-map-raster: oklch(1 0 0 / 0.35);
+  --sb-map-tekst: oklch(0.25 0.03 250); --sb-map-halo: oklch(1 0 0 / 0.85);
+}
