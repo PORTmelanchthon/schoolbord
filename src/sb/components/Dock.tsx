@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { ChevronDown, ChevronUp, LayoutGrid, LayoutDashboard, PenTool, Plus, Search } from "lucide-react";
 import { useActiveTab, useBoard } from "../store";
 import { CATEGORIEEN, WIDGET_LIST, type Categorie } from "../registry";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export function Dock() {
@@ -40,24 +41,24 @@ export function Dock() {
 
   if (collapsed) {
     return (
-      <button onClick={() => setUI({ dockCollapsed: false })} aria-label="Dock tonen"
+      <Button onClick={() => setUI({ dockCollapsed: false })} aria-label="Dock tonen"
         className="fixed bottom-0 left-1/2 z-[60] -translate-x-1/2 rounded-t-xl border border-b-0 bg-card/90 px-6 pt-1 text-foreground shadow-lg backdrop-blur"
         style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 4px)" }}>
         <ChevronUp className="h-5 w-5" />
-      </button>
+      </Button>
     );
   }
 
   return (
     <>
-      <nav className="fixed left-1/2 z-[60] flex -translate-x-1/2 items-center gap-1 rounded-2xl border bg-card/90 p-1.5 shadow-[var(--sb-shadow)] backdrop-blur-xl"
+      <nav className="sb-dock fixed left-1/2 z-[60] flex -translate-x-1/2 items-center gap-1 rounded-2xl border bg-card/90 p-1.5 shadow-[var(--sb-shadow)] backdrop-blur-xl"
         style={{ bottom: "calc(env(safe-area-inset-bottom) + 12px)" }}>
         <DockBtn ref={btnRef} active={menu} onClick={() => setMenu((m) => !m)} icon={LayoutGrid} label="Widgets" badge={tab.widgets.length} />
         <DockBtn active={drawing} onClick={() => setUI({ drawing: !drawing })} icon={PenTool} label="Tekenen" />
         <DockBtn onClick={arrangeAll} icon={LayoutDashboard} label="Rangschikken" />
-        <button onClick={() => { setMenu(false); setUI({ dockCollapsed: true }); }} aria-label="Dock inklappen" className="flex h-12 w-9 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted">
+        <Button onClick={() => { setMenu(false); setUI({ dockCollapsed: true }); }} aria-label="Dock inklappen" className="flex h-12 w-9 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted">
           <ChevronDown className="h-5 w-5" />
-        </button>
+        </Button>
       </nav>
       {menu && createPortal(
         <div ref={menuRef} className="fixed left-1/2 z-[70] w-[min(92vw,560px)] -translate-x-1/2 overflow-y-auto rounded-2xl border bg-popover p-3 text-popover-foreground shadow-2xl"
@@ -69,8 +70,8 @@ export function Dock() {
                 className="sb-selectable w-full rounded-full border bg-background py-1.5 pl-8 pr-3 text-base outline-none sm:text-sm focus:ring-2 focus:ring-ring" />
             </label>
             {([{ id: "alles", naam: "Alles" }, ...CATEGORIEEN] as const).map((c) => (
-              <button key={c.id} onClick={() => setCat(c.id)}
-                className={cn("rounded-full px-3 py-1.5 text-xs font-semibold transition", cat === c.id ? "bg-primary text-primary-foreground" : "bg-muted hover:bg-muted/70")}>{c.naam}</button>
+              <Button key={c.id} onClick={() => setCat(c.id)}
+                className={cn("rounded-full px-3 py-1.5 text-xs font-semibold transition", cat === c.id ? "bg-primary text-primary-foreground" : "bg-muted hover:bg-muted/70")}>{c.naam}</Button>
             ))}
           </div>
           {CATEGORIEEN.filter((c) => cat === "alles" || cat === c.id).map((c) => {
@@ -79,25 +80,25 @@ export function Dock() {
             return (
           <section key={c.id} className="mb-3 last:mb-0">
           <h3 className="mb-1.5 px-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">{c.naam}</h3>
-          <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
+          <div className="sb-widget-menu-grid grid grid-cols-2 gap-2 md:grid-cols-3">
             {items.map((d) => {
               const n = counts[d.type] ?? 0;
               return (
                 <div key={d.type} className="relative">
-                  <button onClick={() => add(d.type)}
-                    className="flex w-full items-center gap-3 rounded-xl border bg-card p-3 pr-11 text-left min-h-[64px] transition hover:border-primary hover:shadow-md">
+                  <Button variant="ghost" onClick={() => add(d.type)}
+                    className="flex w-full items-center gap-3 rounded-xl border bg-card p-3 pr-14 text-left min-h-[64px] transition hover:border-primary hover:shadow-md">
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ background: `${d.kleur}1f`, color: d.kleur }}>
                       <d.icoon className="h-5 w-5" />
                     </span>
                     <span className="min-w-0">
                       <span className="block text-sm font-semibold leading-tight [overflow-wrap:break-word]">{d.naam}</span>
-                      <span className="text-xs text-muted-foreground">{n > 0 ? `${n}x open` : "\u00a0"}</span>
+                      <span className="text-xs text-muted-foreground">{n > 0 ? `${n}x open` : "0x open"}</span>
                     </span>
-                  </button>
-                  <button onClick={() => add(d.type)} aria-label={`Nog een ${d.naam} toevoegen`}
-                    className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-success text-success-foreground shadow transition hover:scale-110 active:scale-95">
+                  </Button>
+                  <Button variant="ghost" onClick={() => add(d.type)} aria-label={`Nog een ${d.naam} toevoegen`}
+                    className="absolute right-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-success text-success-foreground shadow transition hover:scale-110 active:scale-95">
                     <Plus className="h-4 w-4" />
-                  </button>
+                  </Button>
                 </div>
               );
             })}
@@ -115,7 +116,7 @@ export function Dock() {
 import { forwardRef } from "react";
 const DockBtn = forwardRef<HTMLButtonElement, { active?: boolean; onClick: () => void; icon: typeof Plus; label: string; badge?: number }>(
   ({ active, onClick, icon: Icon, label, badge }, ref) => (
-    <button ref={ref} onClick={onClick} aria-pressed={active}
+    <Button ref={ref} onClick={onClick} aria-pressed={active}
       className={cn("relative flex h-12 min-w-16 flex-col items-center justify-center gap-0.5 rounded-xl px-3 text-foreground transition",
         active ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>
       <Icon className="h-5 w-5" />
@@ -123,7 +124,7 @@ const DockBtn = forwardRef<HTMLButtonElement, { active?: boolean; onClick: () =>
       {badge !== undefined && badge > 0 && (
         <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-accent-foreground">{badge}</span>
       )}
-    </button>
+    </Button>
   ),
 );
 DockBtn.displayName = "DockBtn";

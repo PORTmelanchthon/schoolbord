@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { MAX_TABS, useBoard, validateTab } from "../store";
 import { useNow } from "../hooks";
 import { StyleMenu } from "./StyleMenu";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import schoolLogo from "@/assets/logo-mavo-schiebroek.svg.asset.json";
 
@@ -23,7 +24,7 @@ function Popover({ anchor, onClose, children, align = "left" }: { anchor: HTMLEl
   if (align === "right") style.right = Math.max(8, window.innerWidth - r.right);
   else style.left = Math.max(8, r.left);
   return createPortal(
-    <div ref={ref} style={style} className="fixed z-[150] rounded-xl border bg-popover p-2 text-popover-foreground shadow-xl">{children}</div>,
+    <div ref={ref} style={style} className="fixed z-[150] max-w-[calc(100vw-16px)] rounded-xl border bg-popover p-2 text-popover-foreground shadow-xl">{children}</div>,
     document.body,
   );
 }
@@ -42,9 +43,9 @@ function Clock() {
 
 function MenuItem({ icon: Icon, children, onClick, danger, disabled }: { icon: typeof Copy; children: React.ReactNode; onClick: () => void; danger?: boolean; disabled?: boolean }) {
   return (
-    <button disabled={disabled} onClick={onClick} className={cn("flex items-center gap-2 rounded-md px-3 py-2 text-left hover:bg-muted disabled:opacity-40", danger && "text-destructive")}>
+    <Button disabled={disabled} onClick={onClick} className={cn("flex items-center gap-2 rounded-md px-3 py-2 text-left hover:bg-muted disabled:opacity-40", danger && "text-destructive")}>
       <Icon className="h-4 w-4" /> {children}
-    </button>
+    </Button>
   );
 }
 
@@ -58,10 +59,10 @@ function ClassPicker() {
   const active = tabs.find((t) => t.id === activeTabId) ?? tabs[0]!;
   return (
     <>
-      <button ref={btn} onClick={() => setOpen((o) => !o)} aria-label="Klas kiezen"
-        className="flex min-w-[4.75rem] shrink items-center gap-1 rounded-lg bg-primary px-2 py-1.5 sm:px-3 text-sm font-semibold text-primary-foreground shadow">
+      <Button ref={btn} onClick={() => setOpen((o) => !o)} aria-label="Klas kiezen"
+        className="sb-class-picker flex min-w-[4.75rem] shrink items-center gap-1 rounded-lg bg-primary px-2 py-1.5 sm:px-3 text-sm font-semibold text-primary-foreground shadow">
         <span className="truncate">{active.naam}</span><ChevronDown className="h-4 w-4 shrink-0" />
-      </button>
+      </Button>
       {open && (
         <Popover anchor={btn.current} onClose={() => { setOpen(false); setEditing(null); }}>
           <div className="flex w-64 flex-col gap-0.5 text-sm">
@@ -73,15 +74,15 @@ function ClassPicker() {
                     onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); if (e.key === "Escape") setEditing(null); }}
                     className="sb-selectable m-1 flex-1 rounded border bg-card px-2 py-1 outline-none" />
                 ) : (
-                  <button className={cn("flex-1 truncate px-3 py-2 text-left", t.id === activeTabId && "font-semibold text-primary")}
-                    onClick={() => { setActiveTab(t.id); setOpen(false); }}>{t.naam}</button>
+                  <Button className={cn("flex-1 truncate px-3 py-2 text-left", t.id === activeTabId && "font-semibold text-primary")}
+                    onClick={() => { setActiveTab(t.id); setOpen(false); }}>{t.naam}</Button>
                 )}
-                <button aria-label="Hernoemen" title="Hernoemen" onClick={() => setEditing(t.id)} className="rounded p-1.5 text-muted-foreground hover:bg-muted"><Pencil className="h-3.5 w-3.5" /></button>
-                <button aria-label="Dupliceren" title="Dupliceren" disabled={tabs.length >= MAX_TABS} onClick={() => duplicateTab(t.id)} className="rounded p-1.5 text-muted-foreground hover:bg-muted disabled:opacity-30"><Copy className="h-3.5 w-3.5" /></button>
-                <button aria-label={tabs.length <= 1 ? "Leegmaken" : "Sluiten"} title={tabs.length <= 1 ? "Leegmaken" : "Sluiten"} onClick={() => {
+                <Button aria-label="Hernoemen" title="Hernoemen" onClick={() => setEditing(t.id)} className="rounded p-1.5 text-muted-foreground hover:bg-muted"><Pencil className="h-3.5 w-3.5" /></Button>
+                <Button aria-label="Dupliceren" title="Dupliceren" disabled={tabs.length >= MAX_TABS} onClick={() => duplicateTab(t.id)} className="rounded p-1.5 text-muted-foreground hover:bg-muted disabled:opacity-30"><Copy className="h-3.5 w-3.5" /></Button>
+                <Button aria-label={tabs.length <= 1 ? "Leegmaken" : "Sluiten"} title={tabs.length <= 1 ? "Leegmaken" : "Sluiten"} onClick={() => {
                   const last = tabs.length <= 1;
                   if (window.confirm(last ? `Het bord "${t.naam}" leegmaken?` : `Klas "${t.naam}" sluiten? Alles op dit bord verdwijnt.`)) closeTab(t.id);
-                }} className="mr-1 rounded p-1.5 text-destructive hover:bg-muted"><X className="h-3.5 w-3.5" /></button>
+                }} className="mr-1 rounded p-1.5 text-destructive hover:bg-muted"><X className="h-3.5 w-3.5" /></Button>
               </div>
             ))}
             <div className="my-1 h-px bg-border" />
@@ -146,14 +147,14 @@ export function Header() {
   };
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 grid h-16 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-border/60 bg-card/85 px-3 backdrop-blur-xl">
+    <header className="sb-header fixed inset-x-0 top-0 z-50 grid h-16 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-border/60 bg-card/85 px-3 backdrop-blur-xl">
       <div className="flex min-w-0 items-center gap-2">
         {settings.logoZichtbaar ? (
-          <button onClick={() => setSettings({ logoZichtbaar: false })} title="Logo verbergen" className="h-10 min-w-0 shrink">
+          <Button onClick={() => setSettings({ logoZichtbaar: false })} title="Logo verbergen" className="h-10 min-w-0 shrink">
             <img src={settings.logo ?? schoolLogo.url} alt="Schoollogo" className="h-7 w-auto max-w-[90px] object-contain object-left sm:h-10 sm:max-w-[200px]" />
-          </button>
+          </Button>
         ) : (
-          <button onClick={() => setSettings({ logoZichtbaar: true })} title="Logo tonen" className="shrink-0 rounded-md p-1.5 text-muted-foreground hover:bg-muted"><Eye className="h-4 w-4" /></button>
+          <Button onClick={() => setSettings({ logoZichtbaar: true })} title="Logo tonen" className="shrink-0 rounded-md p-1.5 text-muted-foreground hover:bg-muted"><Eye className="h-4 w-4" /></Button>
         )}
         <ClassPicker />
       </div>
@@ -182,10 +183,10 @@ export function Header() {
 import { forwardRef } from "react";
 const HBtn = forwardRef<HTMLButtonElement, { label: string; onClick: () => void; children: React.ReactNode; active?: boolean; className?: string }>(
   ({ label, onClick, children, active, className }, ref) => (
-    <button ref={ref} aria-label={label} title={label} onClick={onClick}
-      className={cn("flex h-10 w-10 items-center justify-center rounded-lg text-foreground transition hover:bg-muted", active && "bg-primary text-primary-foreground hover:bg-primary", className)}>
+    <Button ref={ref} aria-label={label} title={label} onClick={onClick}
+      className={cn("flex h-11 w-11 items-center justify-center rounded-lg text-foreground transition hover:bg-muted", active && "bg-primary text-primary-foreground hover:bg-primary", className)}>
       {children}
-    </button>
+    </Button>
   ),
 );
 HBtn.displayName = "HBtn";

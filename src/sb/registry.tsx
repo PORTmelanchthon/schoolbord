@@ -1,7 +1,7 @@
 import type { FC } from "react";
 import {
   Timer as TimerIcon, StickyNote, TrafficCone, Clock, Watch, Dices, Users, Calculator as CalcIcon,
-  QrCode, CalendarClock, Presentation, PlayCircle, Volume2, Gauge, UsersRound, Megaphone, Cake, SpellCheck, Newspaper, ScrollText, Trophy, Globe2, type LucideIcon,
+  QrCode, CalendarClock, Presentation, PlayCircle, Volume2, Gauge, UsersRound, Megaphone, Cake, SpellCheck, Newspaper, ScrollText, Trophy, Globe2, Map, type LucideIcon,
 } from "lucide-react";
 import type { Widget } from "./types";
 import { Timer, TimerSettings, Notities, StoplichtSettings, Klok, KlokSettings, Stopwatch, StopwatchSettings } from "./widgets/basic";
@@ -18,6 +18,7 @@ import { Leerlingen, WerkhoudingStoplicht } from "./widgets/samen";
 import { Klasregels } from "./widgets/klasregels";
 import { Score } from "./widgets/score";
 import { Vandaag } from "./widgets/vandaag";
+import { Aardrijkskunde } from "./widgets/aardrijkskunde";
 import { Kaarten } from "./widgets/kaarten";
 import { scoreTeams } from "./score";
 import { timeLabel, timeMinutes } from "./lesson";
@@ -53,6 +54,7 @@ export interface WidgetDef {
 }
 
 const defs: WidgetDef[] = [
+  {type:"aardrijkskunde",categorie:"bord",naam:"Aardrijkskunde",icoon:Globe2,kleur:"var(--primary)",size:{w:1100,h:740},min:{w:288,h:420},component:Aardrijkskunde,defaults:()=>({layers:{stromen:true,gebergten:true,zeeen:true,breedte:true},blind:false})},
   { type: "vandaag", categorie: "tijd", naam: "Vandaag", icoon: CalendarClock, kleur: "var(--primary)", size: { w: 620, h: 520 }, min: { w: 340, h: 300 }, component: Vandaag,
     defaults: () => ({ lesdoel: "", programma: "", huiswerk: "" }) },
   { type: "timer", categorie: "tijd", naam: "Timer", icoon: TimerIcon, kleur: "#F08A24", size: { w: 360, h: 280 }, min: { w: 280, h: 230 }, component: Timer, settings: TimerSettings,
@@ -97,7 +99,7 @@ const defs: WidgetDef[] = [
     defaults: () => ({ focus: null }) },
   { type: "score", categorie: "klas", naam: "Scorebord", icoon: Trophy, kleur: "var(--accent)", size: { w: 600, h: 440 }, min: { w: 340, h: 300 }, component: Score,
     defaults: () => ({ teams: scoreTeams() }) },
-  { type: "kaarten", categorie: "bord", naam: "Kaarten", icoon: Globe2, kleur: "#0E7490", size: { w: 720, h: 520 }, min: { w: 360, h: 320 }, component: Kaarten,
+  { type: "kaarten", categorie: "bord", naam: "Kaarten", icoon: Map, kleur: "#0E7490", size: { w: 720, h: 520 }, min: { w: 360, h: 320 }, component: Kaarten,
     defaults: () => ({ type: "staatkundig", gebied: "europa", namen: true }) },
 ];
 
