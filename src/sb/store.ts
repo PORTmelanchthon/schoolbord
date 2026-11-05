@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import type { BackgroundSettings, BoardState, Settings, Stroke, Tab, Widget } from "./types";
-import { DOCK_RESERVE, HEADER_H, MOBILE_BP, arrange, clampWidget, findFreeSpot } from "./geometry";
+import { DOCK_RESERVE, HEADER_H, MOBILE_BP, SAFE_BOTTOM, arrange, clampWidget, findFreeSpot } from "./geometry";
 
 import { DEFAULT_BACKGROUND, validateBackground } from "./background";
 
@@ -35,9 +35,10 @@ export function validateWidget(w: unknown): Widget | null {
     type: o.type,
     x: num(o.x, 40),
     y: num(o.y, 40),
-    w: Math.max(80, num(o.w, 320)),
-    h: Math.max(60, num(o.h, 240)),
-    scale: Math.min(2, Math.max(0.3, num(o.scale, 1))),
+    // Oude borden met transform-schaal: schaal omzetten naar echte breedte/hoogte
+    w: Math.max(80, num(o.w, 320) * Math.min(2, Math.max(0.3, num(o.scale, 1)))),
+    h: Math.max(60, num(o.h, 240) * Math.min(2, Math.max(0.3, num(o.scale, 1)))),
+    scale: 1,
     z: num(o.z, 1),
     locked: !!o.locked,
     collapsed: !!o.collapsed,
@@ -107,7 +108,7 @@ export function boardSize() {
   if (typeof window === "undefined") return { w: 1280, h: 700, mobile: false };
   return {
     w: window.innerWidth,
-    h: window.innerHeight - HEADER_H - DOCK_RESERVE,
+    h: window.innerHeight - HEADER_H - DOCK_RESERVE - SAFE_BOTTOM,
     mobile: window.innerWidth < MOBILE_BP,
   };
 }
@@ -134,6 +135,7 @@ interface Actions {
   updateWidget: (id: string, patch: Partial<Widget>) => void;
   updateData: (id: string, patch: Record<string, unknown>) => void;
   removeWidget: (id: string) => void;
+  restoreWidget: (w: Widget) => void;
   bringToFront: (id: string) => void;
   clampAll: () => void;
   arrangeAll: () => void;
@@ -235,6 +237,8 @@ export const useBoard = create<Store>((set, get) => ({
   updateWidget: (id, patch) => set((s) => {const b=boardSize();return mapActive(s,t=>({...t,viewport:{w:b.w,h:b.h},widgets:t.widgets.map(w=>w.id===id?{...w,...patch}:w)}));}),
   updateData: (id, patch) =>
     set((s) => mapWidget(s, id, (w) => ({ ...w, data: { ...w.data, ...patch } }))),
+  restoreWidget: (w) =>
+    set((s) => mapActive(s, (t) => ({ ...t, widgets: t.widgets.some((x) => x.id === w.id) ? t.widgets : [...t.widgets, w] }))),
   removeWidget: (id) =>
     set((s) => mapActive(s, (t) => ({ ...t, widgets: t.widgets.filter((w) => w.id !== id) }))),
   bringToFront: (id) =>
