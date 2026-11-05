@@ -57,6 +57,45 @@ export function lessonPhase(rows: LessonRow[], startTime: string, elapsedMinutes
 export function extendLesson(rows: LessonRow[], index: number, minutes = 5): LessonRow[] {
   return rows.map((row, i) => i >= index ? { ...row, time: timeLabel(timeMinutes(row.time) + minutes) } : row);
 }
+/** −5 tijdens de les: nooit korter dan verstreken tijd + 1 minuut. */
+export function shortenLesson(rows: LessonRow[], startTime: string, index: number, elapsed: number, minutes = 5): LessonRow[] {
+  const ends = lessonEnds(rows, startTime);
+  const end = ends[index];
+  if (end === undefined) return rows;
+  const begin = ends[index - 1] ?? 0;
+  const floor = Math.max(begin + 1, Math.ceil(elapsed) + 1);
+  const delta = Math.max(0, Math.min(minutes, end - floor));
+  return delta ? extendLesson(rows, index, -delta) : rows;
+}
+/** Volgende: huidige activiteit eindigt nu, de rest schuift mee. */
+export function skipPhase(rows: LessonRow[], startTime: string, index: number, elapsed: number): LessonRow[] {
+  const end = lessonEnds(rows, startTime)[index];
+  if (end === undefined) return rows;
+  return extendLesson(rows, index, -Math.max(0, end - elapsed));
+}
+/** +5 na "Les afgerond": laatste activiteit loopt uit tot nu + minuten. */
+export function extendFinished(rows: LessonRow[], startTime: string, elapsed: number, minutes = 5): LessonRow[] {
+  const last = rows.length - 1;
+  const end = lessonEnds(rows, startTime)[last];
+  if (end === undefined) return rows;
+  return extendLesson(rows, last, Math.max(end, Math.ceil(elapsed)) + minutes - end);
+}
+/** Voeg een activiteit direct na index in; eerdere tijden blijven gelijk. */
+export function insertActivity(rows: LessonRow[], startTime: string, index: number, item: { icon: string; text: string; minutes: number; id?: string }): LessonRow[] {
+  const mins = activityMinutes(rows, startTime);
+  const items = rows.map((r, i) => ({ id: r.id, icon: r.icon, text: r.text, minutes: mins[i] ?? 5 }));
+  items.splice(Math.max(0, index + 1), 0, item);
+  return rowsFromMinutes(startTime, items);
+}
+/** Verwijder een activiteit; latere activiteiten schuiven naar voren. */
+export function removeActivity(rows: LessonRow[], startTime: string, rowId: string): LessonRow[] {
+  const mins = activityMinutes(rows, startTime);
+  return rowsFromMinutes(startTime, rows.map((r, i) => ({ id: r.id, icon: r.icon, text: r.text, minutes: mins[i] ?? 5 })).filter((r) => r.id !== rowId));
+}
+/** Hervatten na pauze: huidige en komende activiteiten schuiven de pauzeduur op. */
+export function resumeLesson(rows: LessonRow[], index: number, pausedMs: number): LessonRow[] {
+  return extendLesson(rows, Math.max(0, index), Math.round(pausedMs / 60000));
+}
 export function migrateLessonRows(rows: LessonRow[], duration: number): LessonRow[] {
   const start = timeMinutes(rows[0]?.time ?? "00:00");
   return rows.map((row, i) => ({ ...row, time: rows[i + 1]?.time ?? timeLabel(start + duration), done: false }));
