@@ -327,7 +327,7 @@ html {font-size:16px;letter-spacing:0}
 .sb-bg-dimmer {background:var(--sb-dimmer)}
 .sb-board {pointer-events:none;touch-action:pan-y}.sb-widget {pointer-events:auto;hyphens:none;overflow-wrap:normal}
 .sb-widget-body {scrollbar-width:thin}.sb-widget-title {flex:1;line-height:1.15;font-size:clamp(14px,2cqi,20px)}
-.sb-widget-more {display:none}.sb-widget-head {padding-inline:8px!important;gap:6px!important}
+/* ⋯ altijd zichtbaar */.sb-widget-head {padding-inline:8px!important;gap:6px!important}
 .sb-widget :is(button,select) {min-height:44px}
 .sb-widget button {white-space:normal;flex-shrink:0}
 .sb-widget :is(input,textarea,select) {max-width:100%}
@@ -350,7 +350,7 @@ html {font-size:16px;letter-spacing:0}
 .ak-paused :is(.ak-current,.ak-convection){animation-play-state:paused}
 .ak-earth-layout {display:grid;grid-template-columns:minmax(0,1.3fr) minmax(240px,1fr)}
 .ak-layer-details {font-size:clamp(14px,2cqi,24px);line-height:1.45}.ak-layer-details dt {color:var(--muted-foreground);font-size:14px;margin-top:12px}.ak-layer-details dd {margin:0}.ak-detail-title {font-size:clamp(24px,4cqi,48px)}
-@container (max-width:600px){.sb-widget-actions {display:none}.sb-widget-more{display:block}.ak-earth-layout{grid-template-columns:minmax(0,1fr)}.ak-layer-panel {left:0;top:auto;bottom:0;width:100%;max-height:85%;border-radius:8px 8px 0 0}}
+@container (max-width:600px){.ak-earth-layout{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:620px){.sb-header{grid-template-columns:minmax(0,1fr) auto;gap:4px;padding-inline:8px}.sb-header>div:nth-child(2){display:none}.sb-header>div:first-child{gap:5px}.sb-header img{max-width:60px;height:25px}.sb-class-picker{max-width:110px}.sb-header button[aria-label=Info]{display:none}.sb-widget-menu-grid{grid-template-columns:1fr}.sb-dock button{padding-inline:8px;min-width:44px}.sb-dock button span{font-size:11px}}
 @media(min-width:2200px){.sb-widget-body button{min-height:56px}}
 @media(prefers-reduced-motion:reduce){.ak-current,.ak-convection,.sb-nieuw,.sb-pop,.sb-float,.sb-confetti{animation:none!important}}
@@ -359,7 +359,9 @@ html {font-size:16px;letter-spacing:0}
 .sb-widget-body button:not(.sb-traffic-lamp) {font-size:clamp(14px,2cqi,26px)}
 .sb-widget-body input,.sb-widget-body textarea {font-size:clamp(16px,2cqi,28px)}
 .ak-widget>p{font-size:12px}
-.ak-layer-panel {width:min(320px,calc(100% - 24px));overflow-x:hidden;scrollbar-width:thin;font-size:14px}
+.ak-layer-panel {left:12px;top:12px;width:min(320px,calc(100% - 24px));max-height:calc(100% - 24px);overflow-x:hidden;scrollbar-width:thin;font-size:14px}
+@container (max-width:600px){.ak-layer-panel {left:0;right:0;top:auto;bottom:0;width:100%;max-height:none;border-radius:8px 8px 0 0;padding-bottom:60px}.ak-layer-panel label{display:inline-flex;width:50%;vertical-align:top}}
+.ak-tabs button {height:44px;min-height:44px}
 .sb-widget-body .ak-layer-panel :is(button,label,p) {font-size:14px}
 .ak-layer-panel input[type=checkbox] {flex-shrink:0}
 .ak-layer-panel label {overflow-wrap:normal;word-break:normal}

@@ -83,7 +83,7 @@ export function extendFinished(rows: LessonRow[], startTime: string, elapsed: nu
 /** Voeg een activiteit direct na index in; eerdere tijden blijven gelijk. */
 export function insertActivity(rows: LessonRow[], startTime: string, index: number, item: { icon: string; text: string; minutes: number; id?: string }): LessonRow[] {
   const mins = activityMinutes(rows, startTime);
-  const items = rows.map((r, i) => ({ id: r.id, icon: r.icon, text: r.text, minutes: mins[i] ?? 5 }));
+  const items: { icon: string; text: string; minutes: number; id?: string }[] = rows.map((r, i) => ({ id: r.id, icon: r.icon, text: r.text, minutes: mins[i] ?? 5 }));
   items.splice(Math.max(0, index + 1), 0, item);
   return rowsFromMinutes(startTime, items);
 }
