@@ -52,7 +52,7 @@ export interface Settings {
   logoZichtbaar: boolean;
   logo: string | null; // data URL
   leegBordVerborgen?: boolean;
-  themakleur?: string; // globale huisstijl (#hex), geldt voor alle klassen // melding "Een leeg bord voor …" weggeklikt
+  themakleur?: string | undefined; // globale huisstijl (#hex), geldt voor alle klassen // melding "Een leeg bord voor …" weggeklikt
 }
 
 export interface BoardState {
