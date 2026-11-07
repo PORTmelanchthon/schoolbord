@@ -83,6 +83,7 @@ export function validateState(x: unknown): BoardState | null {
       logoZichtbaar: s.logoZichtbaar !== false,
       logo: typeof s.logo === "string" ? s.logo : null,
       leegBordVerborgen: s.leegBordVerborgen === true,
+      themakleur: typeof s.themakleur === "string" && /^#[0-9a-f]{6}$/i.test(s.themakleur) ? s.themakleur : undefined,
     },
     tabs,
   };
@@ -125,6 +126,7 @@ interface Actions {
   setUI: (p: Partial<UI>) => void;
   setSettings: (p: Partial<Settings>) => void;
   setBackground: (p: Partial<BackgroundSettings>) => void;
+  backgroundToAll: () => void;
   setActiveTab: (id: string) => void;
   addTab: () => void;
   renameTab: (id: string, naam: string) => void;
@@ -162,6 +164,7 @@ export const useBoard = create<Store>((set, get) => ({
   setUI: (p) => set(p),
   setSettings: (p) => set((s) => ({ settings: { ...s.settings, ...p } })),
   setBackground: (p) => set(s => mapActive(s,t => ({...t,background: validateBackground({...DEFAULT_BACKGROUND,id:s.settings.achtergrond,...t.background,...p})}))),
+  backgroundToAll: () => set(s => { const bg = s.tabs.find(t => t.id === s.activeTabId)?.background; return bg ? { tabs: s.tabs.map(t => ({ ...t, background: { ...bg } })) } : {}; }),
   setActiveTab: (id) => { set({ activeTabId: id }); get().clampAll(); },
   addTab: () =>
     set((s) => {
@@ -281,7 +284,7 @@ useBoard.subscribe((s, prev) => {
       const data: BoardState = { version: 1, activeTabId: s.activeTabId, settings: s.settings, tabs: s.tabs };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
     } catch {
-      /* opslag vol of geblokkeerd: stil falen */
+      import("sonner").then(({ toast }) => toast.error("Opslag vol, verwijder een achtergrond of afbeelding.", { id: "opslag-vol" }));
     }
   }, 300);
 });

@@ -1,7 +1,7 @@
 import type { FC } from "react";
 import {
   Timer as TimerIcon, StickyNote, TrafficCone, Clock, Watch, Dices, Users, Calculator as CalcIcon,
-  QrCode, CalendarClock, Presentation, PlayCircle, Volume2, Gauge, UsersRound, Megaphone, Cake, SpellCheck, Newspaper, ScrollText, Trophy, Globe2, Map, type LucideIcon,
+  QrCode, CalendarClock, Presentation, PlayCircle, Volume2, Gauge, UsersRound, Megaphone, Cake, SpellCheck, Newspaper, ScrollText, Trophy, Globe2, Map, Image as ImageIcon, type LucideIcon,
 } from "lucide-react";
 import type { Widget } from "./types";
 import { Timer, TimerSettings, Notities, StoplichtSettings, Klok, KlokSettings, Stopwatch, StopwatchSettings } from "./widgets/basic";
@@ -18,6 +18,7 @@ import { Leerlingen, WerkhoudingStoplicht } from "./widgets/samen";
 import { Klasregels } from "./widgets/klasregels";
 import { Score } from "./widgets/score";
 import { Vandaag } from "./widgets/vandaag";
+import { Screenshot } from "./widgets/screenshot";
 import { Aardrijkskunde } from "./widgets/aardrijkskunde";
 import { Kaarten } from "./widgets/kaarten";
 import { scoreTeams } from "./score";
@@ -80,6 +81,8 @@ const defs: WidgetDef[] = [
     defaults: () => { const startTime = nextQuarter(); return { doel: "", rows: initialLessonRows(startTime), startTime, timingVersion: 2, startedAt: null }; } },
   { type: "krijtbord", categorie: "bord", naam: "Krijtbord", icoon: Presentation, kleur: "#2F6B45", size: { w: 480, h: 340 }, min: { w: 300, h: 220 }, component: Krijtbord,
     defaults: () => ({ bg: "groen", image: null, chalk: true }) },
+  { type: "screenshot", categorie: "bord", naam: "Screenshot", icoon: ImageIcon, kleur: "var(--primary)", size: { w: 640, h: 480 }, min: { w: 300, h: 260 }, component: Screenshot,
+    defaults: () => ({ has: false }) },
   { type: "media", categorie: "bord", naam: "Media", icoon: PlayCircle, kleur: "#E11D48", size: { w: 420, h: 320 }, min: { w: 300, h: 200 }, component: Media, verborgen: true,
     defaults: () => ({ url: "", loaded: false }) },
   { type: "geluiden", categorie: "klas", naam: "Geluiden", icoon: Volume2, kleur: "#F59E0B", size: { w: 500, h: 440 }, min: { w: 320, h: 300 }, component: Geluiden,

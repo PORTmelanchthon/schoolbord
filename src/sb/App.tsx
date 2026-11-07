@@ -10,6 +10,7 @@ import { loadState, useActiveTab, useBoard } from "./store";
 import { DOCK_RESERVE, HEADER_H, MOBILE_BP, visualSize } from "./geometry";
 import { REGISTRY } from "./registry";
 import { cn } from "@/lib/utils";
+import { applyTheme, DEFAULT_THEME } from "./theme";
 
 function useWakeLock() {
   useEffect(() => {
@@ -53,6 +54,8 @@ function Board() {
 
 export function SchoolbordApp() {
   const hydrated = useBoard((s) => s.hydrated);
+  const themakleur = useBoard((s) => s.settings.themakleur);
+  useEffect(() => { applyTheme(themakleur ?? DEFAULT_THEME); }, [themakleur]);
 
   useWakeLock();
 
