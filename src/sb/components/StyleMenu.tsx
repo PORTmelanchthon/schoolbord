@@ -1,5 +1,6 @@
 import { useRef } from "react";
-import { Download, ImagePlus, Trash2, Upload } from "lucide-react";
+import { Check, Copy, Download, ImagePlus, Trash2, Upload } from "lucide-react";
+import { DEFAULT_THEME, THEMES, readableOn } from "../theme";
 import { toast } from "sonner";
 import { useBoard } from "../store";
 import type { Bordstijl } from "../types";
@@ -33,6 +34,9 @@ export function StyleMenu({ onExport, onImport }: { onExport: () => void; onImpo
   const imageInput = useRef<HTMLInputElement>(null);
   const background = useBoard(s => s.tabs.find(t => t.id === s.activeTabId)?.background) ?? {...DEFAULT_BACKGROUND,id:settings.achtergrond};
   const setBackground = useBoard(s => s.setBackground);
+  const backgroundToAll = useBoard(s => s.backgroundToAll);
+  const theme = settings.themakleur ?? DEFAULT_THEME;
+  const custom = !THEMES.some(t => t.id === theme.toUpperCase());
   const maps = [{id:"wandkaart",naam:"Wereldkaart NL"},{id:"fysisch",naam:"Fysische wereldkaart"}];
 
   const onLogo = (f?: File) => {
@@ -45,6 +49,24 @@ export function StyleMenu({ onExport, onImport }: { onExport: () => void; onImpo
 
   return (
     <div className="sb-style-menu w-[min(520px,calc(100vw-40px))] max-h-[75dvh] overflow-y-auto space-y-4 p-2">
+      <section>
+        <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Huisstijl</h3>
+        <p className="mb-2 text-xs text-muted-foreground">Geldt voor alle klassen.</p>
+        <div className="flex flex-wrap items-center gap-2">
+          {THEMES.map((t) => { const on = theme.toUpperCase() === t.id; return (
+            <button key={t.id} type="button" aria-label={t.naam} aria-pressed={on} title={t.naam} onClick={() => setSettings({ themakleur: t.id })}
+              className={cn("flex h-11 w-11 items-center justify-center rounded-full border-2 transition", on ? "border-foreground" : "border-transparent")}>
+              <span className="relative block h-8 w-8 overflow-hidden rounded-full" style={{ background: t.id }}>
+                <span className="absolute bottom-0 right-0 h-3 w-3 rounded-tl-full" style={{ background: t.accent }} />
+                {on && <Check className="absolute inset-0 m-auto h-4 w-4" style={{ color: readableOn(t.id) }} />}
+              </span>
+            </button>); })}
+          <label className={cn("flex h-11 cursor-pointer items-center gap-2 rounded-full border-2 pl-1 pr-3 text-sm font-medium", custom ? "border-foreground" : "border-border")}>
+            <input type="color" aria-label="Eigen kleur" value={theme} onChange={(e) => setSettings({ themakleur: e.target.value })} className="h-8 w-8 cursor-pointer rounded-full border-0 bg-transparent p-0" />
+            Eigen kleur
+          </label>
+        </div>
+      </section>
       <section>
         <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Bordstijl</h3>
         <div className="grid grid-cols-3 gap-1.5">
@@ -85,6 +107,7 @@ export function StyleMenu({ onExport, onImport }: { onExport: () => void; onImpo
         <label className="block text-sm">Achtergrond dimmen · {background.dim}%<input aria-label="Achtergrond dimmen" type="range" min="0" max="60" value={background.dim} className="w-full" onChange={e=>setBackground({dim:Number(e.target.value)})}/></label>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={background.locked} onChange={e=>setBackground({locked:e.target.checked})}/>Achtergrond vergrendeld</label>
         <div className="flex gap-2"><Button variant="secondary" aria-label="Achtergrond uitzoomen" onClick={()=>setBackground({zoom:Math.max(1,background.zoom-.25)})}>−</Button><Button variant="secondary" aria-label="Achtergrond inzoomen" onClick={()=>setBackground({zoom:Math.min(4,background.zoom+.25)})}>+</Button><Button variant="ghost" onClick={()=>setBackground({zoom:1,x:0,y:0})}>Herstellen</Button></div>
+        <Button variant="outline" className="h-11 w-full" onClick={()=>{backgroundToAll();toast.success('Achtergrond staat nu bij alle klassen.')}}><Copy/>Voor alle klassen toepassen</Button>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={settings.bordstijl==='glas'} onChange={e=>setSettings({bordstijl:e.target.checked?'glas':'wit'})}/>Widgets halfdoorzichtig</label>
       </section>
       <section>
