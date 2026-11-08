@@ -1,4 +1,4 @@
-/** Afbeeldingen voor de Screenshot-widget: alleen in IndexedDB op dit apparaat. */
+/** Afbeeldingen en PDFs voor de Bestand / Viewer-widget: alleen in IndexedDB op dit apparaat. */
 const DB = "schoolbord-files", STORE = "files";
 function open(): Promise<IDBDatabase> {
   return new Promise((res, rej) => {
