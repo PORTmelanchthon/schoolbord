@@ -76,7 +76,7 @@ export function Dagplanning({ data, update }: WidgetProps) {
       <input aria-label="Lesdoel" value={data.doel ?? ""} onChange={(e) => update({ doel: e.target.value })} placeholder="Wat leren we vandaag?" className="sb-selectable min-w-0 flex-1 bg-transparent text-base font-semibold outline-none" />
       <Button variant={edit ? "default" : "secondary"} className="h-11" onClick={() => { setEdit(!edit); setAdding(false); }}>{edit ? <><Check />Klaar</> : <><Pencil />{running ? "Aanpassen" : "Plannen"}</>}</Button>
     </div>
-    {edit ? <div className="min-h-0 flex-1 space-y-4 overflow-auto p-4">
+    {edit ? <div className="min-h-0 flex-1 space-y-4 overflow-auto p-4 pb-8">
       {!running && <section className="space-y-2">
         <p className="text-sm font-semibold">Les begint om</p>
         <div className="flex items-center justify-center gap-3">
@@ -108,7 +108,7 @@ export function Dagplanning({ data, update }: WidgetProps) {
         </div> : <Button variant="outline" className="w-full" onClick={() => setAdding(true)}><Plus />Activiteit toevoegen</Button>}
       </section>
       <p className="rounded-lg bg-muted p-3 text-center text-sm font-semibold">Lesduur {total} min · klaar om {endTime}</p>
-    </div> : <div className="min-h-0 flex-1 overflow-auto">
+    </div> : <div className="min-h-0 flex-1 overflow-auto pb-6">
       <div className={cn("sb-lesson-now", data.startedAt ? "bg-primary text-primary-foreground" : "bg-muted text-foreground")}>
         <span className="text-xs font-semibold uppercase">{!data.startedAt ? `${startTime} – ${endTime} · ${total} min` : data.pausedAt ? "Gepauzeerd" : phase.index < 0 ? "Les afgerond" : elapsed < 0 ? `Begint om ${startTime}` : "Nu"}</span>
         <div className="flex items-center justify-center gap-3"><Icon className="h-7 w-7 shrink-0" /><h2 className="sb-lesson-title">{!data.startedAt ? rows[0]?.text ?? "Tik op Plannen" : elapsed < 0 ? rows[0]?.text ?? "" : active?.text ?? "Goed gewerkt!"}</h2></div>
