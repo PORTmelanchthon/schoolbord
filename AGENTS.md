@@ -24,3 +24,4 @@
 - Only explicitly classified PB2002 boundaries may be given a tectonic type; blank source values stay unknown to avoid teaching invented classifications.
 - Global theme colour lives in Settings and is applied via browser-safe src/sb/theme.ts — one source for contrast-safe primary/accent across all classes.
 - Large widget files (screenshots) are stored in IndexedDB via src/sb/files.ts, not localStorage — keeps the board save small.
+- Confirmations use confirmDialog() from src/sb/components/ConfirmDialog.tsx (host mounted once in App), never window.confirm — consistent touch-friendly styling.
