@@ -1,3 +1,4 @@
+import { confirmDialog } from "./ConfirmDialog";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, Copy, Download, Eye, Info, Maximize, Minimize, Paintbrush, Pencil, Plus, Upload, X } from "lucide-react";
@@ -81,7 +82,8 @@ function ClassPicker() {
                 <Button variant="ghost" size="icon" aria-label="Dupliceren" title="Dupliceren" disabled={tabs.length >= MAX_TABS} onClick={() => duplicateTab(t.id)} className="rounded p-1.5 text-muted-foreground hover:bg-muted disabled:opacity-30"><Copy className="h-3.5 w-3.5" /></Button>
                 <Button variant="ghost" size="icon" aria-label={tabs.length <= 1 ? "Leegmaken" : "Sluiten"} title={tabs.length <= 1 ? "Leegmaken" : "Sluiten"} onClick={() => {
                   const last = tabs.length <= 1;
-                  if (window.confirm(last ? `Het bord "${t.naam}" leegmaken?` : `Klas "${t.naam}" sluiten? Alles op dit bord verdwijnt.`)) closeTab(t.id);
+                  setOpen(false);
+                  confirmDialog(last ? `Het bord "${t.naam}" leegmaken?` : `Klas "${t.naam}" sluiten?`, { body: "Alle widgets en tekeningen op dit bord verdwijnen.", ok: last ? "Leegmaken" : "Klas sluiten" }).then((ok) => { if (ok) closeTab(t.id); });
                 }} className="mr-1 rounded p-1.5 text-destructive hover:bg-muted"><X className="h-3.5 w-3.5" /></Button>
               </div>
             ))}

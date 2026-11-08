@@ -51,6 +51,8 @@ export interface WidgetDef {
   component: FC<WidgetProps>;
   settings?: FC<WidgetProps>;
   defaults: () => Record<string, unknown>;
+  /** Korte uitleg in het widgetmenu. */
+  omschrijving?: string;
   /** Niet meer in het menu (samengevoegd), maar bestaande borden blijven werken. */
   verborgen?: boolean;
 }
@@ -81,7 +83,7 @@ const defs: WidgetDef[] = [
     defaults: () => { const startTime = nextQuarter(); return { doel: "", rows: initialLessonRows(startTime), startTime, timingVersion: 2, startedAt: null }; } },
   { type: "krijtbord", categorie: "bord", naam: "Krijtbord", icoon: Presentation, kleur: "#2F6B45", size: { w: 480, h: 340 }, min: { w: 300, h: 220 }, component: Krijtbord,
     defaults: () => ({ bg: "groen", image: null, chalk: true }) },
-  { type: "screenshot", categorie: "bord", naam: "Screenshot", icoon: ImageIcon, kleur: "var(--primary)", size: { w: 640, h: 480 }, min: { w: 300, h: 260 }, component: Screenshot,
+  { type: "screenshot", categorie: "bord", naam: "Bestand / Viewer", icoon: ImageIcon, kleur: "var(--primary)", size: { w: 640, h: 480 }, min: { w: 300, h: 260 }, component: Screenshot,
     defaults: () => ({ has: false }) },
   { type: "media", categorie: "bord", naam: "Media", icoon: PlayCircle, kleur: "#E11D48", size: { w: 420, h: 320 }, min: { w: 300, h: 200 }, component: Media, verborgen: true,
     defaults: () => ({ url: "", loaded: false }) },
@@ -106,6 +108,16 @@ const defs: WidgetDef[] = [
   { type: "kaarten", categorie: "ak", naam: "Kaarten", icoon: Map, kleur: "#0E7490", size: { w: 720, h: 520 }, min: { w: 360, h: 320 }, component: Kaarten,
     defaults: () => ({ type: "staatkundig", gebied: "europa", namen: true }) },
 ];
+
+const OMSCHRIJVING: Record<string, string> = {
+  aardrijkskunde: "Wereldkaart, aardlagen en animaties", vandaag: "Lesdoel, programma en huiswerk", timer: "Aftellen met grote cijfers",
+  notities: "Snel iets opschrijven", stoplicht: "Stilwerken, fluisteren of overleg", klok: "Klok met wijzers", stopwatch: "Tijd meten met rondes",
+  dobbelstenen: "Gooien met 1 of meer stenen", namen: "Leerling kiezen of groepjes maken", calculator: "Rekenen op het bord", qr: "Link als QR-code",
+  planning: "Activiteiten met eindtijd en afteller", krijtbord: "Vrij schrijven en tekenen", screenshot: "Afbeelding of PDF tonen",
+  geluiden: "Klappen, stilte en feestgeluiden", geluidsmeter: "Hoe luid is de klas?", verjaardag: "Feestelijk feliciteren", galgje: "Raad het woord letter voor letter",
+  nieuws: "Jeugdjournaal en video's", schoolregels: "Telefoon, oortjes, jas: mag het?", score: "Punten voor teams", kaarten: "Landen en provincies, met quiz",
+};
+for (const d of defs) d.omschrijving ??= OMSCHRIJVING[d.type];
 
 export const REGISTRY: Record<string, WidgetDef> = Object.fromEntries(defs.map((d) => [d.type, d]));
 export const WIDGET_LIST = defs;
