@@ -1,3 +1,4 @@
+import { confirmDialog } from "./ConfirmDialog";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Eraser, Highlighter, Pen, Trash2, Undo2, X, GripVertical } from "lucide-react";
 import { useActiveTab, useBoard } from "../store";
@@ -102,7 +103,7 @@ export function DrawLayer() {
           ))}
           <span className="mx-1 h-6 w-px bg-border" />
           <TB label="Ongedaan maken" onClick={() => setStrokes(tab.strokes.slice(0, -1))}><Undo2 className="h-5 w-5" /></TB>
-          <TB label="Alles wissen" onClick={() => { if (tab.strokes.length && window.confirm("De hele tekening wissen?")) setStrokes([]); }}><Trash2 className="h-5 w-5" /></TB>
+          <TB label="Alles wissen" onClick={() => { if (tab.strokes.length) confirmDialog("De hele tekening wissen?", { ok: "Wissen" }).then((ok) => { if (ok) setStrokes([]); }); }}><Trash2 className="h-5 w-5" /></TB>
           <TB label="Tekenen sluiten" onClick={() => setUI({ drawing: false })}><X className="h-5 w-5" /></TB>
         </div>
       )}

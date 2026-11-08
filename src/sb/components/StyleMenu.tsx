@@ -96,6 +96,7 @@ export function StyleMenu({ onExport, onImport }: { onExport: () => void; onImpo
           </label>
         </div>
       </section>
+      <Button variant="outline" className="h-11 w-full" onClick={()=>{backgroundToAll();toast.success('Achtergrond staat nu bij alle klassen.')}}><Copy/>Achtergrond voor alle klassen</Button>
       <section>
         <h3 className="mb-2 text-sm font-semibold text-muted-foreground">Wereldkaarten</h3>
         <div className="grid grid-cols-2 gap-2">{maps.map(m=><Button aria-label={m.naam} key={m.id} variant="outline" className={cn("h-auto flex-col p-2 whitespace-normal",background.id===m.id&&"border-accent border-2")} onClick={()=>setBackground({id:m.id,image:undefined,zoom:1,x:0,y:0})}><span className="h-20 w-full overflow-hidden"><img src={m.id==='wandkaart'?wall.url:fys.url} alt="" className="h-full w-full object-contain"/></span>{m.naam}</Button>)}</div>
@@ -107,7 +108,6 @@ export function StyleMenu({ onExport, onImport }: { onExport: () => void; onImpo
         <label className="block text-sm">Achtergrond dimmen · {background.dim}%<input aria-label="Achtergrond dimmen" type="range" min="0" max="60" value={background.dim} className="w-full" onChange={e=>setBackground({dim:Number(e.target.value)})}/></label>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={background.locked} onChange={e=>setBackground({locked:e.target.checked})}/>Achtergrond vergrendeld</label>
         <div className="flex gap-2"><Button variant="secondary" aria-label="Achtergrond uitzoomen" onClick={()=>setBackground({zoom:Math.max(1,background.zoom-.25)})}>−</Button><Button variant="secondary" aria-label="Achtergrond inzoomen" onClick={()=>setBackground({zoom:Math.min(4,background.zoom+.25)})}>+</Button><Button variant="ghost" onClick={()=>setBackground({zoom:1,x:0,y:0})}>Herstellen</Button></div>
-        <Button variant="outline" className="h-11 w-full" onClick={()=>{backgroundToAll();toast.success('Achtergrond staat nu bij alle klassen.')}}><Copy/>Voor alle klassen toepassen</Button>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={settings.bordstijl==='glas'} onChange={e=>setSettings({bordstijl:e.target.checked?'glas':'wit'})}/>Widgets halfdoorzichtig</label>
       </section>
       <section>

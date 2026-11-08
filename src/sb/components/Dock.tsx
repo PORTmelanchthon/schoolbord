@@ -92,7 +92,7 @@ export function Dock() {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-semibold leading-snug">{d.naam}</span>
-                      <span className="text-xs text-muted-foreground">{n > 0 ? `${n}x open` : "nog niet open"}</span>
+                      <span className="text-xs text-muted-foreground">{n > 0 ? `${n}x open` : d.omschrijving ?? ""}</span>
                     </span>
                   </Button>
                   <Button variant="ghost" onClick={() => add(d.type)} aria-label={`Nog een ${d.naam} toevoegen`}

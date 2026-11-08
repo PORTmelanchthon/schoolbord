@@ -100,3 +100,7 @@ export function migrateLessonRows(rows: LessonRow[], duration: number): LessonRo
   const start = timeMinutes(rows[0]?.time ?? "00:00");
   return rows.map((row, i) => ({ ...row, time: rows[i + 1]?.time ?? timeLabel(start + duration), done: false }));
 }
+/** −5: altijd naar het vorige 5-tal, nooit onder 5 minuten (6 → 5, 10 → 5, 12 → 10). */
+export function stepDown5(m: number): number { return Math.max(5, Math.ceil(m / 5) * 5 - 5); }
+/** +5: altijd naar het volgende 5-tal (1 → 5, 6 → 10, 10 → 15), maximaal 120. */
+export function stepUp5(m: number): number { return Math.min(120, Math.floor(m / 5) * 5 + 5); }

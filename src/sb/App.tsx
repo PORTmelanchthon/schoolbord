@@ -11,6 +11,8 @@ import { DOCK_RESERVE, HEADER_H, MOBILE_BP, visualSize } from "./geometry";
 import { REGISTRY } from "./registry";
 import { cn } from "@/lib/utils";
 import { applyTheme, DEFAULT_THEME } from "./theme";
+import { ConfirmHost } from "./components/ConfirmDialog";
+import { Shortcuts } from "./components/Shortcuts";
 
 function useWakeLock() {
   useEffect(() => {
@@ -77,6 +79,8 @@ export function SchoolbordApp() {
           <Board />
           <DrawLayer />
           <Dock />
+          <ConfirmHost />
+          <Shortcuts />
         </>
       )}
       <Toaster position="top-center" richColors />

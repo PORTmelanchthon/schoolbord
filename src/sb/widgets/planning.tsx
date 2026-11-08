@@ -5,7 +5,7 @@ import { uid } from "../store";
 import { useNow } from "../hooks";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { timeLabel, timeMinutes, lessonEnds, validLesson, lessonPhase, extendLesson, migrateLessonRows, activityMinutes, lessonTotal, shiftLesson, rowsFromMinutes, shortenLesson, skipPhase, extendFinished, insertActivity, removeActivity, type LessonRow } from "../lesson";
+import { timeLabel, timeMinutes, lessonEnds, validLesson, lessonPhase, extendLesson, migrateLessonRows, activityMinutes, lessonTotal, shiftLesson, rowsFromMinutes, shortenLesson, skipPhase, extendFinished, insertActivity, removeActivity, stepDown5, stepUp5, type LessonRow } from "../lesson";
 
 export const PICTOS: Record<string, { icon: LucideIcon; label: string }> = {
   boek: { icon: BookOpen, label: "Lezen" }, pen: { icon: PenLine, label: "Schrijven" },
@@ -47,7 +47,7 @@ export function Dagplanning({ data, update }: WidgetProps) {
   const save = (next: Row[], start = startTime) => update({ rows: next, startTime: start, timingVersion: 2 });
   const rebuild = (items: { id?: string; icon: string; text: string; minutes: number }[]) => save(rowsFromMinutes(startTime, items));
   const items = rows.map((r, i) => ({ id: r.id, icon: r.icon, text: r.text, minutes: mins[i] ?? 5 }));
-  const setMins = (idx: number, m: number) => rebuild(items.map((it, i) => i === idx ? { ...it, minutes: Math.max(1, Math.min(120, m)) } : it));
+  const setMins = (idx: number, m: number) => rebuild(items.map((it, i) => i === idx ? { ...it, minutes: Math.max(5, Math.min(120, m)) } : it));
   const setStart = (next: string) => save(shiftLesson(rows, startTime, next), next);
   const startH = Math.floor(timeMinutes(startTime) / 60);
   const start = () => {
@@ -76,7 +76,7 @@ export function Dagplanning({ data, update }: WidgetProps) {
       <input aria-label="Lesdoel" value={data.doel ?? ""} onChange={(e) => update({ doel: e.target.value })} placeholder="Wat leren we vandaag?" className="sb-selectable min-w-0 flex-1 bg-transparent text-base font-semibold outline-none" />
       <Button variant={edit ? "default" : "secondary"} className="h-11" onClick={() => { setEdit(!edit); setAdding(false); }}>{edit ? <><Check />Klaar</> : <><Pencil />{running ? "Aanpassen" : "Plannen"}</>}</Button>
     </div>
-    {edit ? <div className="min-h-0 flex-1 space-y-4 overflow-auto p-4">
+    {edit ? <div className="min-h-0 flex-1 space-y-4 overflow-auto p-4 pb-8">
       {!running && <section className="space-y-2">
         <p className="text-sm font-semibold">Les begint om</p>
         <div className="flex items-center justify-center gap-3">
@@ -96,10 +96,10 @@ export function Dagplanning({ data, update }: WidgetProps) {
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-primary">{past ? <Check className="h-5 w-5" /> : <Picto className="h-5 w-5" />}</span>
           <input aria-label={`Naam activiteit ${i + 1}`} readOnly={past} value={row.text} onChange={(e) => save(rows.map((r) => r.id === row.id ? { ...r, text: e.target.value } : r))} className="min-w-0 flex-1 bg-transparent text-base font-semibold outline-none" />
           {past ? <span className="shrink-0 text-sm tabular-nums text-muted-foreground">{mins[i]} min · klaar</span> : <>
-          <Button variant="secondary" size="icon" className="h-11 w-11 shrink-0" aria-label={`Activiteit ${i + 1} 5 minuten korter`} onClick={() => current ? save(shortenLesson(rows, startTime, i, elapsed)) : setMins(i, (mins[i] ?? 5) - 5)}>−5</Button>
+          <Button variant="secondary" size="icon" className="h-11 w-11 shrink-0" aria-label={`Activiteit ${i + 1} 5 minuten korter`} disabled={(mins[i] ?? 5) <= 5} onClick={() => { const m = mins[i] ?? 5; if (current) save(shortenLesson(rows, startTime, i, elapsed, m - stepDown5(m))); else setMins(i, stepDown5(m)); }}>−5</Button>
           <span className="w-12 shrink-0 text-center text-base font-bold tabular-nums">{mins[i]}<span className="text-xs font-normal"> min</span></span>
-          <Button variant="secondary" size="icon" className="h-11 w-11 shrink-0" aria-label={`Activiteit ${i + 1} 5 minuten langer`} onClick={() => setMins(i, (mins[i] ?? 0) + 5)}>+5</Button>
-          {!current && <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0 text-destructive" aria-label={`Verwijder activiteit ${i + 1}`} onClick={() => save(removeActivity(rows, startTime, row.id))}><Trash2 /></Button>}
+          <Button variant="secondary" size="icon" className="h-11 w-11 shrink-0" aria-label={`Activiteit ${i + 1} 5 minuten langer`} onClick={() => { const m = mins[i] ?? 5; if (current) save(extendLesson(rows, i, stepUp5(m) - m)); else setMins(i, stepUp5(m)); }}>+5</Button>
+          {!current && <Button variant="ghost" size="icon" className="ml-3 h-11 w-11 shrink-0 text-destructive" aria-label={`Verwijder activiteit ${i + 1}`} onClick={() => save(removeActivity(rows, startTime, row.id))}><Trash2 /></Button>}
           </>}
         </div>; })}
         {adding ? <div className="rounded-lg border border-dashed p-2">
@@ -108,7 +108,7 @@ export function Dagplanning({ data, update }: WidgetProps) {
         </div> : <Button variant="outline" className="w-full" onClick={() => setAdding(true)}><Plus />Activiteit toevoegen</Button>}
       </section>
       <p className="rounded-lg bg-muted p-3 text-center text-sm font-semibold">Lesduur {total} min · klaar om {endTime}</p>
-    </div> : <div className="min-h-0 flex-1 overflow-auto">
+    </div> : <div className="min-h-0 flex-1 overflow-auto pb-6">
       <div className={cn("sb-lesson-now", data.startedAt ? "bg-primary text-primary-foreground" : "bg-muted text-foreground")}>
         <span className="text-xs font-semibold uppercase">{!data.startedAt ? `${startTime} – ${endTime} · ${total} min` : data.pausedAt ? "Gepauzeerd" : phase.index < 0 ? "Les afgerond" : elapsed < 0 ? `Begint om ${startTime}` : "Nu"}</span>
         <div className="flex items-center justify-center gap-3"><Icon className="h-7 w-7 shrink-0" /><h2 className="sb-lesson-title">{!data.startedAt ? rows[0]?.text ?? "Tik op Plannen" : elapsed < 0 ? rows[0]?.text ?? "" : active?.text ?? "Goed gewerkt!"}</h2></div>
@@ -123,15 +123,12 @@ export function Dagplanning({ data, update }: WidgetProps) {
     </div>}
     <div className="flex shrink-0 flex-wrap justify-center gap-2 border-t p-3">
       {!data.startedAt ? <><Button disabled={!valid} onClick={start}><Play />Start nu</Button><span className="flex items-center gap-1 rounded-md bg-secondary pl-2">
-        <label htmlFor="sb-start-om" className="text-sm font-medium">Start om</label>
-        <input id="sb-start-om" type="time" step={60} value={startTime} aria-label="Begintijd kiezen"
-          onChange={(e) => { if (/^\d{2}:\d{2}$/.test(e.target.value)) setStart(e.target.value); }}
-          className="sb-selectable rounded-md border bg-background px-1.5 py-1 text-base font-semibold tabular-nums outline-none focus:ring-2 focus:ring-ring" />
+        <Button variant="ghost" className="h-11 px-2 text-base font-semibold tabular-nums" aria-label="Begintijd kiezen" onClick={() => setEdit(true)}>Start om {startTime}</Button>
         <Button variant="secondary" disabled={!valid} onClick={startScheduled} aria-label={`Start om ${startTime}`}><Clock />Klaarzetten</Button>
       </span></> : <>
         {phase.index >= 0 ? <><Button variant="secondary" className="h-11" onClick={pause} aria-label={data.pausedAt ? "Les hervatten" : "Les pauzeren"}>{data.pausedAt ? <Play /> : <Pause />}</Button>
-          <Button variant="secondary" className="h-11" disabled={elapsed < 0} onClick={() => save(shortenLesson(rows, startTime, phase.index, elapsed))}><Minus />5 min</Button>
-          <Button variant="secondary" className="h-11" onClick={() => save(extendLesson(rows, phase.index))}><Plus />5 min</Button>
+          <Button variant="secondary" className="h-11" disabled={elapsed < 0} onClick={() => { const m = mins[phase.index] ?? 5; save(shortenLesson(rows, startTime, phase.index, elapsed, m - stepDown5(m))); }}><Minus />5 min</Button>
+          <Button variant="secondary" className="h-11" onClick={() => { const m = mins[phase.index] ?? 5; save(extendLesson(rows, phase.index, stepUp5(m) - m)); }}><Plus />5 min</Button>
           <Button className="h-11" disabled={elapsed < 0} onClick={() => save(skipPhase(rows, startTime, phase.index, elapsed))} aria-label="Volgende fase"><SkipForward />Volgende</Button></>
           : <Button variant="secondary" className="h-11" onClick={() => save(extendFinished(rows, startTime, elapsed))}><Plus />5 min uitlopen</Button>}
         {confirmReset ? <span className="flex items-center gap-1 rounded-md bg-muted px-2 text-sm font-semibold">Les stoppen?

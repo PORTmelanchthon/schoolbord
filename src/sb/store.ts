@@ -169,7 +169,8 @@ export const useBoard = create<Store>((set, get) => ({
   addTab: () =>
     set((s) => {
       if (s.tabs.length >= MAX_TABS) return {};
-      const t = newTab(nextTabName(s.tabs));
+      const bg = s.tabs.find((x) => x.id === s.activeTabId)?.background;
+      const t = { ...newTab(nextTabName(s.tabs)), ...(bg ? { background: { ...bg } } : {}) };
       return { tabs: [...s.tabs, t], activeTabId: t.id };
     }),
   renameTab: (id, naam) =>
