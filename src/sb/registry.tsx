@@ -52,7 +52,7 @@ export interface WidgetDef {
   settings?: FC<WidgetProps>;
   defaults: () => Record<string, unknown>;
   /** Korte uitleg in het widgetmenu. */
-  omschrijving?: string;
+  omschrijving?: string | undefined;
   /** Niet meer in het menu (samengevoegd), maar bestaande borden blijven werken. */
   verborgen?: boolean;
 }
