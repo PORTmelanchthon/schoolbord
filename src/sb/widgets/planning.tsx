@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { BookOpen, PenLine, Laptop, Users, VolumeX, Coffee, Presentation, ClipboardCheck, Video, Music, Dumbbell, Trash2, HelpCircle, Lightbulb, Calculator, Globe, Palette, Scissors, Headphones, Clock, Plus, Eraser, Play, Pause, SkipForward, RotateCcw, Pencil, Check, Minus, type LucideIcon } from "lucide-react";
 import type { WidgetProps } from "../registry";
 import { uid } from "../store";
@@ -31,6 +31,7 @@ export function Dagplanning({ data, update }: WidgetProps) {
   const now = useNow(1000);
   const [edit, setEdit] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [iconFor, setIconFor] = useState<string | null>(null);
   const raw: Row[] = Array.isArray(data.rows) ? data.rows : [];
   const rows = data.timingVersion === 2 ? raw : migrateLessonRows(raw, 45);
   const startTime: string = data.startTime ?? (data.timingVersion !== 2 ? raw[0]?.time : undefined) ?? "08:30";
@@ -92,8 +93,9 @@ export function Dagplanning({ data, update }: WidgetProps) {
       </section>}
       <section className="space-y-2">
         <p className="text-sm font-semibold">{running ? "Huidige en komende activiteiten" : "Activiteiten"}</p>
-        {rows.map((row, i) => { const Picto = PICTOS[row.icon]?.icon ?? Clock; const past = running && (phase.index < 0 ? i < rows.length - 1 : i < phase.index); const current = running && i === (phase.index < 0 ? rows.length - 1 : phase.index); return <div key={row.id} className={cn("flex items-center gap-2 rounded-lg border bg-background p-2", past && "opacity-50", current && "border-primary")}>
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-primary">{past ? <Check className="h-5 w-5" /> : <Picto className="h-5 w-5" />}</span>
+        {rows.map((row, i) => { const Picto = PICTOS[row.icon]?.icon ?? Clock; const past = running && (phase.index < 0 ? i < rows.length - 1 : i < phase.index); const current = running && i === (phase.index < 0 ? rows.length - 1 : phase.index); return <Fragment key={row.id}><div className={cn("flex items-center gap-2 rounded-lg border bg-background p-2", past && "opacity-50", current && "border-primary")}>
+          {past ? <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-muted text-primary"><Check className="h-5 w-5" /></span>
+            : <button type="button" aria-label={`Icoon kiezen voor activiteit ${i + 1}`} aria-expanded={iconFor === row.id} onClick={() => setIconFor(iconFor === row.id ? null : row.id)} className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-primary ring-offset-2 transition", iconFor === row.id ? "bg-primary text-primary-foreground" : "bg-muted hover:ring-2 hover:ring-primary")}><Picto className="h-5 w-5" /></button>}
           <input aria-label={`Naam activiteit ${i + 1}`} readOnly={past} value={row.text} onChange={(e) => save(rows.map((r) => r.id === row.id ? { ...r, text: e.target.value } : r))} className="min-w-0 flex-1 bg-transparent text-base font-semibold outline-none" />
           {past ? <span className="shrink-0 text-sm tabular-nums text-muted-foreground">{mins[i]} min · klaar</span> : <>
           <Button variant="secondary" size="icon" className="h-11 w-11 shrink-0" aria-label={`Activiteit ${i + 1} 5 minuten korter`} disabled={(mins[i] ?? 5) <= 5} onClick={() => { const m = mins[i] ?? 5; if (current) save(shortenLesson(rows, startTime, i, elapsed, m - stepDown5(m))); else setMins(i, stepDown5(m)); }}>−5</Button>
@@ -101,7 +103,7 @@ export function Dagplanning({ data, update }: WidgetProps) {
           <Button variant="secondary" size="icon" className="h-11 w-11 shrink-0" aria-label={`Activiteit ${i + 1} 5 minuten langer`} onClick={() => { const m = mins[i] ?? 5; if (current) save(extendLesson(rows, i, stepUp5(m) - m)); else setMins(i, stepUp5(m)); }}>+5</Button>
           {!current && <Button variant="ghost" size="icon" className="ml-3 h-11 w-11 shrink-0 text-destructive" aria-label={`Verwijder activiteit ${i + 1}`} onClick={() => save(removeActivity(rows, startTime, row.id))}><Trash2 /></Button>}
           </>}
-        </div>; })}
+        </div>{iconFor === row.id && !past && <div className="grid grid-cols-5 gap-1.5 rounded-lg border bg-muted/50 p-2 sm:grid-cols-10">{Object.entries(PICTOS).map(([key, p]) => { const P = p.icon; return <button key={key} type="button" title={p.label} aria-label={p.label} aria-pressed={row.icon === key} onClick={() => { save(rows.map((r) => r.id === row.id ? { ...r, icon: key } : r)); setIconFor(null); }} className={cn("flex h-11 items-center justify-center rounded-lg", row.icon === key ? "bg-primary text-primary-foreground" : "bg-background text-primary hover:bg-accent")}><P className="h-5 w-5" /></button>; })}</div>}</Fragment>; })}
         {adding ? <div className="rounded-lg border border-dashed p-2">
           <p className="mb-2 text-xs font-semibold text-muted-foreground">Tik op een activiteit{running ? " — komt direct na de huidige" : ""}</p>
           <div className="grid grid-cols-3 gap-2">{QUICK.map((q) => { const p = PICTOS[q.icon]!; const P = p.icon; return <button key={q.icon} onClick={() => { const at = running ? (phase.index < 0 ? rows.length - 1 : phase.index) : rows.length - 1; save(insertActivity(rows, startTime, at, { id: uid(), icon: q.icon, text: p.label, minutes: q.minutes })); setAdding(false); }} className="flex flex-col items-center gap-1 rounded-lg bg-muted p-2 text-xs font-semibold hover:bg-accent"><P className="h-6 w-6 text-primary" />{p.label}</button>; })}</div>

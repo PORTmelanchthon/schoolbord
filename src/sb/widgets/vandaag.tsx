@@ -1,40 +1,52 @@
 import { useState } from "react";
-import { Check, Pencil, BookOpen, List, NotebookPen } from "lucide-react";
+import { Check, Pencil, Target, ListChecks, NotebookPen } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { useNow } from "../hooks";
 import type { WidgetProps } from "../registry";
 
+const lines = (v: unknown) => String(v ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
+
 export function Vandaag({ data, update }: WidgetProps) {
+  const now = useNow(60000);
   const [editing, setEditing] = useState(!data.lesdoel && !data.programma && !data.huiswerk);
-  const sections = [
-    { key: "lesdoel", label: "Lesdoel", Icon: BookOpen },
-    { key: "programma", label: "Programma", Icon: List },
-    { key: "huiswerk", label: "Huiswerk", Icon: NotebookPen },
-  ] as const;
+  const klaar: number[] = Array.isArray(data.klaar) ? data.klaar : [];
+  const programma = lines(data.programma);
+  const huiswerk = lines(data.huiswerk);
+  const datum = new Date(now).toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" });
+  const toggle = (i: number) => update({ klaar: klaar.includes(i) ? klaar.filter((k) => k !== i) : [...klaar, i] });
+  const field = "w-full rounded-lg border border-input bg-background px-3 py-2 text-lg outline-none focus:ring-2 focus:ring-ring";
+
   return (
     <div className="sb-today flex h-full min-h-0 flex-col">
-      <div className="flex shrink-0 justify-end px-4 pt-2">
-        <Button variant={editing ? "default" : "ghost"} size="icon" aria-label={editing ? "Klaar" : "Vandaag bewerken"} title={editing ? "Klaar" : "Bewerken"} onClick={() => setEditing(!editing)}>
-          {editing ? <Check /> : <Pencil />}
+      <div className="flex shrink-0 items-center gap-2 border-b px-4 py-2">
+        <p className="sb-today-date min-w-0 flex-1 font-bold capitalize text-primary">{datum}</p>
+        <Button variant={editing ? "default" : "secondary"} className="h-11" onClick={() => setEditing(!editing)}>
+          {editing ? <><Check />Klaar</> : <><Pencil />Bewerken</>}
         </Button>
       </div>
-      <div className="sb-selectable min-h-0 flex-1 overflow-auto px-5 pb-5">
-        {sections.map(({ key, label, Icon }) => (
-          <section key={key} className="sb-today-section border-b border-border last:border-0">
-            <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-primary"><Icon className="h-5 w-5 shrink-0" />{label}</h2>
-            {editing ? key === "lesdoel" ? (
-              <input aria-label={label} value={data[key] ?? ""} onChange={(e) => update({ [key]: e.target.value.replace(/[\r\n]/g, " ") })} className="w-full rounded-md border border-input bg-background px-3 py-2 text-lg outline-none focus:ring-2 focus:ring-ring" />
-            ) : (
-              <textarea aria-label={label} rows={3} value={data[key] ?? ""} onChange={(e) => update({ [key]: e.target.value })} className="w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-lg outline-none focus:ring-2 focus:ring-ring" />
-            ) : key === "lesdoel" ? (
-              <p className="sb-today-goal font-bold">{data[key] || "—"}</p>
-            ) : (
-              <ul className="sb-today-list space-y-2">
-                {String(data[key] ?? "").split("\n").map((line) => line.trim()).filter(Boolean).map((line, index) => <li key={index} className="flex gap-3"><span className="text-accent">•</span><span className="min-w-0">{line}</span></li>)}
-                {!String(data[key] ?? "").trim() && <li className="text-muted-foreground">—</li>}
-              </ul>
-            )}
-          </section>
-        ))}
+      <div className="sb-selectable min-h-0 flex-1 space-y-3 overflow-auto p-3">
+        <section className="sb-today-card rounded-2xl bg-primary p-4 text-primary-foreground">
+          <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold uppercase opacity-80"><Target className="h-5 w-5" />Lesdoel</h2>
+          {editing ? <input aria-label="Lesdoel" placeholder="Aan het eind van de les kun je…" value={data.lesdoel ?? ""} onChange={(e) => update({ lesdoel: e.target.value.replace(/[\r\n]/g, " ") })} className={cn(field, "text-foreground")} />
+            : <p className="sb-today-goal font-bold">{data.lesdoel || "Nog geen lesdoel"}</p>}
+        </section>
+        <section className="sb-today-card rounded-2xl border bg-card p-4">
+          <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold uppercase text-primary"><ListChecks className="h-5 w-5" />Programma{!editing && programma.length > 0 && <span className="ml-auto text-xs normal-case text-muted-foreground">{klaar.filter((k) => k < programma.length).length}/{programma.length} klaar</span>}</h2>
+          {editing ? <textarea aria-label="Programma" rows={4} placeholder={"Eén onderdeel per regel\nUitleg\nOpdracht 1 t/m 4"} value={data.programma ?? ""} onChange={(e) => update({ programma: e.target.value, klaar: [] })} className={cn(field, "resize-y")} />
+            : programma.length ? <ul className="sb-today-list space-y-1">{programma.map((line, i) => { const done = klaar.includes(i); return <li key={i}>
+              <button type="button" role="checkbox" aria-checked={done} onClick={() => toggle(i)} className="flex min-h-12 w-full items-center gap-3 rounded-xl px-2 text-left hover:bg-muted">
+                <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2", done ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/40")}>{done && <Check className="h-5 w-5" />}</span>
+                <span className={cn("min-w-0", done && "text-muted-foreground line-through")}>{line}</span>
+              </button></li>; })}</ul>
+            : <p className="text-muted-foreground">Tik op Bewerken om het programma te vullen.</p>}
+        </section>
+        <section className="sb-today-card rounded-2xl border-2 border-accent/60 bg-accent/10 p-4">
+          <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold uppercase text-accent"><NotebookPen className="h-5 w-5" />Huiswerk</h2>
+          {editing ? <textarea aria-label="Huiswerk" rows={3} placeholder="Bijv. leren blz. 12–14" value={data.huiswerk ?? ""} onChange={(e) => update({ huiswerk: e.target.value })} className={cn(field, "resize-y")} />
+            : huiswerk.length ? <ul className="sb-today-list space-y-1">{huiswerk.map((line, i) => <li key={i} className="flex gap-3"><span className="text-accent">•</span><span className="min-w-0">{line}</span></li>)}</ul>
+            : <p className="text-muted-foreground">Geen huiswerk</p>}
+        </section>
       </div>
     </div>
   );
