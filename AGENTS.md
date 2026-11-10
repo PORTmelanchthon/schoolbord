@@ -25,3 +25,4 @@
 - Global theme colour lives in Settings and is applied via browser-safe src/sb/theme.ts — one source for contrast-safe primary/accent across all classes.
 - Large widget files (screenshots) are stored in IndexedDB via src/sb/files.ts, not localStorage — keeps the board save small.
 - Confirmations use confirmDialog() from src/sb/components/ConfirmDialog.tsx (host mounted once in App), never window.confirm — consistent touch-friendly styling.
+- Animation enlargement moves a persistent portal host rather than remounting its iframe — preserves the lesson position when returning to the board.
