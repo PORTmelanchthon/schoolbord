@@ -69,11 +69,11 @@ export function Aardrijkskunde({data,update}:WidgetProps) {
 const ANIMATIES=[{id:'platen',naam:'Doorsnede aarde',url:'https://geobronnen.com/geoanimaties/platentektoniek_doorsnee_aarde.html',w:1280,h:1024},{id:'platenkaart',naam:'Platentektoniek',url:'https://geobronnen.com/geoanimaties/platentektoniek.html',w:1280,h:800},{id:'dtm',naam:'Demografische transitie',url:'https://geobronnen.com/geoanimaties/demografisch_transitiemodel.html',w:1280,h:800},{id:'itcz',naam:'ITCZ',url:'https://geobronnen.com/geoanimaties/itcz.html',w:1280,h:720}];
 function GeoAnimaties() {
  const [keuze,setKeuze]=useState(ANIMATIES[0]);const [laden,setLaden]=useState(true);
- const wrapRef=useRef<HTMLDivElement>(null);const [fit,setFit]=useState(1);
- useEffect(()=>{if(!keuze)return;let ro:ResizeObserver|undefined;const frame=requestAnimationFrame(()=>{const el=wrapRef.current;if(!el)return;const meet=()=>{const r=el.getBoundingClientRect();if(r.width&&r.height)setFit(Math.min(r.width/keuze.w,r.height/keuze.h));};meet();ro=new ResizeObserver(meet);ro.observe(el);});return()=>{cancelAnimationFrame(frame);ro?.disconnect();};},[keuze]);
+ const [wrapRef,setWrapRef]=useState<HTMLDivElement|null>(null);const [fit,setFit]=useState(1);
+ useEffect(()=>{if(!keuze||!wrapRef)return;const meet=()=>{const r=wrapRef.getBoundingClientRect();if(r.width&&r.height)setFit(Math.min(r.width/keuze.w,r.height/keuze.h));};meet();const ro=new ResizeObserver(meet);ro.observe(wrapRef);return()=>ro.disconnect();},[keuze,wrapRef]);
  if(!keuze)return null;
  return <AnimationScreen title={keuze.naam}><div className="flex flex-wrap justify-center gap-1 border-b p-1.5">{ANIMATIES.map(a=><Button key={a.id} variant={keuze.id===a.id?'default':'secondary'} className="rounded-full" onClick={()=>{setKeuze(a);setLaden(true)}}>{a.naam}</Button>)}</div>
- <div ref={wrapRef} className="relative min-h-64 min-w-0 w-full flex-1 overflow-hidden bg-background">{laden&&<div className="absolute inset-0 z-10 flex items-center justify-center">Animatie laden…</div>}<iframe key={keuze.id} src={keuze.url} title={keuze.naam} className="absolute left-1/2 top-1/2 border-0" style={{width:keuze.w,height:keuze.h,transform:`translate(-50%, -50%) scale(${fit})`}} onLoad={()=>setLaden(false)} allowFullScreen/>
+ <div ref={setWrapRef} className="relative min-h-64 min-w-0 w-full flex-1 overflow-hidden bg-background">{laden&&<div className="absolute inset-0 z-10 flex items-center justify-center">Animatie laden…</div>}<iframe key={keuze.id} src={keuze.url} title={keuze.naam} className="absolute left-1/2 top-1/2 border-0" style={{width:keuze.w,height:keuze.h,transform:`translate(-50%, -50%) scale(${fit})`}} onLoad={()=>setLaden(false)} allowFullScreen/>
  <Bron tekst="De Geobronnen" lang="Animatie: De Geobronnen (geobronnen.com)." href={keuze.url}/></div></AnimationScreen>
 }
 function Bron({tekst,lang,href}:{tekst:string;lang:string;href?:string}) {
