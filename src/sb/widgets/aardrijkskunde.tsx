@@ -35,9 +35,9 @@ export function Aardrijkskunde({data,update}:WidgetProps) {
  const label=(name:string)=>!blind||reveal===name;
  const activeAnimation=animate&&visible;
  return <div ref={root} className={cn('ak-widget flex h-full flex-col',!activeAnimation&&'ak-paused')}>
- <div role="tablist" aria-label="Aardrijkskunde" className="ak-tabs flex shrink-0 justify-center gap-1 border-b px-1" onKeyDown={e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();const next=tab==='kaart'?'animaties':'kaart';setTab(next);root.current?.querySelector<HTMLButtonElement>(`[data-tab="${next}"]`)?.focus()}}}>
- <Button role="tab" aria-selected={tab==='kaart'} data-tab="kaart" variant={tab==='kaart'?'default':'ghost'} onClick={()=>setTab('kaart')}>Wereld & lagen</Button><Button role="tab" data-tab="animaties" aria-selected={tab==='animaties'} variant={tab==='animaties'?'default':'ghost'} onClick={()=>setTab('animaties')}>Animaties</Button></div>
- {tab==='animaties'?<GeoAnimaties/>:<div className="flex min-h-0 flex-1 flex-col">
+ <div role="tablist" aria-label="Aardrijkskunde" className="ak-tabs flex shrink-0 justify-center gap-1 border-b px-1" onKeyDown={e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();const order=['kaart','animaties','edugis'];const next=order[(order.indexOf(tab)+(e.key==='ArrowRight'?1:2))%3]!;setTab(next);root.current?.querySelector<HTMLButtonElement>(`[data-tab="${next}"]`)?.focus()}}}>
+ <Button role="tab" aria-selected={tab==='kaart'} data-tab="kaart" variant={tab==='kaart'?'default':'ghost'} onClick={()=>setTab('kaart')}>Wereld & lagen</Button><Button role="tab" data-tab="animaties" aria-selected={tab==='animaties'} variant={tab==='animaties'?'default':'ghost'} onClick={()=>setTab('animaties')}>Animaties</Button><Button role="tab" data-tab="edugis" aria-selected={tab==='edugis'} variant={tab==='edugis'?'default':'ghost'} onClick={()=>setTab('edugis')}>EduGIS</Button></div>
+ {tab==='edugis'?<EduGis/>:tab==='animaties'?<GeoAnimaties/>:<div className="flex min-h-0 flex-1 flex-col">
  <div className="flex flex-wrap items-center justify-center gap-1.5 border-b p-1.5"><Button variant={panel?'default':'secondary'} className="rounded-full" onClick={()=>setPanel(!panel)} aria-expanded={panel}><Layers/>Lagen</Button><Button variant={blind?'default':'secondary'} className="rounded-full" aria-pressed={blind} onClick={()=>{update({blind:!blind});setInfo(null);setQuiz(null)}}>{blind?<EyeOff/>:<Eye/>}{blind?'Namen tonen':'Namen verbergen'}</Button><Button variant={quiz?'default':'secondary'} className="rounded-full" onClick={()=>{setInfo(null);update({blind:true,layers:{...layers,stromen:true}});setQuiz(quiz?null:{vraag:volgendeVraag(STROMEN.map(s=>s.naam),null)??'Golfstroom',goed:0,totaal:0,feedback:''})}}><Target/>{quiz?'Stop quiz':'Quiz'}</Button><Button variant="secondary" size="icon" className="shrink-0 rounded-full" aria-label={animate?'Animatie pauzeren':'Animatie afspelen'} onClick={()=>setAnimate(!animate)}>{animate?<Pause/>:<Play/>}</Button></div>
  {quiz&&<div role="status" className="border-b bg-muted p-2 text-center font-semibold">Wijs aan: <span className="text-accent">{quiz.vraag}</span> · {quiz.goed}/{quiz.totaal} goed {quiz.feedback}</div>}
  <div className="relative min-h-64 flex-1 overflow-hidden bg-background">
@@ -75,6 +75,12 @@ function GeoAnimaties() {
  return <AnimationScreen title={keuze.naam}><div className="flex flex-wrap justify-center gap-1 border-b p-1.5">{ANIMATIES.map(a=><Button key={a.id} variant={keuze.id===a.id?'default':'secondary'} className="rounded-full" onClick={()=>{setKeuze(a);setLaden(true)}}>{a.naam}</Button>)}</div>
  <div ref={setWrapRef} className="relative min-h-64 min-w-0 w-full flex-1 overflow-hidden bg-background">{laden&&<div className="absolute inset-0 z-10 flex items-center justify-center">Animatie laden…</div>}<iframe key={keuze.id} src={keuze.url} title={keuze.naam} className="absolute left-1/2 top-1/2 border-0" style={{width:keuze.w,height:keuze.h,transform:`translate(-50%, -50%) scale(${fit})`}} onLoad={()=>setLaden(false)} allowFullScreen/>
  <Bron tekst="De Geobronnen" lang="Animatie: De Geobronnen (geobronnen.com)." href={keuze.url}/></div></AnimationScreen>
+}
+const EDUGIS='https://kaart.edugis.nl/v2/mapbox.html#configurl=maps/world.json';
+function EduGis() {
+ const [laden,setLaden]=useState(true);
+ return <AnimationScreen title="EduGIS wereldkaart"><div className="relative min-h-64 w-full flex-1 overflow-hidden bg-background">{laden&&<div className="absolute inset-0 z-10 flex items-center justify-center">EduGIS laden…</div>}<iframe src={EDUGIS} title="EduGIS wereldkaart" className="absolute inset-0 h-full w-full border-0" onLoad={()=>setLaden(false)} allow="fullscreen; geolocation" allowFullScreen/>
+ <Bron tekst="EduGIS" lang="Kaart: EduGIS (edugis.nl)." href={EDUGIS}/></div></AnimationScreen>
 }
 function Bron({tekst,lang,href}:{tekst:string;lang:string;href?:string}) {
  const [open,setOpen]=useState(false);
