@@ -1,9 +1,9 @@
 import { confirmDialog } from "./ConfirmDialog";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, Copy, Download, Eye, Info, Maximize, Minimize, Paintbrush, Pencil, Plus, Upload, X } from "lucide-react";
+import { ChevronDown, Copy, Download, Eye, Info, Maximize, Minimize, Paintbrush, Pencil, Plus, Upload, X, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { MAX_TABS, useBoard, validateTab } from "../store";
+import { MAX_TABS, useBoard, validateTab, validateState } from "../store";
 import { useNow } from "../hooks";
 import { StyleMenu } from "./StyleMenu";
 import { Button } from "@/components/ui/button";
@@ -57,7 +57,8 @@ function ClassPicker() {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const btn = useRef<HTMLButtonElement>(null);
-  const active = tabs.find((t) => t.id === activeTabId) ?? tabs[0]!;
+  const active = tabs.find((t) => t.id === activeTabId) ?? tabs[0];
+  if (!active) return null;
   return (
     <>
       <Button ref={btn} onClick={() => setOpen((o) => !o)} aria-label="Klas kiezen"
@@ -83,11 +84,15 @@ function ClassPicker() {
                 <Button variant="ghost" size="icon" aria-label={tabs.length <= 1 ? "Leegmaken" : "Sluiten"} title={tabs.length <= 1 ? "Leegmaken" : "Sluiten"} onClick={() => {
                   const last = tabs.length <= 1;
                   setOpen(false);
-                  confirmDialog(last ? `Het bord "${t.naam}" leegmaken?` : `Klas "${t.naam}" sluiten?`, { body: "Alle widgets en tekeningen op dit bord verdwijnen.", ok: last ? "Leegmaken" : "Klas sluiten" }).then((ok) => { if (ok) closeTab(t.id); });
+                  confirmDialog(last ? `Laatste klas "${t.naam}" verwijderen?` : `Klas "${t.naam}" sluiten?`, { body: "Alle widgets en tekeningen op dit bord verdwijnen.", ok: last ? "Klas verwijderen" : "Klas sluiten" }).then((ok) => { if (ok) closeTab(t.id); });
                 }} className="mr-1 rounded p-1.5 text-destructive hover:bg-muted"><X className="h-3.5 w-3.5" /></Button>
               </div>
             ))}
             <div className="my-1 h-px bg-border" />
+            <MenuItem icon={Trash2} danger onClick={() => {
+              setOpen(false);
+              confirmDialog("Alle borden verwijderen?", { body: "Alle klassen, widgets en tekeningen verdwijnen. Je begint met een leeg bord Klas 1. Je huisstijl blijft behouden.", ok: "Alle borden verwijderen" }).then(ok => { if (ok) useBoard.getState().resetBoards(); });
+            }}>Alle borden verwijderen</MenuItem>
             <MenuItem icon={Plus} disabled={tabs.length >= MAX_TABS} onClick={() => addTab()}>{tabs.length >= MAX_TABS ? "Maximaal 10 klassen" : "Klas toevoegen"}</MenuItem>
           </div>
         </Popover>
@@ -100,9 +105,11 @@ export function Header() {
   const tabs = useBoard((s) => s.tabs);
   const activeTabId = useBoard((s) => s.activeTabId);
   const settings = useBoard((s) => s.settings);
-  const { setSettings, importTab } = useBoard.getState();
+  const { setSettings, importTab, importBackup } = useBoard.getState();
   const [fs, setFs] = useState(false);
   const [styleOpen, setStyleOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  const exportBtn = useRef<HTMLButtonElement>(null);
   const [info, setInfo] = useState(false);
   const styleBtn = useRef<HTMLButtonElement>(null);
   const infoBtn = useRef<HTMLButtonElement>(null);
@@ -122,7 +129,8 @@ export function Header() {
   };
 
   const exportTab = () => {
-    const tab = tabs.find((t) => t.id === activeTabId)!;
+    const tab = tabs.find((t) => t.id === activeTabId);
+    if (!tab) return;
     const blob = new Blob([JSON.stringify({ version: 1, app: "schoolbord", tab }, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     const safe = tab.naam.replace(/[^\w-]+/g, "-").replace(/^-|-$/g, "") || "bord";
@@ -132,12 +140,26 @@ export function Header() {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
 
+  const exportAll = () => {
+    const blob = new Blob([JSON.stringify({ app: "schoolbord", version: 1, activeTabId, settings, tabs }, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a"); a.href = url; a.download = `schoolbord-alle-klassen-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000); setExportOpen(false);
+  };
+
   const onImport = async (f: File | undefined) => {
     if (!f) return;
     try {
-      if (tabs.length >= MAX_TABS) throw new Error("max");
       const json = JSON.parse(await f.text());
       if (json?.version !== 1) throw new Error("versie");
+      if (Array.isArray(json.tabs)) {
+        const state = validateState(json);
+        if (!state) throw new Error("structuur");
+        const ok = await confirmDialog("Alle klassen uit de back-up herstellen?", { body: "Dit vervangt de huidige borden en huisstijl. Bestanden uit Bestand / Viewer zijn apart op dit apparaat opgeslagen en zitten niet in deze back-up.", ok: "Back-up herstellen" });
+        if (ok) { importBackup(state); toast.success("Alle klassen hersteld."); }
+        return;
+      }
+      if (tabs.length >= MAX_TABS) throw new Error("max");
       const tab = validateTab(json.tab);
       if (!tab) throw new Error("structuur");
       importTab(tab);
@@ -145,15 +167,15 @@ export function Header() {
     } catch (e) {
       toast.error((e as Error).message === "max" ? "Je hebt al 10 tabbladen. Sluit er eerst één." : "Dit bestand is geen geldig Schoolbord-bestand.");
     }
-    if (file.current) file.current.value = "";
+    finally { if (file.current) file.current.value = ""; }
   };
 
   return (
     <header className="sb-header fixed inset-x-0 top-0 z-50 grid h-16 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-border/60 bg-card/85 px-3 backdrop-blur-xl">
       <div className="flex min-w-0 items-center gap-2">
         {settings.logoZichtbaar ? (
-          <Button variant="ghost" onClick={() => setSettings({ logoZichtbaar: false })} title="Logo verbergen" className="h-10 min-w-0 shrink">
-            <img src={settings.logo ?? schoolLogo.url} alt="Schoollogo" className="h-7 w-auto max-w-[90px] object-contain object-left sm:h-10 sm:max-w-[200px]" />
+          <Button variant="ghost" onClick={() => setSettings({ logoZichtbaar: false })} title="Logo verbergen" className="h-12 min-w-0 shrink">
+            <img src={settings.logo ?? schoolLogo.url} alt="Schoollogo" className="h-7 w-auto max-w-[90px] object-contain object-left sm:h-[42px] sm:max-w-[230px]" />
           </Button>
         ) : (
           <Button variant="ghost" onClick={() => setSettings({ logoZichtbaar: true })} title="Logo tonen" className="shrink-0 rounded-md p-1.5 text-muted-foreground hover:bg-muted"><Eye className="h-4 w-4" /></Button>
@@ -165,13 +187,18 @@ export function Header() {
 
       <div className="flex items-center justify-end gap-0.5">
         <HBtn ref={styleBtn} label="Bordstijl en achtergrond" onClick={() => setStyleOpen((o) => !o)} active={styleOpen}><Paintbrush className="h-5 w-5" /></HBtn>
-        <HBtn label="Exporteren" onClick={exportTab} className="hidden sm:flex"><Download className="h-5 w-5" /></HBtn>
+        <HBtn ref={exportBtn} label="Exporteren" onClick={() => setExportOpen(v => !v)} className="hidden sm:flex"><Download className="h-5 w-5" /></HBtn>
         <HBtn label="Importeren" onClick={() => file.current?.click()} className="hidden sm:flex"><Upload className="h-5 w-5" /></HBtn>
         <HBtn label={fs ? "Volledig scherm verlaten" : "Volledig scherm"} onClick={toggleFs}>{fs ? <Minimize className="h-5 w-5" /> : <Maximize className="h-5 w-5" />}</HBtn>
         <HBtn ref={infoBtn} label="Info" onClick={() => setInfo((i) => !i)}><Info className="h-5 w-5" /></HBtn>
         <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => onImport(e.target.files?.[0])} />
       </div>
 
+      {exportOpen && <Popover anchor={exportBtn.current} align="right" onClose={() => setExportOpen(false)}>
+        <MenuItem icon={Download} onClick={() => { exportTab(); setExportOpen(false); }}>Deze klas exporteren</MenuItem>
+        <MenuItem icon={Download} onClick={exportAll}>Alle klassen exporteren</MenuItem>
+        <p className="max-w-72 px-3 py-2 text-xs text-muted-foreground">Borden en instellingen; PDF’s en afbeeldingen uit de viewer blijven op dit apparaat.</p>
+      </Popover>}
       {styleOpen && <Popover anchor={styleBtn.current} align="right" onClose={() => setStyleOpen(false)}><StyleMenu onExport={exportTab} onImport={() => file.current?.click()} /></Popover>}
       {info && (
         <Popover anchor={infoBtn.current} align="right" onClose={() => setInfo(false)}>

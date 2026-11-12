@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, ChevronUp, LayoutGrid, LayoutDashboard, PenTool, Plus, Search } from "lucide-react";
+import { ChevronDown, ChevronUp, LayoutGrid, LayoutDashboard, PenTool, Plus, Search, GripVertical, X } from "lucide-react";
 import { useActiveTab, useBoard } from "../store";
 import { CATEGORIEEN, WIDGET_LIST, type Categorie } from "../registry";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useFloatingPosition } from "./useFloatingPosition";
 
 export function Dock() {
   const tab = useActiveTab();
@@ -14,6 +15,7 @@ export function Dock() {
   const [menu, setMenu] = useState(false);
   const [cat, setCat] = useState<Categorie | "alles">("alles");
   const [zoek, setZoek] = useState("");
+  const floating = useFloatingPosition();
   const menuRef = useRef<HTMLDivElement>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
 
@@ -28,7 +30,8 @@ export function Dock() {
 
   const counts = tab.widgets.reduce<Record<string, number>>((a, w) => ((a[w.type] = (a[w.type] ?? 0) + 1), a), {});
   const add = (type: string) => {
-    const d = WIDGET_LIST.find((x) => x.type === type)!;
+    const d = WIDGET_LIST.find((x) => x.type === type);
+    if (!d) return;
     addWidget(type, d.size, d.defaults());
     setMenu(false);
     const nieuw = useBoard.getState().tabs.find((t) => t.id === useBoard.getState().activeTabId)?.widgets.at(-1);
@@ -41,7 +44,7 @@ export function Dock() {
 
   if (collapsed) {
     return (
-      <Button onClick={() => setUI({ dockCollapsed: false })} aria-label="Dock tonen"
+      <Button onClick={() => { floating.reset(); setUI({ dockCollapsed: false }); }} aria-label="Dock tonen"
         className="fixed bottom-0 left-1/2 z-[60] -translate-x-1/2 rounded-t-xl border border-b-0 bg-card/90 px-6 pt-1 text-foreground shadow-lg backdrop-blur"
         style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 4px)" }}>
         <ChevronUp className="h-5 w-5" />
@@ -51,8 +54,10 @@ export function Dock() {
 
   return (
     <>
-      <nav className="sb-dock fixed left-1/2 z-[60] flex -translate-x-1/2 items-center gap-1 rounded-2xl border bg-card/90 p-1.5 shadow-[var(--sb-shadow)] backdrop-blur-xl"
-        style={{ bottom: "calc(env(safe-area-inset-bottom) + 12px)" }}>
+      <div ref={floating.ref} className="sb-dock fixed left-1/2 z-[60] -translate-x-1/2 rounded-2xl border bg-card/95 shadow-[var(--sb-shadow)] backdrop-blur-xl"
+        style={{ bottom: "calc(env(safe-area-inset-bottom) + 12px)", width: drawing ? "min(680px, calc(100vw - 16px))" : undefined, ...floating.style }}>
+      <nav className="flex items-center justify-center gap-1 p-1.5">
+        <Button variant="ghost" size="icon" aria-label="Menubalk verplaatsen" title="Menubalk verplaatsen" className="h-12 w-11 shrink-0 touch-none cursor-grab text-muted-foreground" {...floating.handle}><GripVertical className="h-5 w-5" /></Button>
         <DockBtn ref={btnRef} active={menu} onClick={() => setMenu((m) => !m)} icon={LayoutGrid} label="Widgets" badge={tab.widgets.length} />
         <DockBtn active={drawing} onClick={() => setUI({ drawing: !drawing })} icon={PenTool} label="Tekenen" />
         <DockBtn onClick={arrangeAll} icon={LayoutDashboard} label="Rangschikken" />
@@ -60,9 +65,10 @@ export function Dock() {
           <ChevronDown className="h-5 w-5" />
         </Button>
       </nav>
+      <div id="sb-draw-tools" />
+      </div>
       {menu && createPortal(
-        <div ref={menuRef} className="fixed left-1/2 z-[70] w-[min(94vw,660px)] -translate-x-1/2 overflow-y-auto rounded-2xl border bg-popover p-3 text-popover-foreground shadow-2xl"
-          style={{ bottom: "calc(env(safe-area-inset-bottom) + 84px)", maxHeight: "70vh" }}>
+        <WidgetPicker menuRef={menuRef} onClose={() => setMenu(false)}>
           <div className="mb-3 flex flex-wrap items-center gap-1.5">
             <label className="relative mr-1 flex-1 basis-40">
               <Search className="pointer-events-none absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -106,11 +112,23 @@ export function Dock() {
           </section>
             );
           })}
-        </div>,
+        </WidgetPicker>,
         document.body,
       )}
     </>
   );
+}
+
+function WidgetPicker({ children, menuRef, onClose }: { children: React.ReactNode; menuRef: React.RefObject<HTMLDivElement | null>; onClose: () => void }) {
+  const floating = useFloatingPosition();
+  return <div ref={(node) => { floating.ref.current = node; menuRef.current = node; }} className="sb-tool-panel fixed left-1/2 z-[70] flex w-[min(94vw,660px)] max-h-[min(70vh,calc(100dvh-24px))] -translate-x-1/2 flex-col overflow-hidden rounded-2xl border bg-popover text-popover-foreground shadow-2xl"
+    style={{ bottom: "calc(env(safe-area-inset-bottom) + 84px)", ...floating.style }}>
+    <div className="flex shrink-0 items-center justify-between border-b px-2 py-1">
+      <Button variant="ghost" className="h-11 gap-2 touch-none cursor-grab text-muted-foreground" aria-label="Widgetmenu verplaatsen" {...floating.handle}><GripVertical className="h-5 w-5" /><span className="text-sm font-semibold text-foreground">Widgets</span></Button>
+      <Button variant="ghost" size="icon" className="h-11 w-11" aria-label="Widgetmenu sluiten" onClick={onClose}><X className="h-5 w-5" /></Button>
+    </div>
+    <div className="sb-tool-scroll min-h-0 overflow-y-auto p-3 pr-4">{children}</div>
+  </div>;
 }
 
 import { forwardRef } from "react";

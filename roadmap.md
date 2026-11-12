@@ -18,3 +18,10 @@
 - [x] Kruisje op leeg-bord-melding
 - [x] Widgets Aardrijkskunde en Kaarten naar nieuwe categorie verplaatsen
 - [x] Krijtbord en prikbord herstellen, geselecteerde stijl/namen leesbaar houden en kaartlagen zonder horizontale overloop
+
+## Praktische bediening
+- [ ] Vensterknoppen direct zichtbaar; dubbelklik vergroten/herstellen; echt schermvullend met terugweg
+- [ ] Verplaatsbaar dock en widgetkiezer, geïntegreerde tekenbediening en wisselen naar bedienen
+- [ ] Alle borden resetten, laatste klas verwijderen en complete back-up export/import
+- [ ] Leesbaar logo, rustige scrollbalken en afdekvlak
+- [ ] Tests en leshandelingen op laptop, digibord en mobiel controleren

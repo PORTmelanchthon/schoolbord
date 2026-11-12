@@ -21,6 +21,7 @@ import { Vandaag } from "./widgets/vandaag";
 import { Screenshot } from "./widgets/screenshot";
 import { Aardrijkskunde } from "./widgets/aardrijkskunde";
 import { Kaarten } from "./widgets/kaarten";
+import { Afdekken } from "./widgets/afdekken";
 import { scoreTeams } from "./score";
 import { timeLabel, timeMinutes } from "./lesson";
 
@@ -59,6 +60,7 @@ export interface WidgetDef {
 }
 
 const defs: WidgetDef[] = [
+  { type: "afdekken", categorie: "hulp", naam: "Afdekken", icoon: Presentation, kleur: "var(--primary)", size: { w: 540, h: 320 }, min: { w: 240, h: 180 }, component: Afdekken, omschrijving: "Antwoord verbergen en weer tonen", defaults: () => ({ shown: false }) },
   {type:"aardrijkskunde",categorie:"ak",naam:"Aardrijkskunde",icoon:Globe2,kleur:"var(--primary)",size:{w:1100,h:740},min:{w:288,h:420},component:Aardrijkskunde,defaults:()=>({layers:{stromen:true,gebergten:true,zeeen:true,breedte:true},blind:false})},
   { type: "vandaag", categorie: "tijd", naam: "Vandaag", icoon: CalendarClock, kleur: "var(--primary)", size: { w: 620, h: 520 }, min: { w: 340, h: 300 }, component: Vandaag,
     defaults: () => ({ lesdoel: "", programma: "", huiswerk: "" }) },
@@ -111,7 +113,7 @@ const defs: WidgetDef[] = [
 ];
 
 const OMSCHRIJVING: Record<string, string> = {
-  aardrijkskunde: "Wereldkaart, aardlagen en animaties", vandaag: "Lesdoel, programma en huiswerk", timer: "Aftellen met grote cijfers",
+  aardrijkskunde: "Wereldkaart, animaties en EduGIS", vandaag: "Lesdoel, programma en huiswerk", timer: "Aftellen met grote cijfers",
   notities: "Snel iets opschrijven", stoplicht: "Stilwerken, fluisteren of overleg", klok: "Klok met wijzers", stopwatch: "Tijd meten met rondes",
   dobbelstenen: "Gooien met 1 of meer stenen", namen: "Leerling kiezen of groepjes maken", calculator: "Rekenen op het bord", qr: "Link als QR-code",
   planning: "Activiteiten met eindtijd en afteller", krijtbord: "Vrij schrijven en tekenen", screenshot: "Afbeelding of PDF tonen",

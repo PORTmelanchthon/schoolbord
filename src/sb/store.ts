@@ -133,6 +133,8 @@ interface Actions {
   duplicateTab: (id: string) => void;
   closeTab: (id: string) => void;
   importTab: (t: Tab) => void;
+  resetBoards: () => void;
+  importBackup: (state: BoardState) => void;
   addWidget: (type: string, size: { w: number; h: number }, data: unknown) => void;
   updateWidget: (id: string, patch: Partial<Widget>) => void;
   updateData: (id: string, patch: Record<string, unknown>) => void;
@@ -193,8 +195,10 @@ export const useBoard = create<Store>((set, get) => ({
     }),
   closeTab: (id) =>
     set((s) => {
+      if (!s.tabs.some(t => t.id === id)) return {};
       if (s.tabs.length <= 1) {
-        return { tabs: s.tabs.map((t) => ({ ...t, widgets: [], strokes: [] })) };
+        const tab = newTab("Klas 1");
+        return { tabs: [tab], activeTabId: tab.id, drawing: false };
       }
       const idx = s.tabs.findIndex((t) => t.id === id);
       const tabs = s.tabs.filter((t) => t.id !== id);
@@ -202,6 +206,8 @@ export const useBoard = create<Store>((set, get) => ({
         s.activeTabId === id ? tabs[Math.max(0, idx - 1)]!.id : s.activeTabId;
       return { tabs, activeTabId };
     }),
+  resetBoards: () => { const tab = newTab("Klas 1"); set({ tabs: [tab], activeTabId: tab.id, drawing: false }); },
+  importBackup: (state) => { const valid = validateState(state); if (valid) { set({ ...valid, drawing: false }); get().clampAll(); } },
   importTab: (t) =>
     set((s) => {
       if (s.tabs.length >= MAX_TABS) return {};

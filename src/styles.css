@@ -370,3 +370,15 @@ html {font-size:16px;letter-spacing:0}
 .sb-widget-body>div:has(.sb-score-multi) {min-height:620px}
 .sb-widget-body>div:has(.sb-rule) {min-height:420px}
 .sb-widget-title {white-space:normal}
+
+/* Calm, reachable tools on Windows and touch screens. */
+.sb-tool-scroll, .sb-widget-body, .sb-style-menu { scrollbar-width: thin; scrollbar-color: var(--border) transparent; scrollbar-gutter: stable; }
+:is(.sb-tool-scroll,.sb-widget-body,.sb-style-menu)::-webkit-scrollbar { width: 8px; height: 8px; }
+:is(.sb-tool-scroll,.sb-widget-body,.sb-style-menu)::-webkit-scrollbar-track { background: transparent; }
+:is(.sb-tool-scroll,.sb-widget-body,.sb-style-menu)::-webkit-scrollbar-thumb { background: var(--border); border-radius: 8px; }
+:is(.sb-tool-scroll,.sb-widget-body,.sb-style-menu)::-webkit-scrollbar-button { display: none; }
+.sb-widget[data-wid] { isolation: isolate; }
+.sb-dock { max-height: calc(100dvh - 16px); }
+.sb-widget:has(.sb-cover-revealed) { background: transparent; backdrop-filter: none; pointer-events: none; }
+.sb-widget:has(.sb-cover-revealed) .sb-widget-body { background: transparent; }
+.sb-widget:has(.sb-cover-revealed) .sb-widget-head, .sb-cover-revealed button { pointer-events: auto; }
