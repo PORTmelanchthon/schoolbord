@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { MoreHorizontal, X } from "lucide-react";
+import { MoreHorizontal, X, Maximize, Minimize, Lock, LockOpen } from "lucide-react";
 import { toast } from "sonner";
 import type { Widget } from "../types";
 import { REGISTRY } from "../registry";
@@ -39,6 +39,28 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
   const [gear, setGear] = useState(false);
   const [more, setMore] = useState(false);
   const moreBtn = useRef<HTMLButtonElement>(null);
+  const slot = useRef<HTMLDivElement>(null);
+  const [host, setHost] = useState<HTMLDivElement | null>(null);
+  const [maxed, setMaxed] = useState(false);
+  const fullscreenButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const element = document.createElement("div");
+    slot.current?.appendChild(element);
+    setHost(element);
+    return () => element.remove();
+  }, []);
+  useEffect(() => {
+    if (!host) return;
+    if (!maxed) { slot.current?.appendChild(host); return; }
+    document.body.appendChild(host);
+    const board = document.querySelector<HTMLElement>(".sb-root");
+    const previous = board?.inert ?? false;
+    if (board) board.inert = true;
+    fullscreenButton.current?.focus();
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); setMaxed(false); } };
+    window.addEventListener("keydown", key);
+    return () => { if (board) board.inert = previous; window.removeEventListener("keydown", key); };
+  }, [host, maxed]);
   const drag = useRef<{ px: number; py: number; w: Widget } | null>(null);
 
   const update = useCallback((patch: Record<string, unknown>) => updateData(widget.id, patch), [updateData, widget.id]);
@@ -52,7 +74,7 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
   };
 
   const onTitleDown = (e: React.PointerEvent) => {
-    if ((e.target as HTMLElement).closest("button") || widget.locked) return;
+    if ((e.target as HTMLElement).closest("button") || widget.locked || maxed) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     drag.current = { px: e.clientX, py: e.clientY, w: widget };
   };
@@ -85,21 +107,10 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
     commit({ ...o, x, y, w, h, scale: 1 });
   };
 
-  const maxed = widget.data?.__max as { x: number; y: number; w: number; h: number } | undefined;
-  const toggleMax = () => {
-    if (maxed) {
-      updateWidget(widget.id, { ...maxed, scale: 1, collapsed: false });
-      updateData(widget.id, { __max: undefined });
-    } else {
-      const b = boardSize();
-      updateData(widget.id, { __max: { x: widget.x, y: widget.y, w: widget.w, h: widget.h } });
-      updateWidget(widget.id, { x: 12, y: 12, w: Math.max(120, b.w - 24), h: Math.max(300, b.h - 24), scale: 1, collapsed: false });
-      bringToFront(widget.id);
-    }
-  };
+  const toggleMax = () => { setMore(false); setMaxed(value => !value); };
 
   const close = () => {
-    if (widget.locked) { toast("Eerst ontgrendelen", { description: "Dit widget is vastgezet. Ontgrendel het via ⋯.", duration: 2500 }); return; }
+    if (widget.locked) { toast("Eerst ontgrendelen", { description: "Dit widget is vastgezet. Tik op het slotje in de titelbalk.", duration: 2500 }); return; }
     const kopie = widget;
     removeWidget(widget.id);
     toast("Widget gesloten", { duration: 5000, action: { label: "Ongedaan maken", onClick: () => restoreWidget(kopie) } });
@@ -113,17 +124,17 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
     <Button role="menuitem" variant="ghost" disabled={disabled} className="h-11 justify-start px-3 text-base font-medium text-foreground" onClick={() => { fn(); setMore(false); }}>{label}</Button>
   );
 
-  return (
+  const frame = (
     <div
       className={cn(
-        "sb-widget absolute flex flex-col rounded-xl shadow-[var(--sb-shadow)]",
+        "sb-widget flex flex-col shadow-[var(--sb-shadow)]", maxed ? "fixed inset-0 rounded-none" : "absolute rounded-xl",
         bordstijl === "glas" ? "bg-card/60 backdrop-blur-xl border border-card/60" : "bg-card border border-border",
         tint && "border-2",
         arranging && "transition-all duration-200 ease-out",
       )}
       style={{
-        left: widget.x, top: widget.y, width: widget.w, height: widget.collapsed ? TITLE_H : widget.h,
-        zIndex: widget.locked ? 100000 + widget.z : widget.z,
+        left: maxed ? 0 : widget.x, top: maxed ? 0 : widget.y, width: maxed ? "100vw" : widget.w, height: maxed ? "100dvh" : widget.collapsed ? TITLE_H : widget.h,
+        zIndex: maxed ? 1000000 : widget.z,
         borderColor: tint ? def.kleur : undefined,
         containerType: "inline-size",
       }}
@@ -134,13 +145,16 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
         className={cn("sb-widget-head flex shrink-0 items-center gap-2 rounded-t-xl pl-3 pr-1", !widget.locked && "cursor-grab active:cursor-grabbing", widget.collapsed && "rounded-b-xl")}
         style={{ height: TITLE_H, touchAction: "none", background: tint ? `${def.kleur}1f` : undefined }}
         onPointerDown={onTitleDown} onPointerMove={onTitleMove} onPointerUp={end} onPointerCancel={end}
-        onDoubleClick={(e) => { if (!(e.target as HTMLElement).closest("button")) updateWidget(widget.id, { collapsed: !widget.collapsed }); }}
+        onDoubleClick={(e) => { if (!(e.target as HTMLElement).closest("button")) toggleMax(); }}
       >
         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg" style={{ background: `${def.kleur}22`, color: def.kleur }}>
           <Icon className="h-4 w-4" />
         </span>
         <span title={def.naam} className="sb-widget-title min-w-0 flex-1 truncate text-sm font-semibold text-card-foreground">{def.naam}</span>
         <div className="flex shrink-0 items-center">
+          <Button variant="ghost" size="icon" aria-label={widget.locked ? "Ontgrendelen" : "Vastzetten"} title={widget.locked ? "Ontgrendelen" : "Vastzetten"}
+            aria-pressed={widget.locked} className={cn("h-11 w-11", widget.locked ? "bg-primary/10 text-primary" : "text-muted-foreground")} onClick={() => updateWidget(widget.id, { locked: !widget.locked })}>{widget.locked ? <Lock className="h-5 w-5" /> : <LockOpen className="h-5 w-5" />}</Button>
+          <Button ref={fullscreenButton} variant="ghost" aria-label={maxed ? "Verkleinen" : "Schermvullend"} title={maxed ? "Verkleinen" : "Schermvullend"} className="h-11 gap-2 px-3 text-foreground" onClick={toggleMax}>{maxed ? <><Minimize className="h-5 w-5" /><span className="text-sm">Verkleinen</span></> : <Maximize className="h-5 w-5" />}</Button>
           <Button ref={moreBtn} variant="ghost" size="icon" aria-label="Meer widgetopties" aria-haspopup="menu" aria-expanded={more} title="Meer opties"
             className={cn("h-11 w-11 text-muted-foreground hover:bg-muted", more && "bg-muted")} onClick={() => setMore((m) => !m)}><MoreHorizontal className="h-5 w-5" /></Button>
           <Button variant="ghost" size="icon" aria-label="Sluiten" title={widget.locked ? "Eerst ontgrendelen" : "Sluiten"}
@@ -148,15 +162,13 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
         </div>
         {more && moreBtn.current && (
           <MoreMenu anchor={moreBtn.current} onClose={closeMore}>
-            {item(widget.collapsed ? "Uitklappen" : "Inklappen", () => commit({ ...widget, collapsed: !widget.collapsed }))}
-            {item(maxed ? "Verkleinen" : "Schermvullend", toggleMax, widget.locked)}
-            {item(widget.locked ? "Ontgrendelen" : "Vastzetten", () => updateWidget(widget.id, { locked: !widget.locked }))}
-            {Settings && item("Instellingen", () => { setGear(true); if (widget.collapsed) commit({ ...widget, collapsed: false }); })}
+            {!maxed && item(widget.collapsed ? "Uitklappen" : "Inklappen", () => commit({ ...widget, collapsed: !widget.collapsed }))}
+                        {Settings && item("Instellingen", () => { setGear(true); if (widget.collapsed) commit({ ...widget, collapsed: false }); })}
           </MoreMenu>
         )}
       </div>
 
-      {!widget.collapsed && (
+      {(!widget.collapsed || maxed) && (
         <div className="sb-widget-body relative min-h-0 flex-1 overflow-auto rounded-b-xl text-card-foreground" style={{ containerType: "size" }}>
           <Body widget={widget} data={widget.data} update={update} />
           {gear && Settings && (
@@ -168,9 +180,9 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
         </div>
       )}
 
-      {!widget.locked && (
+      {!widget.locked && !maxed && (
         <>
-          {!widget.collapsed && (["n", "s"] as const).map((d) => (
+          {(!widget.collapsed || maxed) && (["n", "s"] as const).map((d) => (
             <div key={d} className="absolute left-4 right-4 cursor-ns-resize touch-none" style={{ height: HANDLE, [d === "n" ? "top" : "bottom"]: -HANDLE / 2 }} onPointerDown={startResize(d)} onPointerMove={onResizeMove} onPointerUp={end} />
           ))}
           {(["e", "w"] as const).map((d) => (
@@ -185,6 +197,7 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
       )}
     </div>
   );
+  return <div ref={slot}>{host && createPortal(frame, host)}</div>;
 }
 
 export const WidgetFrame = memo(WidgetFrameInner);
