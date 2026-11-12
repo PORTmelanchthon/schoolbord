@@ -33,7 +33,7 @@ function Board() {
   const mobile = typeof window !== "undefined" && window.innerWidth < MOBILE_BP;
   const contentH = Math.max(0, ...tab.widgets.map((w) => w.y + visualSize(w).h)) + DOCK_RESERVE;
   return (
-    <main className={cn("sb-board fixed inset-x-0 bottom-0 z-10", "overflow-y-auto overflow-x-hidden", drawing && "pointer-events-none")}
+    <main className={cn("sb-board fixed inset-x-0 bottom-0 z-10", "overflow-y-auto overflow-x-hidden", drawing && "sb-drawing-active")}
       style={{ top: HEADER_H }}>
       <div className="relative w-full" style={{ height: Math.max(contentH, 100) }}>
         {tab.widgets.filter((w) => REGISTRY[w.type]).map((w) => <WidgetFrame key={w.id} widget={w} />)}

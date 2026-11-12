@@ -1,6 +1,8 @@
 import { confirmDialog } from "./ConfirmDialog";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Eraser, Highlighter, Pen, Trash2, Undo2, X, GripVertical } from "lucide-react";
+import { createPortal } from "react-dom";
+import { Button } from "@/components/ui/button";
+import { Eraser, Highlighter, Pen, Trash2, Undo2, X, MousePointer2 } from "lucide-react";
 import { useActiveTab, useBoard } from "../store";
 import type { DrawTool, ShapeTool, Stroke } from "../types";
 import { SHAPES, drawShape, isShape } from "./shapes";
@@ -12,7 +14,7 @@ const SIZES = [3, 7, 14];
 
 export function drawStroke(ctx: CanvasRenderingContext2D, s: Stroke) {
   const pts = s.points as [number, number][];
-  const P = (i: number) => pts[i]!;
+  const P = (i: number) => pts[i] ?? [0, 0];
   if (!pts.length) return;
   if (isShape(s.tool)) { drawShape(ctx, s.tool, P(0), P(pts.length - 1), s.color, s.size); return; }
   ctx.save();
@@ -41,10 +43,11 @@ export function DrawLayer() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const current = useRef<Stroke | null>(null);
   const [tool, setTool] = useState<DrawTool>("pen");
-  const [color, setColor] = useState<string>(COLORS[2]!);
-  const [size, setSize] = useState<number>(SIZES[1]!);
-  const [tb, setTb] = useState({ x: 16, y: 16 });
-  const tbDrag = useRef<{ px: number; py: number; x: number; y: number } | null>(null);
+  const [color, setColor] = useState<string>(COLORS[2] ?? "#00447C");
+  const [size, setSize] = useState<number>(SIZES[1] ?? 7);
+  const [toolsHost, setToolsHost] = useState<HTMLElement | null>(null);
+  const [interact, setInteract] = useState(false);
+  useEffect(() => { setToolsHost(document.getElementById("sb-draw-tools")); if (!drawing) setInteract(false); }, [drawing]);
 
   const redraw = useCallback(() => {
     const c = canvas.current;
@@ -52,7 +55,8 @@ export function DrawLayer() {
     const dpr = window.devicePixelRatio || 1;
     const w = window.innerWidth, h = window.innerHeight - HEADER_H;
     if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
-    const ctx = c.getContext("2d")!;
+    const ctx = c.getContext("2d");
+    if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
     for (const s of tab.strokes) drawStroke(ctx, s);
@@ -63,33 +67,27 @@ export function DrawLayer() {
   useEffect(() => { window.addEventListener("resize", redraw); return () => window.removeEventListener("resize", redraw); }, [redraw]);
 
   const pt = (e: React.PointerEvent): [number, number] => {
-    const r = canvas.current!.getBoundingClientRect();
+    const r = e.currentTarget.getBoundingClientRect();
     return [Math.round((e.clientX - r.left) * 10) / 10, Math.round((e.clientY - r.top) * 10) / 10];
   };
 
   return (
     <>
       <canvas ref={canvas}
-        className={cn("fixed inset-x-0 bottom-0 z-40", drawing ? "touch-none cursor-crosshair" : "pointer-events-none")}
+        className={cn("fixed inset-x-0 bottom-0 z-40", drawing && !interact ? "touch-none cursor-crosshair" : "pointer-events-none")}
         style={{ top: HEADER_H, width: "100vw", height: `calc(100vh - ${HEADER_H}px)` }}
         onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); current.current = { tool, color, size, points: [pt(e)] }; redraw(); }}
-        onPointerMove={(e) => { const c = current.current; if (!c) return; if (isShape(c.tool)) c.points = [c.points[0]!, pt(e)]; else c.points.push(pt(e)); redraw(); }}
+        onPointerMove={(e) => { const c = current.current; if (!c) return; if (isShape(c.tool)) c.points = [c.points[0] ?? pt(e), pt(e)]; else c.points.push(pt(e)); redraw(); }}
         onPointerUp={() => { if (current.current) { setStrokes([...tab.strokes, current.current]); current.current = null; } }}
         onPointerCancel={() => { current.current = null; redraw(); }}
       />
-      {drawing && (
-        <div className="fixed z-[55] flex flex-wrap items-center gap-1 rounded-2xl border bg-card/95 p-1.5 text-foreground shadow-[var(--sb-shadow)] backdrop-blur"
-          style={{ left: tb.x, top: HEADER_H + tb.y, maxWidth: "calc(100vw - 32px)" }}>
-          <span className="cursor-grab touch-none p-1 text-muted-foreground" aria-label="Werkbalk verslepen"
-            onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); tbDrag.current = { px: e.clientX, py: e.clientY, ...tb }; }}
-            onPointerMove={(e) => { const d = tbDrag.current; if (!d) return; setTb({ x: Math.max(0, Math.min(window.innerWidth - 120, d.x + e.clientX - d.px)), y: Math.max(0, Math.min(window.innerHeight - HEADER_H - 60, d.y + e.clientY - d.py)) }); }}
-            onPointerUp={() => (tbDrag.current = null)}>
-            <GripVertical className="h-5 w-5" />
-          </span>
+      {drawing && toolsHost && createPortal(
+        <div className="flex flex-wrap items-center justify-center gap-1 border-t p-2 text-foreground">
+          <TB active={interact} label="Widgets bedienen" onClick={() => setInteract(v => !v)}><MousePointer2 className="h-5 w-5" /></TB>
           {([["pen", Pen, "Pen"], ["marker", Highlighter, "Markeerstift"], ["gum", Eraser, "Gum"]] as const).map(([t, I, l]) => (
-            <TB key={t} active={tool === t} label={l} onClick={() => setTool(t)}><I className="h-5 w-5" /></TB>
+            <TB key={t} active={tool === t} label={l} onClick={() => { setTool(t); setInteract(false); }}><I className="h-5 w-5" /></TB>
           ))}
-          <ShapePicker tool={tool} setTool={setTool} />
+          <ShapePicker tool={tool} setTool={(t) => { setTool(t); setInteract(false); }} />
           <span className="mx-1 h-6 w-px bg-border" />
           {SIZES.map((s) => (
             <TB key={s} active={size === s} label={`Dikte ${s}`} onClick={() => setSize(s)}>
@@ -98,14 +96,14 @@ export function DrawLayer() {
           ))}
           <span className="mx-1 h-6 w-px bg-border" />
           {COLORS.map((c) => (
-            <button key={c} aria-label={`Kleur ${c}`} onClick={() => { setColor(c); if (tool === "gum") setTool("pen"); }}
-              className={cn("h-7 w-7 rounded-full border-2 transition", color === c ? "scale-110 border-primary ring-2 ring-primary/30" : "border-border")} style={{ background: c }} />
+            <Button variant="ghost" key={c} aria-label={`Kleur ${c}`} onClick={() => { setInteract(false); setColor(c); if (tool === "gum") setTool("pen"); }}
+              className={cn("h-11 w-11 rounded-full border-2 p-2 transition", color === c ? "scale-110 border-primary ring-2 ring-primary/30" : "border-border")} style={{ background: c }} />
           ))}
           <span className="mx-1 h-6 w-px bg-border" />
           <TB label="Ongedaan maken" onClick={() => setStrokes(tab.strokes.slice(0, -1))}><Undo2 className="h-5 w-5" /></TB>
           <TB label="Alles wissen" onClick={() => { if (tab.strokes.length) confirmDialog("De hele tekening wissen?", { ok: "Wissen" }).then((ok) => { if (ok) setStrokes([]); }); }}><Trash2 className="h-5 w-5" /></TB>
           <TB label="Tekenen sluiten" onClick={() => setUI({ drawing: false })}><X className="h-5 w-5" /></TB>
-        </div>
+        </div>, toolsHost
       )}
     </>
   );
@@ -113,10 +111,10 @@ export function DrawLayer() {
 
 function TB({ children, active, label, onClick }: { children: React.ReactNode; active?: boolean; label: string; onClick: () => void }) {
   return (
-    <button aria-label={label} title={label} onClick={onClick}
-      className={cn("flex h-9 w-9 items-center justify-center rounded-lg transition", active ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>
+    <Button variant="ghost" aria-label={label} title={label} onClick={onClick}
+      className={cn("flex h-11 w-11 items-center justify-center rounded-lg transition", active ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -125,27 +123,27 @@ function ShapePicker({ tool, setTool }: { tool: DrawTool; setTool: (t: DrawTool)
   const cur = SHAPES.find((x) => x.id === tool);
   return (
     <div className="relative">
-      <button aria-label="Vormen" title="Vormen (2D en 3D)" onClick={() => setOpen((o) => !o)}
-        className={cn("flex h-9 items-center gap-1 rounded-lg px-2 text-sm font-semibold transition", cur ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>
+      <Button variant="ghost" aria-label="Vormen" title="Vormen (2D en 3D)" onClick={() => setOpen((o) => !o)}
+        className={cn("flex h-11 items-center gap-1 rounded-lg px-2 text-sm font-semibold transition", cur ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>
         <span className="text-lg leading-none">{cur?.icon ?? "◇"}</span>Vormen
-      </button>
+      </Button>
       {open && (
-        <div className="absolute left-0 top-11 z-10 w-64 rounded-xl border bg-card p-2 shadow-[var(--sb-shadow)]">
+        <div className="absolute bottom-14 left-0 z-10 w-64 rounded-xl border bg-card p-2 shadow-[var(--sb-shadow)]">
           {(["2D", "3D"] as const).map((g) => (
             <div key={g} className="mb-1">
               <p className="px-1 text-xs font-bold text-muted-foreground">{g}</p>
               <div className="grid grid-cols-3 gap-1">
                 {SHAPES.filter((x) => x.groep === g).map((x) => (
-                  <button key={x.id} onClick={() => { setTool(x.id as ShapeTool); setOpen(false); }}
+                  <Button variant="ghost" key={x.id} onClick={() => { setTool(x.id as ShapeTool); setOpen(false); }}
                     className={cn("flex flex-col items-center rounded-lg p-1 text-xs", tool === x.id ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>
                     <span className="text-xl leading-none">{x.icon}</span>{x.naam}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>
           ))}
-          <p className="px-1 text-xs text-muted-foreground">Sleep op het bord om de vorm te tekenen.</p>
-        </div>
+
+        </div>, toolsHost
       )}
     </div>
   );
