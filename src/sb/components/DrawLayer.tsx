@@ -14,7 +14,7 @@ const SIZES = [3, 7, 14];
 
 export function drawStroke(ctx: CanvasRenderingContext2D, s: Stroke) {
   const pts = s.points as [number, number][];
-  const P = (i: number) => pts[i] ?? [0, 0];
+  const P = (i: number): [number, number] => pts[i] ?? [0, 0];
   if (!pts.length) return;
   if (isShape(s.tool)) { drawShape(ctx, s.tool, P(0), P(pts.length - 1), s.color, s.size); return; }
   ctx.save();
@@ -142,8 +142,7 @@ function ShapePicker({ tool, setTool }: { tool: DrawTool; setTool: (t: DrawTool)
               </div>
             </div>
           ))}
-
-        </div>, toolsHost
+        </div>
       )}
     </div>
   );
