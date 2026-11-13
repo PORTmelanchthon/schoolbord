@@ -61,7 +61,7 @@ export function Dock() {
         <DockBtn ref={btnRef} active={menu} onClick={() => setMenu((m) => !m)} icon={LayoutGrid} label="Widgets" badge={tab.widgets.length} />
         <DockBtn active={drawing} onClick={() => setUI({ drawing: !drawing })} icon={PenTool} label="Tekenen" />
         <DockBtn onClick={arrangeAll} icon={LayoutDashboard} label="Rangschikken" />
-        <Button variant="ghost" onClick={() => { setMenu(false); setUI({ dockCollapsed: true }); }} aria-label="Dock inklappen" className="flex h-12 w-9 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted">
+        <Button variant="ghost" onClick={() => { setMenu(false); setUI({ dockCollapsed: true, drawing: false }); }} aria-label="Dock inklappen" className="flex h-12 w-9 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted">
           <ChevronDown className="h-5 w-5" />
         </Button>
       </nav>
