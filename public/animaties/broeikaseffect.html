@@ -190,7 +190,7 @@ function update(){
 function arrow(x1,y1,x2,y2,c,w){ctx.strokeStyle=c;ctx.fillStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
   const a=Math.atan2(y2-y1,x2-x1),L=14*S;ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-L*Math.cos(a-.5),y2-L*Math.sin(a-.5));ctx.lineTo(x2-L*Math.cos(a+.5),y2-L*Math.sin(a+.5));ctx.fill();}
 function label(t,x,y,c="#fff",sz=26){ctx.font=`700 ${sz*S}px system-ui`;ctx.fillStyle="rgba(0,0,0,.55)";const w=ctx.measureText(t).width;ctx.fillRect(x-8*S,y-sz*S,w+16*S,sz*S*1.35);ctx.fillStyle=c;ctx.fillText(t,x,y);}
-function emoji(e,x,y,sz){ctx.font=`${sz*S}px system-ui`;ctx.textAlign="center";ctx.fillText(e,x,y);ctx.textAlign="left";}
+function emoji(e,x,y,sz){ctx.globalAlpha=1;ctx.fillStyle="#000";ctx.font=`${sz*S}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;ctx.textAlign="center";ctx.fillText(e,x,y);ctx.textAlign="left";}
 function molecule(x,y,c,d){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,7*S,0,7);ctx.fill();ctx.fillStyle=d;ctx.beginPath();ctx.arc(x-11*S,y,5*S,0,7);ctx.arc(x+11*S,y,5*S,0,7);ctx.fill();}
 
 function draw(t){
@@ -211,7 +211,9 @@ function draw(t){
   // menselijke bronnen op de grond
   const src=[["fab","🏭",.30],["car","🚗",.45],["cow","🐄",.60],["tree","🪓",.75]];
   src.forEach(([k,e,fx])=>{if(!O[k].checked)return;const x=W*fx,y=gy(x);
+    ctx.globalAlpha=1;ctx.fillStyle="rgba(255,255,255,.85)";ctx.beginPath();ctx.ellipse(x,y-2*S,46*S,14*S,0,0,7);ctx.fill();
     emoji(e,x,y-6*S,64);
+    if(O.lbl.checked){const n={fab:"Industrie",car:"Verkeer",cow:"Veehouderij",tree:"Ontbossing"}[k];ctx.font=`700 ${18*S}px system-ui`;const w=ctx.measureText(n).width;label(n,x-w/2,y+28*S,"#fff",18);}
     if(Math.random()<.02){xp.push({x:x+(Math.random()-.5)*30*S,y:y-70*S,life:1});}
     if(k==="tree")emoji("🌳",x+55*S,y-6*S,46);
   });
