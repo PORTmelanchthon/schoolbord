@@ -33,6 +33,6 @@ export function useFloatingPosition() {
     onPointerUp: () => { drag.current = null; },
     onPointerCancel: () => { drag.current = null; },
   };
-  const style: CSSProperties = position ? { left: position.x, top: position.y, bottom: "auto", transform: "none" } : {};
+  const style: CSSProperties = position ? { left: position.x, top: position.y, bottom: "auto", transform: "none", translate: "none" } : {};
   return { ref, handle, style, reset: () => setPosition(null) };
 }

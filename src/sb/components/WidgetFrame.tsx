@@ -26,7 +26,7 @@ function MoreMenu({ anchor, onClose, children }: { anchor: HTMLElement; onClose:
   const top = Math.min(r.bottom + 4, window.innerHeight - 240);
   const right = Math.max(8, window.innerWidth - r.right);
   return createPortal(
-    <div ref={ref} role="menu" style={{ top, right }} className="fixed z-[200] flex min-w-48 flex-col rounded-xl border bg-popover p-1 text-base text-popover-foreground shadow-2xl">{children}</div>,
+    <div ref={ref} role="menu" style={{ top: Math.max(8, top), right }} className="fixed z-[1000100] flex min-w-48 flex-col rounded-xl border bg-popover p-1 text-base text-popover-foreground shadow-2xl">{children}</div>,
     document.body,
   );
 }
@@ -70,7 +70,7 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
   const commit = (next: Widget) => {
     const b = boardSize();
     const c = clampWidget(next, b.w, b.h, b.mobile);
-    updateWidget(widget.id, { x: c.x, y: c.y, w: c.w, h: c.h, scale: 1 });
+    updateWidget(widget.id, { x: c.x, y: c.y, w: c.w, h: c.h, scale: 1, collapsed: next.collapsed });
   };
 
   const onTitleDown = (e: React.PointerEvent) => {
