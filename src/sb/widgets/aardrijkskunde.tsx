@@ -66,7 +66,7 @@ export function Aardrijkskunde({data,update}:WidgetProps) {
  </div>
 }
 
-const ANIMATIES=[{id:'platen',naam:'Doorsnede aarde',url:'https://geobronnen.com/geoanimaties/platentektoniek_doorsnee_aarde.html',w:1280,h:1024},{id:'platenkaart',naam:'Platentektoniek',url:'https://geobronnen.com/geoanimaties/platentektoniek.html',w:1280,h:800},{id:'dtm',naam:'Demografische transitie',url:'https://geobronnen.com/geoanimaties/demografisch_transitiemodel.html',w:1280,h:800},{id:'itcz',naam:'ITCZ',url:'https://geobronnen.com/geoanimaties/itcz.html',w:1280,h:720}];
+const ANIMATIES=[{id:'platen',naam:'Doorsnede aarde',url:'https://geobronnen.com/geoanimaties/platentektoniek_doorsnee_aarde.html',w:1280,h:1024},{id:'platenkaart',naam:'Platentektoniek',url:'https://geobronnen.com/geoanimaties/platentektoniek.html',w:1280,h:800},{id:'dtm',naam:'Demografische transitie',url:'https://geobronnen.com/geoanimaties/demografisch_transitiemodel.html',w:1280,h:800},{id:'itcz',naam:'ITCZ',url:'https://geobronnen.com/geoanimaties/itcz.html',w:1280,h:720},{id:'broeikas',naam:'Broeikaseffect',url:'/animaties/broeikaseffect.html',w:1600,h:900,bron:'KNMI & Milieu Centraal',bronUrl:'https://www.knmi.nl/kennis-en-datacentrum/uitleg/broeikaseffect'}] as {id:string;naam:string;url:string;w:number;h:number;bron?:string;bronUrl?:string}[];
 function GeoAnimaties() {
  const [keuze,setKeuze]=useState(ANIMATIES[0]);const [laden,setLaden]=useState(true);
  const [wrapRef,setWrapRef]=useState<HTMLDivElement|null>(null);const [fit,setFit]=useState(1);
@@ -74,7 +74,7 @@ function GeoAnimaties() {
  if(!keuze)return null;
  return <AnimationScreen title={keuze.naam}><div className="flex flex-wrap justify-center gap-1 border-b p-1.5">{ANIMATIES.map(a=><Button key={a.id} variant={keuze.id===a.id?'default':'secondary'} className="rounded-full" onClick={()=>{setKeuze(a);setLaden(true)}}>{a.naam}</Button>)}</div>
  <div ref={setWrapRef} className="relative min-h-64 min-w-0 w-full flex-1 overflow-hidden bg-background">{laden&&<div className="absolute inset-0 z-10 flex items-center justify-center">Animatie laden…</div>}<iframe key={keuze.id} src={keuze.url} title={keuze.naam} className="absolute left-1/2 top-1/2 border-0" style={{width:keuze.w,height:keuze.h,transform:`translate(-50%, -50%) scale(${fit})`}} onLoad={()=>setLaden(false)} allowFullScreen/>
- <Bron tekst="De Geobronnen" lang="Animatie: De Geobronnen (geobronnen.com)." href={keuze.url}/></div></AnimationScreen>
+ <Bron tekst={keuze.bron??"De Geobronnen"} lang={keuze.bron?`Bronnen: ${keuze.bron}.`:"Animatie: De Geobronnen (geobronnen.com)."} href={keuze.bronUrl??keuze.url}/></div></AnimationScreen>
 }
 const EDUGIS='https://kaart.edugis.nl/v2/mapbox.html#configurl=maps/world.json';
 function EduGis() {
