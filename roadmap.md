@@ -29,3 +29,8 @@
 ### Grenzen van deze ronde
 - Back-ups bevatten bordgegevens en instellingen, geen lokaal opgeslagen PDF’s of viewer-afbeeldingen; dit staat bij export en herstel.
 - De browsercontrole is geen praktijktest met collega's of een fysiek digibord. Niet alle afzonderlijke widgets en externe animaties zijn opnieuw getest.
+
+## Leesbare documenten voor de klas
+- [ ] PDF en afbeeldingen standaard op breedte, met hele-pagina-overzicht en gewone touch-scroll
+- [ ] Vorig/volgend deel, zoom en scherpe PDF-weergave bij vergroten
+- [ ] Bediening, paginawissel en herstel controleren op laptop en telefoon
