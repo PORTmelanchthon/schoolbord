@@ -29,3 +29,4 @@
 - Widget enlargement moves a persistent portal host into a full-window surface without changing saved geometry — preserves tool state and restoration.
 - Dock and picker share client-only floating-position clamping; drawing controls are portaled into the dock — keeps movable controls together and reachable.
 - Board resets retain global appearance and leave one empty class; backup imports are validated before replacing boards — avoids losing preferences or importing invalid data.
+- Viewer sizing and section navigation use browser-safe `src/sb/viewer.ts`; PDF rendering follows displayed width and native scrolling — keeps enlarged documents sharp and touch-readable without extracting their layout.
