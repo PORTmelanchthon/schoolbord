@@ -20,8 +20,12 @@
 - [x] Krijtbord en prikbord herstellen, geselecteerde stijl/namen leesbaar houden en kaartlagen zonder horizontale overloop
 
 ## Praktische bediening
-- [ ] Vensterknoppen direct zichtbaar; dubbelklik vergroten/herstellen; echt schermvullend met terugweg
-- [ ] Verplaatsbaar dock en widgetkiezer, geïntegreerde tekenbediening en wisselen naar bedienen
-- [ ] Alle borden resetten, laatste klas verwijderen en complete back-up export/import
-- [ ] Leesbaar logo, rustige scrollbalken en afdekvlak
-- [ ] Tests en leshandelingen op laptop, digibord en mobiel controleren
+- [x] Vensterknoppen direct zichtbaar; dubbelklik vergroten/herstellen; echt schermvullend met terugweg
+- [x] Verplaatsbaar dock en widgetkiezer, geïntegreerde tekenbediening en wisselen naar bedienen
+- [x] Alle borden resetten, laatste klas verwijderen en back-up van alle borden/instellingen exporteren en herstellen
+- [x] Leesbaar logo, rustige scrollbalken en afdekvlak
+- [x] 68 tests; browserbediening van vergroten/herstellen, dubbelklik, inklappen/uitklappen, tekenen over vastgezet venster, dock/menu verslepen, export/reset/import en afdekken; schermbeelden op 1366×768, 1920×1080 en 390×844
+
+### Grenzen van deze ronde
+- Back-ups bevatten bordgegevens en instellingen, geen lokaal opgeslagen PDF’s of viewer-afbeeldingen; dit staat bij export en herstel.
+- De browsercontrole is geen praktijktest met collega's of een fysiek digibord. Niet alle afzonderlijke widgets en externe animaties zijn opnieuw getest.
