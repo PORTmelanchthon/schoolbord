@@ -86,23 +86,23 @@ export function Dock() {
             return (
           <section key={c.id} className="mb-3 last:mb-0">
           <h3 className="mb-1.5 px-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">{c.naam}</h3>
-          <div className="sb-widget-menu-grid grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div className="sb-widget-menu-grid grid grid-cols-2 gap-1.5 sm:grid-cols-3">
             {items.map((d) => {
               const n = counts[d.type] ?? 0;
               return (
                 <div key={d.type} className="relative">
                   <Button variant="ghost" onClick={() => add(d.type)}
-                    className="flex w-full items-center gap-3 rounded-xl border bg-card p-3 pr-14 text-left min-h-[64px] transition hover:border-primary hover:shadow-md">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ background: `${d.kleur}1f`, color: d.kleur }}>
+                    className="flex h-auto w-full items-center gap-2 whitespace-normal rounded-xl border bg-card p-2 pr-9 text-left min-h-[52px] transition hover:border-primary hover:shadow-md">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg" style={{ background: `${d.kleur}1f`, color: d.kleur }}>
                       <d.icoon className="h-5 w-5" />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-semibold leading-snug">{d.naam}</span>
-                      <span className="text-xs text-muted-foreground">{n > 0 ? `${n}x open` : d.omschrijving ?? ""}</span>
+                      <span className="line-clamp-1 text-[11px] text-muted-foreground">{n > 0 ? `${n}x open` : d.omschrijving ?? ""}</span>
                     </span>
                   </Button>
                   <Button variant="ghost" onClick={() => add(d.type)} aria-label={`Nog een ${d.naam} toevoegen`}
-                    className="absolute right-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-success text-success-foreground shadow transition hover:scale-110 active:scale-95">
+                    className="absolute right-1.5 top-1/2 flex !h-7 !min-h-0 !w-7 !min-w-0 -translate-y-1/2 items-center justify-center rounded-md p-0 bg-success text-success-foreground shadow transition hover:scale-110 active:scale-95">
                     <Plus className="h-4 w-4" />
                   </Button>
                 </div>

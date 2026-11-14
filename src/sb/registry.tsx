@@ -1,7 +1,7 @@
 import type { FC } from "react";
 import {
   Timer as TimerIcon, StickyNote, TrafficCone, Clock, Watch, Dices, Users, Calculator as CalcIcon,
-  QrCode, CalendarClock, Presentation, PlayCircle, Volume2, Gauge, UsersRound, Megaphone, Cake, SpellCheck, Newspaper, ScrollText, Trophy, Globe2, Map, Image as ImageIcon, type LucideIcon,
+  QrCode, CalendarClock, Presentation, PlayCircle, Volume2, Gauge, UsersRound, Megaphone, Cake, SpellCheck, Newspaper, ScrollText, Trophy, Globe2, Map, Image as ImageIcon, Box, Atom, Landmark, type LucideIcon,
 } from "lucide-react";
 import type { Widget } from "./types";
 import { Timer, TimerSettings, Notities, StoplichtSettings, Klok, KlokSettings, Stopwatch, StopwatchSettings } from "./widgets/basic";
@@ -22,6 +22,7 @@ import { Screenshot } from "./widgets/screenshot";
 import { Aardrijkskunde } from "./widgets/aardrijkskunde";
 import { Kaarten } from "./widgets/kaarten";
 import { Afdekken } from "./widgets/afdekken";
+import { StlViewer, Periodiek, Tijdvakken } from "./widgets/beta";
 import { scoreTeams } from "./score";
 import { timeLabel, timeMinutes } from "./lesson";
 
@@ -39,6 +40,7 @@ export const CATEGORIEEN = [
   { id: "bord", naam: "Bord & media" },
   { id: "ak", naam: "Vakken" },
   { id: "overig", naam: "Overige" },
+  { id: "beta", naam: "Beta (nieuw)" },
 ] as const;
 export type Categorie = (typeof CATEGORIEEN)[number]["id"];
 
@@ -61,7 +63,7 @@ export interface WidgetDef {
 
 const defs: WidgetDef[] = [
   { type: "afdekken", categorie: "hulp", naam: "Afdekken", icoon: Presentation, kleur: "var(--primary)", size: { w: 540, h: 320 }, min: { w: 240, h: 180 }, component: Afdekken, omschrijving: "Antwoord verbergen en weer tonen", defaults: () => ({ shown: false }) },
-  {type:"aardrijkskunde",categorie:"ak",naam:"Aardrijkskunde",icoon:Globe2,kleur:"var(--primary)",size:{w:1100,h:740},min:{w:288,h:420},component:Aardrijkskunde,defaults:()=>({layers:{stromen:true,gebergten:true,zeeen:true,breedte:true},blind:false})},
+  {type:"aardrijkskunde",categorie:"ak",naam:"Aardrijkskunde",icoon:Globe2,kleur:"var(--primary)",size:{w:900,h:620},min:{w:288,h:420},component:Aardrijkskunde,defaults:()=>({layers:{stromen:true,gebergten:true,zeeen:true,breedte:true},blind:false})},
   { type: "vandaag", categorie: "tijd", naam: "Vandaag", icoon: CalendarClock, kleur: "var(--primary)", size: { w: 620, h: 520 }, min: { w: 340, h: 300 }, component: Vandaag,
     defaults: () => ({ lesdoel: "", programma: "", huiswerk: "" }) },
   { type: "timer", categorie: "tijd", naam: "Timer", icoon: TimerIcon, kleur: "#F08A24", size: { w: 360, h: 280 }, min: { w: 280, h: 230 }, component: Timer, settings: TimerSettings,
@@ -110,6 +112,9 @@ const defs: WidgetDef[] = [
     defaults: () => ({ teams: scoreTeams() }) },
   { type: "kaarten", categorie: "ak", naam: "Kaarten", icoon: Map, kleur: "#0E7490", size: { w: 720, h: 520 }, min: { w: 360, h: 320 }, component: Kaarten,
     defaults: () => ({ type: "staatkundig", gebied: "europa", namen: true }) },
+  { type: "stl", categorie: "beta", naam: "3D-model (STL)", icoon: Box, kleur: "#0EA5A4", size: { w: 520, h: 420 }, min: { w: 300, h: 260 }, component: StlViewer, omschrijving: "STL draaien en zoomen", defaults: () => ({ has: false, wire: false }) },
+  { type: "periodiek", categorie: "beta", naam: "Periodiek systeem", icoon: Atom, kleur: "#7C5CFF", size: { w: 760, h: 500 }, min: { w: 420, h: 300 }, component: Periodiek, omschrijving: "Scheikunde: elementen en toetsmodus", defaults: () => ({ sel: null, blind: false, filter: null }) },
+  { type: "tijdvakken", categorie: "beta", naam: "10 Tijdvakken", icoon: Landmark, kleur: "#B45309", size: { w: 760, h: 460 }, min: { w: 420, h: 320 }, component: Tijdvakken, omschrijving: "Geschiedenis: tijdvakken en jaartallen", defaults: () => ({ sel: null, items: [] }) },
 ];
 
 const OMSCHRIJVING: Record<string, string> = {
