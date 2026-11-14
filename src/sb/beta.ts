@@ -18,7 +18,7 @@ export function elementPos(z: number): [number, number] {
   if (p <= 3) return [p, i < 2 ? i + 1 : i + 11];
   if (p <= 5) return [p, i + 1];
   // perioden 6/7: na de f-reeks
-  return [p, i < 2 ? i + 1 : i - 14 + 1 + 0 > 2 ? i - 14 + 1 : 3];
+  return [p, i < 2 ? i + 1 : i - 13];
 }
 const NIETMET = [1, 6, 7, 8, 15, 16, 34];
 const HALF = [5, 14, 32, 33, 51, 52];
