@@ -69,10 +69,10 @@ export function Periodiek({ data, update }: WidgetProps) {
   const filter: ElCat | null = data.filter ?? null;
   const e = sel ? ELEMENTEN[sel - 1] : null;
   return <div className="flex h-full flex-col gap-2 p-2" style={{ containerType: "size" }}>
-    <div className="flex shrink-0 flex-wrap items-center gap-1">
+    <div className="sb-tool-scroll flex shrink-0 items-center gap-1 overflow-x-auto">
       {(Object.keys(CAT_NAAM) as ElCat[]).map((c) => <button key={c} onClick={() => update({ filter: filter === c ? null : c })}
-        className={cn("rounded-full px-2 py-1 text-xs font-semibold", filter === c ? "ring-2 ring-foreground" : "")} style={{ background: CAT_KLEUR[c] + "55" }}>{CAT_NAAM[c]}</button>)}
-      <Button variant="outline" className="ml-auto h-9 gap-1 text-xs" onClick={() => update({ blind: !blind })}>{blind ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}{blind ? "Symbolen tonen" : "Symbolen verbergen"}</Button>
+        className={cn("shrink-0 rounded-full px-2 py-1 !min-h-0 text-xs font-semibold", filter === c ? "ring-2 ring-foreground" : "")} style={{ background: CAT_KLEUR[c] + "55" }}>{CAT_NAAM[c]}</button>)}
+      <Button variant="outline" className="ml-auto h-9 shrink-0 gap-1 text-xs" onClick={() => update({ blind: !blind })}>{blind ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}{blind ? "Symbolen tonen" : "Symbolen verbergen"}</Button>
     </div>
     <div className="grid min-h-0 flex-1 gap-[2px]" style={{ gridTemplateColumns: "repeat(18,1fr)", gridTemplateRows: "repeat(10,1fr)" }}>
       {ELEMENTEN.map((el, i) => { const z = i + 1; const [r, c] = elementPos(z); const cat = elementCat(z);

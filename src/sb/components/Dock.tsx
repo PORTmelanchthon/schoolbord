@@ -102,7 +102,7 @@ export function Dock() {
                     </span>
                   </Button>
                   <Button variant="ghost" onClick={() => add(d.type)} aria-label={`Nog een ${d.naam} toevoegen`}
-                    className="absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md p-0 bg-success text-success-foreground shadow transition hover:scale-110 active:scale-95">
+                    className="absolute right-1.5 top-1/2 flex !h-7 !min-h-0 !w-7 !min-w-0 -translate-y-1/2 items-center justify-center rounded-md p-0 bg-success text-success-foreground shadow transition hover:scale-110 active:scale-95">
                     <Plus className="h-4 w-4" />
                   </Button>
                 </div>
