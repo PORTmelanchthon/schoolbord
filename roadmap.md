@@ -31,6 +31,7 @@
 - De browsercontrole is geen praktijktest met collega's of een fysiek digibord. Niet alle afzonderlijke widgets en externe animaties zijn opnieuw getest.
 
 ## Leesbare documenten voor de klas
-- [ ] PDF en afbeeldingen standaard op breedte, met hele-pagina-overzicht en gewone touch-scroll
-- [ ] Vorig/volgend deel, zoom en scherpe PDF-weergave bij vergroten
-- [ ] Bediening, paginawissel en herstel controleren op laptop en telefoon
+- [x] PDF en afbeeldingen standaard op breedte, met hele-pagina-overzicht en gewone touch-scroll
+- [x] Vorig/volgend deel, zoom en scherpe PDF-weergave bij vergroten
+- [x] Bediening, paginawissel en herstel controleren op laptop en telefoon
+- Controle: 8 tests geslaagd; driepagina-PDF openen, schermvullend lezen, deelknoppen, paginawissel, zoom, herladen en vervangen door afbeelding; 1366×768 en 393×706 gecontroleerd zonder browserfouten. Geen fysieke klas-/digibordtest; lage-resolutie screenshots krijgen door vergroten geen extra detail.
