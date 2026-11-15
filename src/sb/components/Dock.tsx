@@ -92,12 +92,12 @@ export function Dock() {
               return (
                 <div key={d.type} className="relative">
                   <Button variant="ghost" onClick={() => add(d.type)}
-                    className="flex h-auto w-full items-center gap-2 rounded-xl border bg-card p-1.5 pr-10 text-left !h-[52px] transition hover:border-primary hover:shadow-md">
+                    className="flex h-auto w-full items-center gap-1.5 rounded-xl border bg-card p-1.5 pr-9 text-left !h-[52px] transition hover:border-primary hover:shadow-md">
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg" style={{ background: `${d.kleur}1f`, color: d.kleur }}>
                       <d.icoon className="h-4 w-4" />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold leading-tight">{d.naam}</span>
+                      <span className="block truncate text-[13px] font-semibold leading-tight sm:text-sm">{d.naam}</span>
                       {n > 0 && <span className="block truncate text-[11px] leading-tight text-muted-foreground">{n}x open</span>}
                     </span>
                   </Button>
