@@ -85,20 +85,20 @@ export function Dock() {
             if (!items.length) return null;
             return (
           <section key={c.id} className="mb-3 last:mb-0">
-          <h3 className="mb-1.5 px-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">{c.naam}</h3>
-          <div className={cn("sb-widget-menu-grid grid grid-cols-2 gap-1.5", items.length >= 4 ? "sm:grid-cols-4" : items.length === 3 ? "sm:grid-cols-3" : "")}>
+          <h3 className="mb-2 flex items-center gap-3 text-[11px] font-bold uppercase tracking-wider text-muted-foreground"><span className="h-px flex-1 bg-border" />{c.naam}<span className="h-px flex-1 bg-border" /></h3>
+          <div className={cn("sb-widget-menu-grid grid grid-cols-2 gap-1.5", items.length >= 3 && "sm:grid-cols-3")}>
             {items.map((d) => {
               const n = counts[d.type] ?? 0;
               return (
                 <div key={d.type} className="relative">
                   <Button variant="ghost" onClick={() => add(d.type)}
-                    className="flex h-auto w-full items-center gap-2 whitespace-normal rounded-xl border bg-card p-1.5 pr-9 text-left min-h-[44px] transition hover:border-primary hover:shadow-md">
+                    className="flex h-auto w-full items-center gap-2 rounded-xl border bg-card p-1.5 pr-10 text-left !h-[52px] transition hover:border-primary hover:shadow-md">
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg" style={{ background: `${d.kleur}1f`, color: d.kleur }}>
                       <d.icoon className="h-4 w-4" />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-semibold leading-snug">{d.naam}</span>
-                      {n > 0 && <span className="block text-[11px] text-muted-foreground">{n}x open</span>}
+                      <span className="block truncate text-sm font-semibold leading-tight">{d.naam}</span>
+                      {n > 0 && <span className="block truncate text-[11px] leading-tight text-muted-foreground">{n}x open</span>}
                     </span>
                   </Button>
                   <Button variant="ghost" onClick={() => add(d.type)} aria-label={`Nog een ${d.naam} toevoegen`}

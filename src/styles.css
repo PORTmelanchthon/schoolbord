@@ -335,7 +335,7 @@ html {font-size:16px;letter-spacing:0}
 .sb-style-menu .h-16 {height:88px}.sb-style-menu .text-\[11px\] {font-size:14px}
 .sb-style-menu {overflow-x:hidden;scrollbar-width:thin}
 .sb-style-menu input[type=checkbox] {flex-shrink:0}
-.sb-widget-menu-grid button {white-space:normal;height:auto}.sb-widget-menu-grid button>span {min-width:0}
+.sb-widget-menu-grid button {white-space:nowrap}.sb-widget-menu-grid button>span {min-width:0}
 .sb-dock {max-width:calc(100vw - 16px)}.sb-dock button {min-height:44px}
 .sb-calc {min-height:380px;justify-content:center}.sb-calc>div {width:100%;max-width:800px;margin-inline:auto}.sb-calc-screen>div:last-child{font-size:clamp(28px,5cqi,80px)}.sb-calc button{font-size:clamp(14px,3cqi,36px)}
 .sb-score-grid {min-height:260px}.sb-score-multi {min-height:480px}.sb-score-step,.sb-score-multi .sb-score-step {min-height:44px;height:clamp(44px,8cqh,80px);min-width:44px}.sb-score-team {gap:4px}.sb-score-number{font-size:clamp(44px,min(17cqw,27cqh),240px)}
@@ -351,7 +351,7 @@ html {font-size:16px;letter-spacing:0}
 .ak-earth-layout {display:grid;grid-template-columns:minmax(0,1.3fr) minmax(240px,1fr)}
 .ak-layer-details {font-size:clamp(14px,2cqi,24px);line-height:1.45}.ak-layer-details dt {color:var(--muted-foreground);font-size:14px;margin-top:12px}.ak-layer-details dd {margin:0}.ak-detail-title {font-size:clamp(24px,4cqi,48px)}
 @container (max-width:600px){.ak-earth-layout{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:620px){.sb-header{grid-template-columns:minmax(0,1fr) auto;gap:4px;padding-inline:8px}.sb-header>div:nth-child(2){display:none}.sb-header>div:first-child{gap:5px}.sb-header img{max-width:60px;height:25px}.sb-class-picker{max-width:110px}.sb-header button[aria-label=Info]{display:none}.sb-widget-menu-grid{grid-template-columns:1fr}.sb-dock button{padding-inline:8px;min-width:44px}.sb-dock button span{font-size:11px}}
+@media (max-width:620px){.sb-header{grid-template-columns:minmax(0,1fr) auto;gap:4px;padding-inline:8px}.sb-header>div:nth-child(2){display:none}.sb-header>div:first-child{gap:5px}.sb-header img{max-width:60px;height:25px}.sb-class-picker{max-width:110px}.sb-header button[aria-label=Info]{display:none}.sb-dock button{padding-inline:8px;min-width:44px}.sb-dock button span{font-size:11px}}
 @media(min-width:2200px){.sb-widget-body button{min-height:56px}}
 @media(prefers-reduced-motion:reduce){.ak-current,.ak-convection,.sb-nieuw,.sb-pop,.sb-float,.sb-confetti{animation:none!important}}
 .sb-widget-body {font-size:clamp(14px,2cqi,28px)}

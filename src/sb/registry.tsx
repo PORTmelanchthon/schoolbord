@@ -40,7 +40,6 @@ export const CATEGORIEEN = [
   { id: "bord", naam: "Bord & media" },
   { id: "ak", naam: "Vakken" },
   { id: "overig", naam: "Overige" },
-  { id: "beta", naam: "Beta (nieuw)" },
 ] as const;
 export type Categorie = (typeof CATEGORIEEN)[number]["id"];
 
@@ -70,15 +69,15 @@ const defs: WidgetDef[] = [
     defaults: () => ({ remaining: 300000, endAt: null, running: false, laatst: 300000, done: false }) },
   { type: "notities", categorie: "hulp", naam: "Notities", icoon: StickyNote, kleur: "#E5B800", size: { w: 320, h: 260 }, min: { w: 200, h: 160 }, component: Notities,
     defaults: () => ({ text: "", color: "geel", fontSize: 24 }) },
-  { type: "stoplicht", categorie: "klas", naam: "Werkhouding & stoplicht", icoon: TrafficCone, kleur: "#E5484D", size: { w: 620, h: 440 }, min: { w: 280, h: 300 }, component: WerkhoudingStoplicht, settings: StoplichtSettings,
+  { type: "stoplicht", categorie: "klas", naam: "Stoplicht", icoon: TrafficCone, kleur: "#E5484D", size: { w: 620, h: 440 }, min: { w: 280, h: 300 }, component: WerkhoudingStoplicht, settings: StoplichtSettings,
     defaults: () => ({ active: null, labels: { rood: "Stilwerken", oranje: "Fluisteren", groen: "Vrij overleg" } }) },
-  { type: "klok", categorie: "tijd", naam: "Analoge klok", icoon: Clock, kleur: "#00447C", size: { w: 280, h: 300 }, min: { w: 160, h: 180 }, component: Klok, settings: KlokSettings,
+  { type: "klok", categorie: "tijd", naam: "Klok", icoon: Clock, kleur: "#00447C", size: { w: 280, h: 300 }, min: { w: 160, h: 180 }, component: Klok, settings: KlokSettings,
     defaults: () => ({ stijl: "school" }) },
   { type: "stopwatch", categorie: "tijd", naam: "Stopwatch", icoon: Watch, kleur: "#0EA5A4", size: { w: 360, h: 320 }, min: { w: 300, h: 200 }, component: Stopwatch, settings: StopwatchSettings,
     defaults: () => ({ running: false, startAt: 0, elapsed: 0, laps: [], analoog: false }) },
   { type: "dobbelstenen", categorie: "hulp", naam: "Dobbelstenen", icoon: Dices, kleur: "#7C5CFF", size: { w: 340, h: 260 }, min: { w: 240, h: 220 }, component: Dobbelstenen, settings: DobbelSettings,
     defaults: () => ({ count: 1, mode: "ogen", values: ["6"] }) },
-  { type: "namen", categorie: "klas", naam: "Namen & groepjes", icoon: Users, kleur: "#EE257D", size: { w: 460, h: 380 }, min: { w: 300, h: 300 }, component: Leerlingen,
+  { type: "namen", categorie: "klas", naam: "Namenkiezer", icoon: Users, kleur: "#EE257D", size: { w: 460, h: 380 }, min: { w: 300, h: 300 }, component: Leerlingen,
     defaults: () => ({ names: "", skip: true, drawn: [], current: null }) },
   { type: "calculator", categorie: "hulp", naam: "Calculator", icoon: CalcIcon, kleur: "#475569", size: { w: 300, h: 420 }, min: { w: 260, h: 360 }, component: Calculator,
     defaults: () => ({ sci: false, deg: true }) },
@@ -88,7 +87,7 @@ const defs: WidgetDef[] = [
     defaults: () => { const startTime = nextQuarter(); return { doel: "", rows: initialLessonRows(startTime), startTime, timingVersion: 2, startedAt: null }; } },
   { type: "krijtbord", categorie: "bord", naam: "Krijtbord", icoon: Presentation, kleur: "#2F6B45", size: { w: 480, h: 340 }, min: { w: 300, h: 220 }, component: Krijtbord,
     defaults: () => ({ bg: "groen", image: null, chalk: true }) },
-  { type: "screenshot", categorie: "hulp", naam: "Bestand / Viewer", icoon: ImageIcon, kleur: "var(--primary)", size: { w: 640, h: 480 }, min: { w: 300, h: 260 }, component: Screenshot,
+  { type: "screenshot", categorie: "hulp", naam: "Document", icoon: ImageIcon, kleur: "var(--primary)", size: { w: 640, h: 480 }, min: { w: 300, h: 260 }, component: Screenshot,
     defaults: () => ({ has: false }) },
   { type: "media", categorie: "bord", naam: "Media", icoon: PlayCircle, kleur: "#E11D48", size: { w: 420, h: 320 }, min: { w: 300, h: 200 }, component: Media, verborgen: true,
     defaults: () => ({ url: "", loaded: false }) },
@@ -112,9 +111,9 @@ const defs: WidgetDef[] = [
     defaults: () => ({ teams: scoreTeams() }) },
   { type: "kaarten", categorie: "ak", naam: "Kaarten", icoon: Map, kleur: "#0E7490", size: { w: 720, h: 520 }, min: { w: 360, h: 320 }, component: Kaarten,
     defaults: () => ({ type: "staatkundig", gebied: "europa", namen: true }) },
-  { type: "stl", categorie: "beta", naam: "3D-model (STL)", icoon: Box, kleur: "#0EA5A4", size: { w: 520, h: 420 }, min: { w: 300, h: 260 }, component: StlViewer, omschrijving: "STL draaien en zoomen", defaults: () => ({ has: false, wire: false }) },
-  { type: "periodiek", categorie: "beta", naam: "Periodiek systeem", icoon: Atom, kleur: "#7C5CFF", size: { w: 760, h: 500 }, min: { w: 420, h: 300 }, component: Periodiek, omschrijving: "Scheikunde: elementen en toetsmodus", defaults: () => ({ sel: null, blind: false, filter: null }) },
-  { type: "tijdvakken", categorie: "beta", naam: "10 Tijdvakken", icoon: Landmark, kleur: "#B45309", size: { w: 760, h: 460 }, min: { w: 420, h: 320 }, component: Tijdvakken, omschrijving: "Geschiedenis: tijdvakken en jaartallen", defaults: () => ({ sel: null, items: [] }) },
+  { type: "stl", categorie: "hulp", naam: "3D-viewer", icoon: Box, kleur: "#0EA5A4", size: { w: 520, h: 420 }, min: { w: 300, h: 260 }, component: StlViewer, omschrijving: "STL draaien en zoomen", defaults: () => ({ has: false, wire: false }) },
+  { type: "periodiek", categorie: "overig", naam: "Periodiek systeem", icoon: Atom, kleur: "#7C5CFF", size: { w: 760, h: 500 }, min: { w: 420, h: 300 }, component: Periodiek, verborgen: true, omschrijving: "Scheikunde: elementen en toetsmodus", defaults: () => ({ sel: null, blind: false, filter: null }) },
+  { type: "tijdvakken", categorie: "overig", naam: "10 Tijdvakken", icoon: Landmark, kleur: "#B45309", size: { w: 760, h: 460 }, min: { w: 420, h: 320 }, component: Tijdvakken, verborgen: true, omschrijving: "Geschiedenis: tijdvakken en jaartallen", defaults: () => ({ sel: null, items: [] }) },
 ];
 
 const OMSCHRIJVING: Record<string, string> = {
