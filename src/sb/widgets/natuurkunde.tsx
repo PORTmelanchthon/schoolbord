@@ -12,10 +12,9 @@ export function Natuurkunde() {
   const [laden, setLaden] = useState(true);
   if (keuze) {
     return (
-      <AnimationScreen title={keuze.naam}>
+      <div className="flex h-full min-h-0 flex-col"><AnimationScreen title={keuze.naam}>
         <div className="flex items-center gap-2 border-b p-1.5">
           <Button variant="secondary" className="h-11 gap-1" onClick={() => setKeuze(null)}><ArrowLeft className="h-5 w-5" />Alle proeven</Button>
-          <span className="min-w-0 flex-1 truncate text-base font-semibold">{keuze.naam}</span>
         </div>
         <div className="relative min-h-64 w-full flex-1 overflow-hidden bg-background">
           {laden && <div className="absolute inset-0 z-10 flex items-center justify-center text-muted-foreground">Proef laden…</div>}
@@ -25,7 +24,7 @@ export function Natuurkunde() {
             {keuze.bron === "PhET" ? "PhET, University of Colorado Boulder (CC BY 4.0)" : "Walter Fendt (walter-fendt.de)"}
           </a>
         </div>
-      </AnimationScreen>
+      </AnimationScreen></div>
     );
   }
   return (
