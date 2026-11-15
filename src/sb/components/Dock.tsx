@@ -86,19 +86,19 @@ export function Dock() {
             return (
           <section key={c.id} className="mb-3 last:mb-0">
           <h3 className="mb-1.5 px-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">{c.naam}</h3>
-          <div className="sb-widget-menu-grid grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+          <div className={cn("sb-widget-menu-grid grid grid-cols-2 gap-1.5", items.length >= 4 ? "sm:grid-cols-4" : items.length === 3 ? "sm:grid-cols-3" : "")}>
             {items.map((d) => {
               const n = counts[d.type] ?? 0;
               return (
                 <div key={d.type} className="relative">
                   <Button variant="ghost" onClick={() => add(d.type)}
-                    className="flex h-auto w-full items-center gap-2 whitespace-normal rounded-xl border bg-card p-2 pr-9 text-left min-h-[52px] transition hover:border-primary hover:shadow-md">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg" style={{ background: `${d.kleur}1f`, color: d.kleur }}>
-                      <d.icoon className="h-5 w-5" />
+                    className="flex h-auto w-full items-center gap-2 whitespace-normal rounded-xl border bg-card p-1.5 pr-9 text-left min-h-[44px] transition hover:border-primary hover:shadow-md">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg" style={{ background: `${d.kleur}1f`, color: d.kleur }}>
+                      <d.icoon className="h-4 w-4" />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-semibold leading-snug">{d.naam}</span>
-                      <span className="line-clamp-1 text-[11px] text-muted-foreground">{n > 0 ? `${n}x open` : d.omschrijving ?? ""}</span>
+                      {n > 0 && <span className="block text-[11px] text-muted-foreground">{n}x open</span>}
                     </span>
                   </Button>
                   <Button variant="ghost" onClick={() => add(d.type)} aria-label={`Nog een ${d.naam} toevoegen`}
@@ -121,7 +121,7 @@ export function Dock() {
 
 function WidgetPicker({ children, menuRef, onClose }: { children: React.ReactNode; menuRef: React.RefObject<HTMLDivElement | null>; onClose: () => void }) {
   const floating = useFloatingPosition();
-  return <div ref={(node) => { floating.ref.current = node; menuRef.current = node; }} className="sb-tool-panel fixed left-1/2 z-[70] flex w-[min(94vw,660px)] max-h-[min(70vh,calc(100dvh-24px))] -translate-x-1/2 flex-col overflow-hidden rounded-2xl border bg-popover text-popover-foreground shadow-2xl"
+  return <div ref={(node) => { floating.ref.current = node; menuRef.current = node; }} className="sb-tool-panel fixed left-1/2 z-[70] flex w-[min(94vw,760px)] max-h-[min(70vh,calc(100dvh-24px))] -translate-x-1/2 flex-col overflow-hidden rounded-2xl border bg-popover text-popover-foreground shadow-2xl"
     style={{ bottom: "calc(env(safe-area-inset-bottom) + 84px)", ...floating.style }}>
     <div className="flex shrink-0 items-center justify-between border-b px-2 py-1">
       <Button variant="ghost" className="h-11 gap-2 touch-none cursor-grab text-muted-foreground" aria-label="Widgetmenu verplaatsen" {...floating.handle}><GripVertical className="h-5 w-5" /><span className="text-sm font-semibold text-foreground">Widgets</span></Button>
