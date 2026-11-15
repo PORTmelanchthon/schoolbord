@@ -1,7 +1,7 @@
 import type { FC } from "react";
 import {
   Timer as TimerIcon, StickyNote, TrafficCone, Clock, Watch, Dices, Users, Calculator as CalcIcon,
-  QrCode, CalendarClock, Presentation, PlayCircle, Volume2, Gauge, UsersRound, Megaphone, Cake, SpellCheck, Newspaper, ScrollText, Trophy, Globe2, Map, Image as ImageIcon, Box, Atom, Landmark, type LucideIcon,
+  QrCode, CalendarClock, Presentation, PlayCircle, Volume2, Gauge, UsersRound, Megaphone, Cake, SpellCheck, Newspaper, ScrollText, Trophy, Globe2, Map, Image as ImageIcon, Box, Atom, FlaskConical, Landmark, type LucideIcon,
 } from "lucide-react";
 import type { Widget } from "./types";
 import { Timer, TimerSettings, Notities, StoplichtSettings, Klok, KlokSettings, Stopwatch, StopwatchSettings } from "./widgets/basic";
@@ -21,6 +21,7 @@ import { Vandaag } from "./widgets/vandaag";
 import { Screenshot } from "./widgets/screenshot";
 import { Aardrijkskunde } from "./widgets/aardrijkskunde";
 import { Kaarten } from "./widgets/kaarten";
+import { Natuurkunde } from "./widgets/natuurkunde";
 import { Afdekken } from "./widgets/afdekken";
 import { StlViewer, Periodiek, Tijdvakken } from "./widgets/beta";
 import { scoreTeams } from "./score";
@@ -109,6 +110,7 @@ const defs: WidgetDef[] = [
     defaults: () => ({ focus: null }) },
   { type: "score", categorie: "klas", naam: "Scorebord", icoon: Trophy, kleur: "var(--accent)", size: { w: 600, h: 440 }, min: { w: 340, h: 300 }, component: Score,
     defaults: () => ({ teams: scoreTeams() }) },
+  { type: "natuurkunde", categorie: "ak", naam: "Natuurkunde", icoon: FlaskConical, kleur: "#7C3AED", size: { w: 900, h: 620 }, min: { w: 320, h: 360 }, component: Natuurkunde, defaults: () => ({}) },
   { type: "kaarten", categorie: "ak", naam: "Kaarten", icoon: Map, kleur: "#0E7490", size: { w: 720, h: 520 }, min: { w: 360, h: 320 }, component: Kaarten,
     defaults: () => ({ type: "staatkundig", gebied: "europa", namen: true }) },
   { type: "stl", categorie: "hulp", naam: "3D-viewer", icoon: Box, kleur: "#0EA5A4", size: { w: 520, h: 420 }, min: { w: 300, h: 260 }, component: StlViewer, omschrijving: "STL draaien en zoomen", defaults: () => ({ has: false, wire: false }) },
@@ -122,7 +124,7 @@ const OMSCHRIJVING: Record<string, string> = {
   dobbelstenen: "Gooien met 1 of meer stenen", namen: "Leerling kiezen of groepjes maken", calculator: "Rekenen op het bord", qr: "Link als QR-code",
   planning: "Activiteiten met eindtijd en afteller", krijtbord: "Vrij schrijven en tekenen", screenshot: "Afbeelding of PDF tonen",
   geluiden: "Klappen, stilte en feestgeluiden", geluidsmeter: "Hoe luid is de klas?", verjaardag: "Feestelijk feliciteren", galgje: "Raad het woord letter voor letter",
-  nieuws: "Jeugdjournaal en video's", schoolregels: "Telefoon, oortjes, jas: mag het?", score: "Punten voor teams", kaarten: "Landen en provincies, met quiz",
+  nieuws: "Jeugdjournaal en video's", schoolregels: "Telefoon, oortjes, jas: mag het?", score: "Punten voor teams", kaarten: "Landen en provincies, met quiz", natuurkunde: "Proeven van PhET en Walter Fendt",
 };
 for (const d of defs) d.omschrijving ??= OMSCHRIJVING[d.type];
 
