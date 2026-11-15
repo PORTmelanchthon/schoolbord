@@ -72,9 +72,9 @@ export function Periodiek({ data, update }: WidgetProps) {
     <div className="sb-tool-scroll flex shrink-0 items-center gap-1 overflow-x-auto">
       {(Object.keys(CAT_NAAM) as ElCat[]).map((c) => <button key={c} onClick={() => update({ filter: filter === c ? null : c })}
         className={cn("shrink-0 rounded-full px-2 py-1 !min-h-0 text-xs font-semibold", filter === c ? "ring-2 ring-foreground" : "")} style={{ background: CAT_KLEUR[c] + "55" }}>{CAT_NAAM[c]}</button>)}
-      <Button variant="outline" className="ml-auto h-9 shrink-0 gap-1 text-xs" onClick={() => update({ blind: !blind })}>{blind ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}{blind ? "Symbolen tonen" : "Symbolen verbergen"}</Button>
+      <Button variant="outline" className="sticky right-0 ml-auto h-9 shrink-0 gap-1 bg-card text-xs" onClick={() => update({ blind: !blind })}>{blind ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}{blind ? "Symbolen tonen" : "Symbolen verbergen"}</Button>
     </div>
-    <div className="grid min-h-0 flex-1 gap-[2px]" style={{ gridTemplateColumns: "repeat(18,1fr)", gridTemplateRows: "repeat(10,1fr)" }}>
+    <div className="grid min-h-0 flex-1 gap-[2px]" style={{ gridTemplateColumns: "repeat(18,minmax(0,1fr))", gridTemplateRows: "repeat(10,minmax(0,1fr))" }}>
       {ELEMENTEN.map((el, i) => { const z = i + 1; const [r, c] = elementPos(z); const cat = elementCat(z);
         return <button key={z} onClick={() => update({ sel: sel === z ? null : z })} title={blind ? undefined : el[1]}
           className={cn("flex flex-col items-center justify-center overflow-hidden rounded-[3px] leading-none text-slate-900 transition", sel === z && "ring-2 ring-foreground z-10", filter && filter !== cat && "opacity-20")}
