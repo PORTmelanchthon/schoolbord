@@ -41,7 +41,8 @@ export function Timer({ data, update }: WidgetProps) {
   const total = Math.max(data.laatst || 0, left, 1);
   const frac = Math.min(1, left / total);
   const urgent = data.running && left <= 60000;
-  const tone = data.done ? "var(--destructive)" : urgent ? "var(--warning)" : "var(--primary)";
+  const pulse = data.running && left <= 10000;
+  const tone = data.done || pulse ? "var(--destructive)" : urgent ? "var(--warning)" : "var(--primary)";
   const presets = [3, 5, 10, 15];
   /** Tijdens lopen en pauze: alleen Pauze/Hervat en Reset. */
   const busy = !!data.running || !!data.paused;
@@ -71,7 +72,7 @@ export function Timer({ data, update }: WidgetProps) {
   }
 
   return (
-    <div tabIndex={0} onKeyDown={spatie} className={cn("flex h-full flex-col items-center justify-center gap-3 p-3 text-center outline-none", data.done && "sb-flash rounded-b-xl")}>
+    <div tabIndex={0} onKeyDown={spatie} className={cn("flex h-full flex-col items-center justify-center gap-3 p-3 text-center outline-none", pulse && "animate-pulse", data.done && "sb-flash rounded-b-xl")}>
       <div className="flex items-center gap-1" style={{ color: tone }}>
         {digits.map((d, i) => (
           <div key={i} className="flex items-center gap-1">
@@ -247,45 +248,75 @@ export function StoplichtSettings({ data, update }: WidgetProps) {
 }
 
 /* ---------------- Analoge klok ---------------- */
-export function Klok({ data }: WidgetProps) {
-  const now = new Date(useNow(1000));
+export const KLOK_STIJLEN = [["school", "Schoolklok"], ["leren", "Klokkijken"], ["romeins", "Romeins"], ["krijt", "Krijt"], ["modern", "Modern"]] as const;
+const ROMEINS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
+function Wijzerplaat({ stijl, now }: { stijl: string; now: Date }) {
   const s = now.getSeconds();
   const m = now.getMinutes() + s / 60;
   const h = (now.getHours() % 12) + m / 60;
-  const style = data.stijl as "school" | "modern" | "krijt";
-  const face = style === "krijt" ? "var(--sb-chalk)" : style === "modern" ? "var(--foreground)" : "var(--card)";
-  const ink = style === "school" ? "var(--foreground)" : "var(--card)";
+  const face = stijl === "krijt" ? "var(--sb-chalk)" : stijl === "modern" ? "var(--foreground)" : "var(--card)";
+  const ink = stijl === "krijt" || stijl === "modern" ? "var(--card)" : "var(--foreground)";
+  const leren = stijl === "leren";
+  const r = leren ? 56 : 66;
   const hand = (deg: number, len: number, w: number, color: string) => (
     <line x1="100" y1="100" x2="100" y2={100 - len} stroke={color} strokeWidth={w} strokeLinecap="round" transform={`rotate(${deg} 100 100)`} />
   );
   return (
-    <div className="flex h-full items-center justify-center p-3">
-      <svg viewBox="0 0 200 200" className="h-full max-h-full w-full">
-        <circle cx="100" cy="100" r="95" fill={face} stroke={style === "school" ? "var(--primary)" : ink} strokeWidth={style === "school" ? 8 : 3} />
-        {Array.from({ length: 60 }).map((_, i) => (
-          <line key={i} x1="100" y1="10" x2="100" y2={i % 5 === 0 ? 22 : 15} stroke={ink} strokeWidth={i % 5 === 0 ? 3 : 1} transform={`rotate(${i * 6} 100 100)`} opacity={style === "modern" && i % 5 ? 0 : 1} />
-        ))}
-        {style !== "modern" &&
-          Array.from({ length: 12 }).map((_, i) => {
-            const a = ((i + 1) * 30 * Math.PI) / 180;
-            return (
-              <text key={i} x={100 + Math.sin(a) * 66} y={100 - Math.cos(a) * 66 + 7} textAnchor="middle" fontSize="19" fontWeight="600" fill={ink} fontFamily={style === "krijt" ? "cursive" : "inherit"}>
-                {i + 1}
-              </text>
-            );
-          })}
-        {hand(h * 30, 48, 7, ink)}
-        {hand(m * 6, 70, 4.5, ink)}
-        {hand(s * 6, 78, 2, "var(--accent)")}
-        <circle cx="100" cy="100" r="5" fill="var(--accent)" />
-      </svg>
+    <svg viewBox="0 0 200 200" className="h-full max-h-full w-full">
+      <circle cx="100" cy="100" r="95" fill={face} stroke={stijl === "krijt" || stijl === "modern" ? ink : "var(--primary)"} strokeWidth={stijl === "krijt" || stijl === "modern" ? 3 : 8} />
+      {Array.from({ length: 60 }).map((_, i) => (
+        <line key={i} x1="100" y1="10" x2="100" y2={i % 5 === 0 ? 22 : 15} stroke={ink} strokeWidth={i % 5 === 0 ? 3 : 1} transform={`rotate(${i * 6} 100 100)`} opacity={stijl === "modern" && i % 5 ? 0 : 1} />
+      ))}
+      {stijl !== "modern" && Array.from({ length: 12 }).map((_, i) => {
+        const a = ((i + 1) * 30 * Math.PI) / 180;
+        return (
+          <text key={i} x={100 + Math.sin(a) * r} y={100 - Math.cos(a) * r + 7} textAnchor="middle" fontSize={stijl === "romeins" ? 15 : 19} fontWeight="600" fill={ink} fontFamily={stijl === "krijt" ? "cursive" : stijl === "romeins" ? "serif" : "inherit"}>
+            {stijl === "romeins" ? ROMEINS[i] : i + 1}
+          </text>
+        );
+      })}
+      {leren && Array.from({ length: 12 }).map((_, i) => {
+        const a = ((i + 1) * 30 * Math.PI) / 180;
+        return <text key={i} x={100 + Math.sin(a) * 80} y={100 - Math.cos(a) * 80 + 3.5} textAnchor="middle" fontSize="9" fontWeight="600" fill="var(--accent)">{((i + 1) * 5) % 60}</text>;
+      })}
+      {hand(h * 30, 48, 7, ink)}
+      {hand(m * 6, 70, 4.5, ink)}
+      {hand(s * 6, 78, 2, "var(--accent)")}
+      <circle cx="100" cy="100" r="5" fill="var(--accent)" />
+    </svg>
+  );
+}
+export function Klok({ data, update }: WidgetProps) {
+  const now = new Date(useNow(1000));
+  const ids = KLOK_STIJLEN.map(([k]) => k as string);
+  const idx = Math.max(0, ids.indexOf(data.stijl));
+  const [anim, setAnim] = useState<{ from: number; dir: 1 | -1; key: number } | null>(null);
+  const startX = useRef<number | null>(null);
+  const ga = (dir: 1 | -1) => {
+    setAnim({ from: idx, dir, key: Date.now() });
+    update({ stijl: ids[(idx + dir + ids.length) % ids.length] });
+  };
+  const pijl = "absolute top-1/2 z-10 -translate-y-1/2 grid h-9 w-9 place-items-center rounded-full bg-card/90 text-xl font-bold shadow-md opacity-60 transition hover:opacity-100 active:scale-90";
+  return (
+    <div className="group relative flex h-full flex-col items-center justify-center overflow-hidden p-3"
+      onPointerDown={(e) => { startX.current = e.clientX; }}
+      onPointerUp={(e) => { if (startX.current == null) return; const dx = e.clientX - startX.current; startX.current = null; if (Math.abs(dx) > 40) ga(dx < 0 ? 1 : -1); }}>
+      <div className="relative min-h-0 w-full flex-1">
+        {anim && <div key={`o${anim.key}`} className="absolute inset-0 sb-klok-uit" style={{ ["--dir" as string]: anim.dir }}><Wijzerplaat stijl={ids[anim.from]!} now={now} /></div>}
+        <div key={`n${anim?.key ?? 0}`} className={cn("absolute inset-0", anim && "sb-klok-in")} style={{ ["--dir" as string]: anim?.dir ?? 1 }} onAnimationEnd={() => setAnim(null)}>
+          <Wijzerplaat stijl={ids[idx]!} now={now} />
+        </div>
+      </div>
+      <button aria-label="Vorige wijzerplaat" className={cn(pijl, "left-1")} onPointerDown={(e) => e.stopPropagation()} onClick={() => ga(-1)}>‹</button>
+      <button aria-label="Volgende wijzerplaat" className={cn(pijl, "right-1")} onPointerDown={(e) => e.stopPropagation()} onClick={() => ga(1)}>›</button>
+      <div className="mt-1 flex gap-1" aria-hidden>{ids.map((k, i) => <span key={k} className={cn("h-1.5 w-1.5 rounded-full", i === idx ? "bg-primary" : "bg-muted-foreground/30")} />)}</div>
     </div>
   );
 }
 export function KlokSettings({ data, update }: WidgetProps) {
   return (
-    <div className="flex gap-1">
-      {[["school", "Schoolklok"], ["modern", "Modern"], ["krijt", "Krijt"]].map(([k, l]) => (
+    <div className="flex flex-wrap gap-1">
+      {KLOK_STIJLEN.map(([k, l]) => (
         <button key={k} onClick={() => update({ stijl: k })} className={cn("flex-1 rounded px-2 py-1 text-sm", data.stijl === k ? "bg-primary text-primary-foreground" : "bg-muted")}>
           {l}
         </button>
@@ -328,12 +359,16 @@ export function Stopwatch({ data, update }: WidgetProps) {
         </button>
       </div>
       {data.laps.length > 0 && <ol className="max-h-[40%] w-full max-w-sm overflow-y-auto text-sm">
-        {data.laps.map((l: number, i: number) => (
-          <li key={i} className="flex justify-between border-b border-border py-1 font-mono tabular-nums">
+        {data.laps.map((l: number, i: number) => {
+          const split = l - (data.laps[i + 1] ?? 0);
+          const splits = data.laps.map((x: number, j: number) => x - (data.laps[j + 1] ?? 0));
+          const best = splits.length > 1 && split === Math.min(...splits), worst = splits.length > 1 && split === Math.max(...splits);
+          return (
+          <li key={i} className={cn("flex justify-between border-b border-border py-1 font-mono tabular-nums", best && "text-success", worst && "text-destructive")}>
             <span className="text-muted-foreground">Ronde {data.laps.length - i}</span>
-            <span>{fmtMs(l, true)}</span>
-          </li>
-        ))}
+            <span>{fmtMs(split, true)}</span>
+          </li>);
+        })}
       </ol>}
     </div>
   );
@@ -345,4 +380,26 @@ export function StopwatchSettings({ data, update }: WidgetProps) {
       Analoge wijzerplaat tonen
     </label>
   );
+}
+
+/* ---------------- Tijd: timer + stopwatch in één ---------------- */
+export function Tijd(props: WidgetProps) {
+  const modus = props.data.modus === "stopwatch" ? "stopwatch" : "timer";
+  const d = { running: false, startAt: 0, elapsed: 0, laps: [], ...props.data.sw };
+  const sw: WidgetProps = { ...props, data: d, update: (p) => props.update({ sw: { ...d, ...p } }) };
+  return (
+    <div className="flex h-full flex-col">
+      <div className="mx-auto mt-2 flex shrink-0 rounded-full bg-muted p-0.5 text-xs font-semibold">
+        {([["timer", "Timer"], ["stopwatch", "Stopwatch"]] as const).map(([k, l]) => (
+          <button key={k} onClick={() => props.update({ modus: k })} className={cn("rounded-full px-3 py-1 transition", modus === k ? "bg-card text-foreground shadow" : "text-muted-foreground")}>{l}</button>
+        ))}
+      </div>
+      <div className="min-h-0 flex-1">{modus === "timer" ? <Timer {...props} /> : <Stopwatch {...sw} />}</div>
+    </div>
+  );
+}
+export function TijdSettings(props: WidgetProps) {
+  if (props.data.modus !== "stopwatch") return <TimerSettings {...props} />;
+  const d = { ...props.data.sw };
+  return <StopwatchSettings {...props} data={d} update={(p) => props.update({ sw: { ...d, ...p } })} />;
 }
