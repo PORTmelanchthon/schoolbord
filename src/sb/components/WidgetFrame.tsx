@@ -133,6 +133,7 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
         tint && "border-2",
         arranging && "transition-all duration-200 ease-out",
       )}
+      data-sb-groot={mode === "groot" ? "" : undefined}
       style={{
         left: maxed ? 0 : widget.x, top: mode === "groot" ? HEADER_H : maxed ? 0 : widget.y, width: maxed ? "100vw" : widget.w, height: mode === "groot" ? `calc(100dvh - ${HEADER_H}px)` : maxed ? "100dvh" : widget.collapsed ? TITLE_H : widget.h,
         zIndex: mode === "vol" ? 1000000 : maxed ? 55 : widget.z,

@@ -121,7 +121,15 @@ export function Dock() {
 
 function WidgetPicker({ children, menuRef, onClose }: { children: React.ReactNode; menuRef: React.RefObject<HTMLDivElement | null>; onClose: () => void }) {
   const floating = useFloatingPosition();
-  return <div ref={(node) => { floating.ref.current = node; menuRef.current = node; }} className="sb-tool-panel fixed left-1/2 z-[70] flex w-[min(94vw,760px)] max-h-[min(70vh,calc(100dvh-24px))] -translate-x-1/2 flex-col overflow-hidden rounded-2xl border bg-popover text-popover-foreground shadow-2xl"
+  const [vaag, setVaag] = useState(false);
+  const tik = useRef(Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setVaag(Date.now() - tik.current > 10000 && !!document.querySelector("[data-sb-groot]")), 500);
+    return () => clearInterval(id);
+  }, []);
+  const wakker = () => { tik.current = Date.now(); setVaag(false); };
+  return <div ref={(node) => { floating.ref.current = node; menuRef.current = node; }} onPointerMove={wakker} onPointerDown={wakker} onWheel={wakker} onKeyDown={wakker}
+    className={cn("sb-tool-panel transition-[opacity,background-color] duration-500", vaag && "opacity-40 !bg-popover/60 backdrop-blur-md")} data-vaag={vaag || undefined} data-y="1" data-z="x" data-q="" data-w="" data-k="" data-l="" data-m="" data-n="" data-o="" data-p="" data-r="" data-s="" data-t="" data-u="" data-v="" data-a="" data-b="" data-c="" data-d="" data-e="" data-f="" data-g="" data-h="" data-i="" data-j="" style-placeholder flex w-[min(94vw,760px)] max-h-[min(70vh,calc(100dvh-24px))] -translate-x-1/2 flex-col overflow-hidden rounded-2xl border bg-popover text-popover-foreground shadow-2xl"
     style={{ bottom: "calc(env(safe-area-inset-bottom) + 84px)", ...floating.style }}>
     <div className="flex shrink-0 items-center justify-between border-b px-2 py-1">
       <Button variant="ghost" className="h-11 gap-2 touch-none cursor-grab text-muted-foreground" aria-label="Widgetmenu verplaatsen" {...floating.handle}><GripVertical className="h-5 w-5" /><span className="text-sm font-semibold text-foreground">Widgets</span></Button>
