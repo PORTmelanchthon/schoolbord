@@ -52,8 +52,9 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
   }, []);
   useEffect(() => {
     if (!host) return;
-    if (!maxed) { slot.current?.appendChild(host); return; }
-    document.body.appendChild(host);
+    if (mode !== "vol") { slot.current?.appendChild(host); if (!maxed) return; }
+    else document.body.appendChild(host);
+
     const board = document.querySelector<HTMLElement>(".sb-root");
     const previous = board?.inert ?? false;
     if (board && mode === "vol") board.inert = true;
