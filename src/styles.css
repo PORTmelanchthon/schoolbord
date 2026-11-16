@@ -382,3 +382,8 @@ html {font-size:16px;letter-spacing:0}
 .sb-widget:has(.sb-cover-revealed) { background: transparent; backdrop-filter: none; pointer-events: none; }
 .sb-widget:has(.sb-cover-revealed) .sb-widget-body { background: transparent; }
 .sb-widget:has(.sb-cover-revealed) .sb-widget-head, .sb-cover-revealed button { pointer-events: auto; }
+
+@keyframes sb-klok-in { from { transform: translateX(calc(var(--dir) * 100%)); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes sb-klok-uit { from { transform: none; opacity: 1; } to { transform: translateX(calc(var(--dir) * -100%)); opacity: 0; } }
+.sb-klok-in { animation: sb-klok-in 0.35s cubic-bezier(.2,.8,.2,1) both; }
+.sb-klok-uit { animation: sb-klok-uit 0.35s cubic-bezier(.2,.8,.2,1) both; pointer-events: none; }

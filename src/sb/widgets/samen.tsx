@@ -40,6 +40,7 @@ const STAND_NAAR_LAMP: Record<string, "rood" | "oranje" | "groen"> = { stil: "ro
 export function WerkhoudingStoplicht(props: WidgetProps) {
   const stand = props.data.stand ?? LAMP_NAAR_STAND[(props.data.active as "rood") ?? "rood"] ?? "stil";
   const active = props.data.active ?? STAND_NAAR_LAMP[stand] ?? "rood";
+  const weergave = props.data.weergave ?? "beide";
   const data = { ...props.data, stand, active, labels: props.data.labels ?? {} };
   const update = (p: Record<string, unknown>) => {
     if (typeof p['active'] === "string") props.update({ ...p, stand: LAMP_NAAR_STAND[p['active'] as "rood"] });
@@ -47,9 +48,16 @@ export function WerkhoudingStoplicht(props: WidgetProps) {
     else props.update(p);
   };
   return (
-    <div className="sb-wh-samen">
-      <div className="sb-wh-licht"><Stoplicht {...props} data={data} update={update} /></div>
-      <div className="sb-wh-kaart"><Werkhouding {...props} data={data} update={update} /></div>
+    <div className="flex h-full flex-col">
+      <div className="mx-auto mt-2 flex shrink-0 rounded-full bg-muted p-0.5 text-xs font-semibold">
+        {([["licht", "Stoplicht"], ["beide", "Beide"], ["kaart", "Instructie"]] as const).map(([k, l]) => (
+          <button key={k} onClick={() => props.update({ weergave: k })} className={cn("rounded-full px-3 py-1 transition", weergave === k ? "bg-card text-foreground shadow" : "text-muted-foreground")}>{l}</button>
+        ))}
+      </div>
+      <div className="sb-wh-samen min-h-0 flex-1">
+        {weergave !== "kaart" && <div className="sb-wh-licht"><Stoplicht {...props} data={data} update={update} /></div>}
+        {weergave !== "licht" && <div className="sb-wh-kaart"><Werkhouding {...props} data={data} update={update} /></div>}
+      </div>
     </div>
   );
 }

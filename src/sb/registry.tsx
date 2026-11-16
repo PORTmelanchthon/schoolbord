@@ -4,7 +4,7 @@ import {
   QrCode, CalendarClock, Presentation, PlayCircle, Volume2, Gauge, UsersRound, Megaphone, Cake, SpellCheck, Newspaper, ScrollText, Trophy, Globe2, Map, Image as ImageIcon, Box, Atom, FlaskConical, Landmark, type LucideIcon,
 } from "lucide-react";
 import type { Widget } from "./types";
-import { Timer, TimerSettings, Notities, StoplichtSettings, Klok, KlokSettings, Stopwatch, StopwatchSettings } from "./widgets/basic";
+import { Timer, TimerSettings, Notities, StoplichtSettings, Klok, KlokSettings, Stopwatch, StopwatchSettings, Tijd, TijdSettings } from "./widgets/basic";
 import { Dobbelstenen, DobbelSettings, Calculator, QrWidget, Media } from "./widgets/tools";
 import { Dagplanning, Krijtbord } from "./widgets/planning";
 import { initialLessonRows, nextQuarter } from "./lesson";
@@ -66,7 +66,7 @@ const defs: WidgetDef[] = [
   {type:"aardrijkskunde",categorie:"ak",naam:"Aardrijkskunde",icoon:Globe2,kleur:"var(--primary)",size:{w:900,h:620},min:{w:288,h:420},component:Aardrijkskunde,defaults:()=>({layers:{stromen:true,gebergten:true,zeeen:true,breedte:true},blind:false})},
   { type: "vandaag", categorie: "tijd", naam: "Vandaag", icoon: CalendarClock, kleur: "var(--primary)", size: { w: 620, h: 520 }, min: { w: 340, h: 300 }, component: Vandaag,
     defaults: () => ({ lesdoel: "", programma: "", huiswerk: "" }) },
-  { type: "timer", categorie: "tijd", naam: "Timer", icoon: TimerIcon, kleur: "#F08A24", size: { w: 360, h: 280 }, min: { w: 280, h: 230 }, component: Timer, settings: TimerSettings,
+  { type: "timer", categorie: "tijd", naam: "Timer & stopwatch", icoon: TimerIcon, kleur: "#F08A24", size: { w: 380, h: 320 }, min: { w: 280, h: 260 }, component: Tijd, settings: TijdSettings,
     defaults: () => ({ remaining: 300000, endAt: null, running: false, laatst: 300000, done: false }) },
   { type: "notities", categorie: "hulp", naam: "Notities", icoon: StickyNote, kleur: "#E5B800", size: { w: 320, h: 260 }, min: { w: 200, h: 160 }, component: Notities,
     defaults: () => ({ text: "", color: "geel", fontSize: 24 }) },
@@ -74,7 +74,7 @@ const defs: WidgetDef[] = [
     defaults: () => ({ active: null, labels: { rood: "Stilwerken", oranje: "Fluisteren", groen: "Vrij overleg" } }) },
   { type: "klok", categorie: "tijd", naam: "Klok", icoon: Clock, kleur: "#00447C", size: { w: 280, h: 300 }, min: { w: 160, h: 180 }, component: Klok, settings: KlokSettings,
     defaults: () => ({ stijl: "school" }) },
-  { type: "stopwatch", categorie: "tijd", naam: "Stopwatch", icoon: Watch, kleur: "#0EA5A4", size: { w: 360, h: 320 }, min: { w: 300, h: 200 }, component: Stopwatch, settings: StopwatchSettings,
+  { type: "stopwatch", categorie: "tijd", naam: "Stopwatch", icoon: Watch, kleur: "#0EA5A4", size: { w: 360, h: 320 }, min: { w: 300, h: 200 }, component: Stopwatch, settings: StopwatchSettings, verborgen: true,
     defaults: () => ({ running: false, startAt: 0, elapsed: 0, laps: [], analoog: false }) },
   { type: "dobbelstenen", categorie: "hulp", naam: "Dobbelstenen", icoon: Dices, kleur: "#7C5CFF", size: { w: 340, h: 260 }, min: { w: 240, h: 220 }, component: Dobbelstenen, settings: DobbelSettings,
     defaults: () => ({ count: 1, mode: "ogen", values: ["6"] }) },
@@ -120,7 +120,7 @@ const defs: WidgetDef[] = [
 ];
 
 const OMSCHRIJVING: Record<string, string> = {
-  aardrijkskunde: "Wereldkaart, topografie, animaties en EduGIS", vandaag: "Lesdoel, programma en huiswerk", timer: "Aftellen met grote cijfers",
+  aardrijkskunde: "Wereldkaart, topografie, animaties en EduGIS", vandaag: "Lesdoel, programma en huiswerk", timer: "Aftellen of tijd meten",
   notities: "Snel iets opschrijven", stoplicht: "Stilwerken, fluisteren of overleg", klok: "Klok met wijzers", stopwatch: "Tijd meten met rondes",
   dobbelstenen: "Gooien met 1 of meer stenen", namen: "Leerling kiezen of groepjes maken", calculator: "Rekenen op het bord", qr: "Link als QR-code",
   planning: "Activiteiten met eindtijd en afteller", krijtbord: "Vrij schrijven en tekenen", screenshot: "Afbeelding of PDF tonen",
