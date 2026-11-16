@@ -21,7 +21,7 @@ import { Vandaag } from "./widgets/vandaag";
 import { Screenshot } from "./widgets/screenshot";
 import { Aardrijkskunde } from "./widgets/aardrijkskunde";
 import { Kaarten } from "./widgets/kaarten";
-import { Natuurkunde } from "./widgets/natuurkunde";
+import { Natuurkunde, Scheikunde } from "./widgets/natuurkunde";
 import { Afdekken } from "./widgets/afdekken";
 import { StlViewer, Periodiek, Tijdvakken } from "./widgets/beta";
 import { scoreTeams } from "./score";
@@ -111,7 +111,8 @@ const defs: WidgetDef[] = [
   { type: "score", categorie: "klas", naam: "Scorebord", icoon: Trophy, kleur: "var(--accent)", size: { w: 600, h: 440 }, min: { w: 340, h: 300 }, component: Score,
     defaults: () => ({ teams: scoreTeams() }) },
   { type: "natuurkunde", categorie: "ak", naam: "Natuurkunde", icoon: FlaskConical, kleur: "#7C3AED", size: { w: 900, h: 620 }, min: { w: 320, h: 360 }, component: Natuurkunde, defaults: () => ({}) },
-  { type: "kaarten", categorie: "ak", naam: "Kaarten", icoon: Map, kleur: "#0E7490", size: { w: 720, h: 520 }, min: { w: 360, h: 320 }, component: Kaarten,
+  { type: "scheikunde", categorie: "ak", naam: "Scheikunde", icoon: Atom, kleur: "#DB2777", size: { w: 900, h: 620 }, min: { w: 320, h: 360 }, component: Scheikunde, defaults: () => ({}) },
+  { type: "kaarten", categorie: "ak", naam: "Kaarten", icoon: Map, kleur: "#0E7490", size: { w: 720, h: 520 }, min: { w: 360, h: 320 }, component: Kaarten, verborgen: true,
     defaults: () => ({ type: "staatkundig", gebied: "europa", namen: true }) },
   { type: "stl", categorie: "hulp", naam: "3D-viewer", icoon: Box, kleur: "#0EA5A4", size: { w: 520, h: 420 }, min: { w: 300, h: 260 }, component: StlViewer, omschrijving: "STL draaien en zoomen", defaults: () => ({ has: false, wire: false }) },
   { type: "periodiek", categorie: "overig", naam: "Periodiek systeem", icoon: Atom, kleur: "#7C5CFF", size: { w: 760, h: 500 }, min: { w: 420, h: 300 }, component: Periodiek, verborgen: true, omschrijving: "Scheikunde: elementen en toetsmodus", defaults: () => ({ sel: null, blind: false, filter: null }) },
@@ -119,12 +120,12 @@ const defs: WidgetDef[] = [
 ];
 
 const OMSCHRIJVING: Record<string, string> = {
-  aardrijkskunde: "Wereldkaart, animaties en EduGIS", vandaag: "Lesdoel, programma en huiswerk", timer: "Aftellen met grote cijfers",
+  aardrijkskunde: "Wereldkaart, topografie, animaties en EduGIS", vandaag: "Lesdoel, programma en huiswerk", timer: "Aftellen met grote cijfers",
   notities: "Snel iets opschrijven", stoplicht: "Stilwerken, fluisteren of overleg", klok: "Klok met wijzers", stopwatch: "Tijd meten met rondes",
   dobbelstenen: "Gooien met 1 of meer stenen", namen: "Leerling kiezen of groepjes maken", calculator: "Rekenen op het bord", qr: "Link als QR-code",
   planning: "Activiteiten met eindtijd en afteller", krijtbord: "Vrij schrijven en tekenen", screenshot: "Afbeelding of PDF tonen",
   geluiden: "Klappen, stilte en feestgeluiden", geluidsmeter: "Hoe luid is de klas?", verjaardag: "Feestelijk feliciteren", galgje: "Raad het woord letter voor letter",
-  nieuws: "Jeugdjournaal en video's", schoolregels: "Telefoon, oortjes, jas: mag het?", score: "Punten voor teams", kaarten: "Landen en provincies, met quiz", natuurkunde: "Proeven van PhET en Walter Fendt",
+  nieuws: "Jeugdjournaal en video's", schoolregels: "Telefoon, oortjes, jas: mag het?", score: "Punten voor teams", kaarten: "Landen en provincies, met quiz", natuurkunde: "Proeven van PhET", scheikunde: "Atomen, reacties en stoffen",
 };
 for (const d of defs) d.omschrijving ??= OMSCHRIJVING[d.type];
 
