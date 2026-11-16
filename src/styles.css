@@ -285,7 +285,7 @@
 /* Stoplicht altijd als verticale zuil links, werkhouding rechts ernaast — nooit gestapeld. */
 .sb-wh-samen { height: 100%; display: grid; grid-template-columns: minmax(90px, 1fr) minmax(0, 3fr); grid-template-rows: minmax(0, 1fr); }
 .sb-wh-licht, .sb-wh-kaart { min-width: 0; min-height: 0; container-type: size; }
-.sb-wh-licht .sb-traffic-status { display: none; }
+.sb-wh-samen:not(.\!grid-cols-1) .sb-wh-licht .sb-traffic-status { display: none; }
 
 .sb-today { container-type: size; }
 .sb-today-date { font-size: clamp(16px, 3cqw, 28px); }

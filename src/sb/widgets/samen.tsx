@@ -54,7 +54,7 @@ export function WerkhoudingStoplicht(props: WidgetProps) {
           <button key={k} onClick={() => props.update({ weergave: k })} className={cn("rounded-full px-3 py-1 transition", weergave === k ? "bg-card text-foreground shadow" : "text-muted-foreground")}>{l}</button>
         ))}
       </div>
-      <div className="sb-wh-samen min-h-0 flex-1">
+      <div className={cn("sb-wh-samen min-h-0 flex-1", weergave !== "beide" && "!grid-cols-1")}>
         {weergave !== "kaart" && <div className="sb-wh-licht"><Stoplicht {...props} data={data} update={update} /></div>}
         {weergave !== "licht" && <div className="sb-wh-kaart"><Werkhouding {...props} data={data} update={update} /></div>}
       </div>
