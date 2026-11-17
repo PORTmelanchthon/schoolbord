@@ -51,7 +51,7 @@ export interface Settings {
   achtergrond: string; // preset id or #hex
   logoZichtbaar: boolean;
   logo: string | null; // data URL
-  school?: string; // schoolpreset-id of "eigen"
+  school?: string | undefined; // schoolpreset-id of "eigen"
   leegBordVerborgen?: boolean;
   themakleur?: string | undefined; // globale huisstijl (#hex), geldt voor alle klassen // melding "Een leeg bord voor …" weggeklikt
 }
