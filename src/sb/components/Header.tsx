@@ -173,13 +173,15 @@ export function Header() {
 
   const schoolId = settings.school ?? (settings.logo ? "eigen" : DEFAULT_SCHOOL);
   const school = findSchool(schoolId);
-  const logoSrc = school ? school.logo : settings.logo;
+  const logoSrc = school ? school.logo : schoolId === "eigen" ? settings.logo : null;
   const balk = school?.balk;
   const fg = balk ? readableOn(balk) : undefined;
-  const balkStyle = balk && fg ? ({ background: balk, color: fg, borderColor: "transparent", "--foreground": fg, "--muted-foreground": fg, "--accent": "rgba(255,255,255,.18)", "--accent-foreground": fg, "--muted": "rgba(255,255,255,.18)" } as React.CSSProperties) : undefined;
+  const balkStyle = balk ? { background: balk, borderColor: "transparent" } : undefined;
+  const varStyle = balk && fg ? ({ color: fg, "--foreground": fg, "--muted-foreground": fg, "--accent": "rgba(255,255,255,.18)", "--accent-foreground": fg, "--muted": "rgba(255,255,255,.18)" } as React.CSSProperties) : undefined;
 
   return (
     <header style={balkStyle} className="sb-header fixed inset-x-0 top-0 z-50 grid h-16 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-border/60 bg-card/85 px-3 backdrop-blur-xl">
+      <div style={varStyle} className="contents">
       <div className="flex min-w-0 items-center gap-2">
         {settings.logoZichtbaar && logoSrc ? (
           <Button variant="ghost" onClick={() => setSettings({ logoZichtbaar: false })} title="Logo verbergen" className="h-12 min-w-0 shrink">
@@ -200,6 +202,7 @@ export function Header() {
         <HBtn label={fs ? "Volledig scherm verlaten" : "Volledig scherm"} onClick={toggleFs}>{fs ? <Minimize className="h-5 w-5" /> : <Maximize className="h-5 w-5" />}</HBtn>
         <HBtn ref={infoBtn} label="Info" onClick={() => setInfo((i) => !i)}><Info className="h-5 w-5" /></HBtn>
         <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => onImport(e.target.files?.[0])} />
+      </div>
       </div>
 
       {exportOpen && <Popover anchor={exportBtn.current} align="right" onClose={() => setExportOpen(false)}>
