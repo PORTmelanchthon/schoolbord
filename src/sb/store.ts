@@ -207,7 +207,7 @@ export const useBoard = create<Store>((set, get) => ({
         s.activeTabId === id ? tabs[Math.max(0, idx - 1)]!.id : s.activeTabId;
       return { tabs, activeTabId };
     }),
-  resetBoards: () => { const tab = newTab("Klas 1"); set({ tabs: [tab], activeTabId: tab.id, drawing: false }); },
+  resetBoards: () => { const d = defaultState(); set({ tabs: d.tabs, activeTabId: d.activeTabId, settings: d.settings, drawing: false }); },
   importBackup: (state) => { const valid = validateState(state); if (valid) { set({ ...valid, drawing: false }); get().clampAll(); } },
   importTab: (t) =>
     set((s) => {

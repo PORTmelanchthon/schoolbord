@@ -4,7 +4,7 @@ import { defaultState, useBoard, validateState } from "@/sb/store";
 beforeEach(() => useBoard.getState().hydrate(defaultState()));
 
 describe("Klassen opruimen en herstellen", () => {
-  it("verwijdert alle borden naar één leeg Klas 1 en behoudt de huisstijl", () => {
+  it("verwijdert alle borden naar één leeg Klas 1 en zet de huisstijl terug naar standaard", () => {
     const store = useBoard.getState();
     store.setSettings({ themakleur: "#a12255" });
     store.addTab();
@@ -15,7 +15,8 @@ describe("Klassen opruimen en herstellen", () => {
     expect(state.tabs).toHaveLength(1);
     expect(state.tabs[0]).toMatchObject({ naam: "Klas 1", widgets: [], strokes: [] });
     expect(state.activeTabId).toBe(state.tabs[0]?.id);
-    expect(state.settings.themakleur).toBe("#a12255");
+    expect(state.settings.themakleur).toBeUndefined();
+    expect(state.settings.school).toBeUndefined();
   });
   it("maakt bij verwijderen van de laatste klas een nieuw leeg Klas 1", () => {
     const id = useBoard.getState().activeTabId;
