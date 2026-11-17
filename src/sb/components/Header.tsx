@@ -36,7 +36,7 @@ function Clock() {
   const datum = new Intl.DateTimeFormat("nl-NL", { weekday: "long", day: "numeric", month: "long" }).format(now);
   const tijd = new Intl.DateTimeFormat("nl-NL", { hour: "2-digit", minute: "2-digit" }).format(now);
   return (
-    <div className="whitespace-nowrap px-1 sm:px-3 text-center font-semibold text-foreground">
+    <div className="hidden whitespace-nowrap px-1 sm:block sm:px-3 text-center font-semibold text-foreground">
       <span className="hidden text-lg md:inline">{datum.charAt(0).toUpperCase() + datum.slice(1)} <span className="text-accent">•</span> </span>
       <span className="text-lg tabular-nums">{tijd}</span>
     </div>
@@ -180,12 +180,12 @@ export function Header() {
   const varStyle = balk && fg ? ({ color: fg, "--foreground": fg, "--muted-foreground": fg, "--accent": "rgba(255,255,255,.18)", "--accent-foreground": fg, "--muted": "rgba(255,255,255,.18)" } as React.CSSProperties) : undefined;
 
   return (
-    <header style={balkStyle} className="sb-header fixed inset-x-0 top-0 z-50 grid h-16 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-border/60 bg-card/85 px-3 backdrop-blur-xl">
+    <header style={balkStyle} className="sb-header fixed inset-x-0 top-0 z-50 grid h-16 grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-border/60 bg-card/85 px-3 backdrop-blur-xl">
       <div style={varStyle} className="contents">
       <div className="flex min-w-0 items-center gap-2">
         {settings.logoZichtbaar && logoSrc ? (
           <Button variant="ghost" onClick={() => setSettings({ logoZichtbaar: false })} title="Logo verbergen" className="h-12 min-w-0 shrink">
-            <img src={logoSrc} alt="Schoollogo" className="h-8 w-auto max-w-[120px] object-contain object-left sm:h-[44px] sm:max-w-[240px]" />
+            <img src={logoSrc} alt="Schoollogo" className="h-7 w-auto max-w-[140px] object-contain object-left sm:h-[44px] sm:max-w-[240px]" />
           </Button>
         ) : (
           <Button variant="ghost" onClick={() => setSettings({ logoZichtbaar: true })} title="Logo tonen" className="shrink-0 rounded-md p-1.5 text-muted-foreground hover:bg-muted"><Eye className="h-4 w-4" /></Button>
