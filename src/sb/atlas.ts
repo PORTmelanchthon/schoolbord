@@ -1,6 +1,6 @@
 import { geoEqualEarth, geoMercator, geoPath, geoCentroid } from 'd3-geo';
 import { feature } from 'topojson-client';
-import countries from 'i18n-iso-countries';
+import { numericToAlpha2 } from './iso';
 import type { FeatureCollection, Geometry, Feature } from 'geojson';
 import { landNaam } from './kaarten';
 export const ATLAS_W = 1600, ATLAS_H = 850;
@@ -11,7 +11,7 @@ export function loadAtlas() {
   cache ??= import('world-atlas/countries-50m.json').then(m => {
     const t = m.default;
     const fc = feature(t as never,t.objects.countries as never) as unknown as FeatureCollection<Geometry,{name:string}>;
-    return fc.features.map((f,i)=>({id:String(f.id??i),naam:landNaam(countries.numericToAlpha2(String(f.id).padStart(3,'0')), f.properties.name),f}));
+    return fc.features.map((f,i)=>({id:String(f.id??i),naam:landNaam(numericToAlpha2(String(f.id).padStart(3,'0')), f.properties.name),f}));
   });
   return cache;
 }

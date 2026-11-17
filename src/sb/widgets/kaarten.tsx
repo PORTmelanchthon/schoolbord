@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { geoGraticule10, geoMercator, geoEqualEarth, geoPath, geoCentroid } from "d3-geo";
 import { feature } from "topojson-client";
 import type { Feature, FeatureCollection, Geometry } from "geojson";
-import countries from "i18n-iso-countries";
+import { numericToAlpha2 } from "@/sb/iso";
 import { RotateCcw, Target, X } from "lucide-react";
 import type { WidgetProps } from "../registry";
 import { GEBIEDEN, HOOFDSTAD, KAARTTYPEN, PROV_HOOFDSTAD, inBox, landNaam, volgendeVraag, type Gebied, type KaartType } from "../kaarten";
@@ -21,7 +21,7 @@ function laadWereld() {
     const topo = (m as any).default ?? m;
     const fc = feature(topo, topo.objects.countries) as unknown as FeatureCollection<Geometry, { name: string }>;
     return fc.features.filter((f) => f.properties?.name !== "Antarctica").map((f, i) => {
-      const a2 = f.id != null ? countries.numericToAlpha2(String(f.id).padStart(3, "0")) : undefined;
+      const a2 = f.id != null ? numericToAlpha2(String(f.id).padStart(3, "0")) : undefined;
       const code = a2 ?? (f.properties.name === "Kosovo" ? "XK" : undefined);
       return { id: String(f.id ?? `x${i}`), naam: landNaam(code, f.properties.name), hoofdstad: code ? HOOFDSTAD[code] : undefined, f };
     });
