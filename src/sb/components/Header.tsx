@@ -92,7 +92,7 @@ function ClassPicker() {
             <div className="my-1 h-px bg-border" />
             <MenuItem icon={Trash2} danger onClick={() => {
               setOpen(false);
-              confirmDialog("Alle borden verwijderen?", { body: "Alle klassen, widgets en tekeningen verdwijnen. Je begint met een leeg bord Klas 1. Je huisstijl blijft behouden.", ok: "Alle borden verwijderen" }).then(ok => { if (ok) useBoard.getState().resetBoards(); });
+              confirmDialog("Alle borden verwijderen?", { body: "Alle klassen, widgets en tekeningen verdwijnen. Je begint met een leeg bord Klas 1. Logo, kleuren en achtergrond gaan terug naar standaard Melanchthon.", ok: "Alle borden verwijderen" }).then(ok => { if (ok) useBoard.getState().resetBoards(); });
             }}>Alle borden verwijderen</MenuItem>
             <MenuItem icon={Plus} disabled={tabs.length >= MAX_TABS} onClick={() => addTab()}>{tabs.length >= MAX_TABS ? "Maximaal 10 klassen" : "Klas toevoegen"}</MenuItem>
           </div>

@@ -1,7 +1,7 @@
 /** Browser-safe schoolpresets: logo + bijpassende bovenbalkkleur. */
-import melanchthon from "@/assets/logo-melanchthon-scholengroep.png.asset.json";
-import schiebroek from "@/assets/logo-schiebroek.png.asset.json";
-import bergschenhoek from "@/assets/logo-bergschenhoek.png.asset.json";
+import melanchthon from "@/assets/logo-melanchthon-v2.png.asset.json";
+import schiebroek from "@/assets/logo-schiebroek-v2.png.asset.json";
+import bergschenhoek from "@/assets/logo-bergschenhoek-v2.png.asset.json";
 import port from "@/assets/logo-port.png.asset.json";
 
 export const SCHOLEN = [
