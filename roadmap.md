@@ -37,5 +37,5 @@
 - Controle: 8 tests geslaagd; driepagina-PDF openen, schermvullend lezen, deelknoppen, paginawissel, zoom, herladen en vervangen door afbeelding; 1366×768 en 393×706 gecontroleerd zonder browserfouten. Geen fysieke klas-/digibordtest; lage-resolutie screenshots krijgen door vergroten geen extra detail.
 
 ## Huidige ronde
-- [ ] PORT-logo: witte hoekjes weg, letters wit op transparant voor oranje balk
-- [ ] Klas-kiezerknop meekleuren met gekleurde bovenbalk (nu blijft hij donkerblauw)
+- [x] PORT-logo: witte hoekjes weg, letters wit op transparant voor oranje balk
+- [x] Klas-kiezerknop meekleurt met gekleurde bovenbalk
