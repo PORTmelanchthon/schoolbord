@@ -82,6 +82,7 @@ export function validateState(x: unknown): BoardState | null {
       achtergrond: typeof s.achtergrond === "string" ? s.achtergrond : base.achtergrond,
       logoZichtbaar: s.logoZichtbaar !== false,
       logo: typeof s.logo === "string" ? s.logo : null,
+      school: typeof s.school === "string" ? s.school : undefined,
       leegBordVerborgen: s.leegBordVerborgen === true,
       themakleur: typeof s.themakleur === "string" && /^#[0-9a-f]{6}$/i.test(s.themakleur) ? s.themakleur : undefined,
     },

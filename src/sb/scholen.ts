@@ -1,0 +1,14 @@
+/** Browser-safe schoolpresets: logo + bijpassende bovenbalkkleur. */
+import melanchthon from "@/assets/logo-melanchthon-scholengroep.png.asset.json";
+import schiebroek from "@/assets/logo-schiebroek.png.asset.json";
+import bergschenhoek from "@/assets/logo-bergschenhoek.png.asset.json";
+import port from "@/assets/logo-port.png.asset.json";
+
+export const SCHOLEN = [
+  { id: "melanchthon", naam: "Melanchthon", logo: melanchthon.url, balk: "#1F4673" },
+  { id: "schiebroek", naam: "Mavo Schiebroek", logo: schiebroek.url, balk: "#61256B" },
+  { id: "bergschenhoek", naam: "Bergschenhoek", logo: bergschenhoek.url, balk: "#E6A72F" },
+  { id: "port", naam: "PORT", logo: port.url, balk: "#E69735" },
+] as const;
+export const DEFAULT_SCHOOL = "melanchthon";
+export const findSchool = (id: string | null | undefined) => SCHOLEN.find((s) => s.id === id);
