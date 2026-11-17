@@ -54,16 +54,19 @@ function MenuItem({ icon: Icon, children, onClick, danger, disabled }: { icon: t
 function ClassPicker() {
   const tabs = useBoard((s) => s.tabs);
   const activeTabId = useBoard((s) => s.activeTabId);
+  const settings = useBoard((s) => s.settings);
   const { addTab, setActiveTab, renameTab, duplicateTab, closeTab } = useBoard.getState();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const btn = useRef<HTMLButtonElement>(null);
   const active = tabs.find((t) => t.id === activeTabId) ?? tabs[0];
+  const balk = findSchool(settings.school ?? (settings.logo ? "eigen" : DEFAULT_SCHOOL))?.balk;
+  const balkStijl = balk ? { background: "rgba(255,255,255,.18)", color: readableOn(balk), boxShadow: "none" } : undefined;
   if (!active) return null;
   return (
     <>
-      <Button ref={btn} onClick={() => setOpen((o) => !o)} aria-label="Klas kiezen"
-        className="sb-class-picker flex min-w-[4.75rem] shrink items-center gap-1 rounded-lg bg-primary px-2 py-1.5 sm:px-3 text-sm font-semibold text-primary-foreground shadow">
+      <Button ref={btn} onClick={() => setOpen((o) => !o)} aria-label="Klas kiezen" style={balkStijl}
+        className={cn("sb-class-picker flex min-w-[4.75rem] shrink items-center gap-1 rounded-lg px-2 py-1.5 sm:px-3 text-sm font-semibold shadow", !balk && "bg-primary text-primary-foreground")}>
         <span className="truncate">{active.naam}</span><ChevronDown className="h-4 w-4 shrink-0" />
       </Button>
       {open && (
