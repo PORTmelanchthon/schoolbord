@@ -116,7 +116,7 @@ export function StyleMenu({ onExport, onImport }: { onExport: () => void; onImpo
         <div className="mb-2 grid grid-cols-2 gap-1.5">
           {SCHOLEN.map((s) => {
             const actief = (settings.school ?? (settings.logo ? "eigen" : DEFAULT_SCHOOL)) === s.id;
-            return <button key={s.id} type="button" aria-pressed={actief} onClick={() => setSettings({ school: s.id, logoZichtbaar: true })} className={cn("flex flex-col items-stretch gap-1 rounded-lg border-2 p-1 text-xs font-medium", actief ? "border-accent" : "border-transparent hover:border-border")}>
+            return <button key={s.id} type="button" aria-pressed={actief} onClick={() => useBoard.getState().setSchool(s.id)} className={cn("flex flex-col items-stretch gap-1 rounded-lg border-2 p-1 text-xs font-medium", actief ? "border-accent" : "border-transparent hover:border-border")}>
               <span className="flex h-10 items-center justify-center overflow-hidden rounded" style={{ background: s.balk }}><img src={s.logo} alt="" className="h-full w-full object-contain" /></span>{s.naam}
             </button>;
           })}

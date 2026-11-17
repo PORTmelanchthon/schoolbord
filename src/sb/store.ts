@@ -3,6 +3,7 @@ import type { BackgroundSettings, BoardState, Settings, Stroke, Tab, Widget } fr
 import { DOCK_RESERVE, HEADER_H, MOBILE_BP, SAFE_BOTTOM, arrange, clampWidget, findFreeSpot } from "./geometry";
 
 import { DEFAULT_BACKGROUND, validateBackground } from "./background";
+import { findSchool } from "./scholen";
 
 export const STORAGE_KEY = "schoolbord:v1";
 export const MAX_TABS = 10;
@@ -126,6 +127,7 @@ interface Actions {
   hydrate: (s: BoardState) => void;
   setUI: (p: Partial<UI>) => void;
   setSettings: (p: Partial<Settings>) => void;
+  setSchool: (id: string) => void;
   setBackground: (p: Partial<BackgroundSettings>) => void;
   backgroundToAll: () => void;
   setActiveTab: (id: string) => void;
@@ -166,6 +168,14 @@ export const useBoard = create<Store>((set, get) => ({
   hydrate: (s) => set({ ...s, hydrated: true }),
   setUI: (p) => set(p),
   setSettings: (p) => set((s) => ({ settings: { ...s.settings, ...p } })),
+  setSchool: (id) => set((s) => {
+    const bg = findSchool(id)?.bg ?? "donkerblauw";
+    const isStandaard = (b?: BackgroundSettings) => !b || b.id === "donkerblauw" || b.id === "whiteboard";
+    return {
+      settings: { ...s.settings, school: id, achtergrond: bg, logoZichtbaar: true },
+      tabs: s.tabs.map((t) => (isStandaard(t.background) ? { ...t, background: undefined } : t)),
+    };
+  }),
   setBackground: (p) => set(s => mapActive(s,t => ({...t,background: validateBackground({...DEFAULT_BACKGROUND,id:s.settings.achtergrond,...t.background,...p})}))),
   backgroundToAll: () => set(s => { const bg = s.tabs.find(t => t.id === s.activeTabId)?.background; return bg ? { tabs: s.tabs.map(t => ({ ...t, background: { ...bg } })) } : {}; }),
   setActiveTab: (id) => { set({ activeTabId: id }); get().clampAll(); },

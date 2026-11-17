@@ -26,6 +26,18 @@ describe("Klassen opruimen en herstellen", () => {
     expect(useBoard.getState().tabs[0]).toMatchObject({ naam: "Klas 1", widgets: [], strokes: [] });
     expect(useBoard.getState().activeTabId).not.toBe(id);
   });
+  it("zet bij een schoolkeuze de standaardachtergrond om, maar laat eigen achtergronden staan", () => {
+    const store = useBoard.getState();
+    store.setSchool("schiebroek");
+    let state = useBoard.getState();
+    expect(state.settings.achtergrond).toBe("whiteboard");
+    expect(state.tabs[0]?.background).toBeUndefined();
+    store.setBackground({ id: "wandkaart" });
+    store.setSchool("melanchthon");
+    state = useBoard.getState();
+    expect(state.settings.achtergrond).toBe("donkerblauw");
+    expect(state.tabs[0]?.background?.id).toBe("wandkaart");
+  });
   it("herstelt alle klassen met actieve klas en instellingen uit een gevalideerde back-up", () => {
     const store = useBoard.getState();
     store.addTab();
