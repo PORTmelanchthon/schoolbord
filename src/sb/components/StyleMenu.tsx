@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { Check, Copy, Download, ImagePlus, Trash2, Upload } from "lucide-react";
 import { DEFAULT_THEME, THEMES, readableOn } from "../theme";
+import { DEFAULT_SCHOOL, SCHOLEN } from "../scholen";
 import { toast } from "sonner";
 import { useBoard } from "../store";
 import type { Bordstijl } from "../types";
@@ -43,7 +44,7 @@ export function StyleMenu({ onExport, onImport }: { onExport: () => void; onImpo
     if (!f) return;
     if (f.size > 1_500_000) { toast.error("Kies een logo kleiner dan 1,5 MB."); return; }
     const r = new FileReader();
-    r.onload = () => setSettings({ logo: String(r.result), logoZichtbaar: true });
+    r.onload = () => setSettings({ logo: String(r.result), school: "eigen", logoZichtbaar: true });
     r.readAsDataURL(f);
   };
 
@@ -112,9 +113,18 @@ export function StyleMenu({ onExport, onImport }: { onExport: () => void; onImpo
       </section>
       <section>
         <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Schoollogo</h3>
+        <div className="mb-2 grid grid-cols-2 gap-1.5">
+          {SCHOLEN.map((s) => {
+            const actief = (settings.school ?? (settings.logo ? "eigen" : DEFAULT_SCHOOL)) === s.id;
+            return <button key={s.id} type="button" aria-pressed={actief} onClick={() => setSettings({ school: s.id, logoZichtbaar: true })} className={cn("flex flex-col items-stretch gap-1 rounded-lg border-2 p-1 text-xs font-medium", actief ? "border-accent" : "border-transparent hover:border-border")}>
+              <span className="flex h-10 items-center justify-center overflow-hidden rounded" style={{ background: s.balk }}><img src={s.logo} alt="" className="h-full w-full object-contain" /></span>{s.naam}
+            </button>;
+          })}
+        </div>
         <div className="flex gap-1.5">
-          <Button variant="secondary" onClick={() => logoInput.current?.click()} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-medium"><ImagePlus className="h-4 w-4" />Logo kiezen</Button>
-          {settings.logo && <Button variant="secondary" onClick={() => setSettings({ logo: null })} aria-label="Logo verwijderen" className="rounded-lg px-3 hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>}
+          <Button variant={settings.school === "geen" ? "default" : "secondary"} onClick={() => setSettings({ school: "geen" })} className="rounded-lg py-2 text-sm">Geen</Button>
+          <Button variant="secondary" onClick={() => settings.logo && settings.school !== "eigen" ? setSettings({ school: "eigen", logoZichtbaar: true }) : logoInput.current?.click()} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-medium"><ImagePlus className="h-4 w-4" />Eigen logo</Button>
+          {settings.logo && <Button variant="secondary" onClick={() => setSettings({ logo: null, school: DEFAULT_SCHOOL })} aria-label="Logo verwijderen" className="rounded-lg px-3 hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>}
         </div>
         <input ref={logoInput} type="file" accept="image/png,image/svg+xml,image/webp,image/jpeg" hidden onChange={(e) => onLogo(e.target.files?.[0])} />
       </section>

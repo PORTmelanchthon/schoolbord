@@ -8,7 +8,8 @@ import { useNow } from "../hooks";
 import { StyleMenu } from "./StyleMenu";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import schoolLogo from "@/assets/logo-mavo-schiebroek.svg.asset.json";
+import { DEFAULT_SCHOOL, findSchool } from "../scholen";
+import { readableOn } from "../theme";
 
 function Popover({ anchor, onClose, children, align = "left" }: { anchor: HTMLElement | null; onClose: () => void; children: React.ReactNode; align?: "left" | "right" }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -170,12 +171,19 @@ export function Header() {
     finally { if (file.current) file.current.value = ""; }
   };
 
+  const schoolId = settings.school ?? (settings.logo ? "eigen" : DEFAULT_SCHOOL);
+  const school = findSchool(schoolId);
+  const logoSrc = school ? school.logo : settings.logo;
+  const balk = school?.balk;
+  const fg = balk ? readableOn(balk) : undefined;
+  const balkStyle = balk && fg ? ({ background: balk, color: fg, borderColor: "transparent", "--foreground": fg, "--muted-foreground": fg, "--accent": "rgba(255,255,255,.18)", "--accent-foreground": fg, "--muted": "rgba(255,255,255,.18)" } as React.CSSProperties) : undefined;
+
   return (
-    <header className="sb-header fixed inset-x-0 top-0 z-50 grid h-16 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-border/60 bg-card/85 px-3 backdrop-blur-xl">
+    <header style={balkStyle} className="sb-header fixed inset-x-0 top-0 z-50 grid h-16 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-border/60 bg-card/85 px-3 backdrop-blur-xl">
       <div className="flex min-w-0 items-center gap-2">
-        {settings.logoZichtbaar ? (
+        {settings.logoZichtbaar && logoSrc ? (
           <Button variant="ghost" onClick={() => setSettings({ logoZichtbaar: false })} title="Logo verbergen" className="h-12 min-w-0 shrink">
-            <img src={settings.logo ?? schoolLogo.url} alt="Schoollogo" className="h-7 w-auto max-w-[90px] object-contain object-left sm:h-[42px] sm:max-w-[230px]" />
+            <img src={logoSrc} alt="Schoollogo" className="h-8 w-auto max-w-[120px] object-contain object-left sm:h-[44px] sm:max-w-[240px]" />
           </Button>
         ) : (
           <Button variant="ghost" onClick={() => setSettings({ logoZichtbaar: true })} title="Logo tonen" className="shrink-0 rounded-md p-1.5 text-muted-foreground hover:bg-muted"><Eye className="h-4 w-4" /></Button>
