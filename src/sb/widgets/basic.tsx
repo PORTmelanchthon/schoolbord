@@ -162,35 +162,43 @@ const NOTE_COLORS: Record<string, string> = {
   wit: "sb-note-wit",
   blauw: "sb-note-blauw",
   magenta: "sb-note-magenta",
+  doorzichtig: "bg-transparent",
 };
+const ALIGN = [["left", "Links", "⇤"], ["center", "Midden", "↔"], ["right", "Rechts", "⇥"]] as const;
 export function Notities({ data, update }: WidgetProps) {
+  const size = typeof data.fontSize === "number" ? data.fontSize : 28;
+  const align = data.align ?? "center";
+  const knop = "flex h-10 min-w-10 items-center justify-center rounded-lg px-2 text-base hover:bg-muted";
+  const aan = "bg-primary text-primary-foreground hover:bg-primary";
   return (
-    <div className={cn("flex h-full flex-col rounded-b-xl", NOTE_COLORS[data.color] ?? NOTE_COLORS["geel"])}>
-      <div className="flex items-center gap-1.5 border-b border-foreground/10 px-2 py-1.5">
-        {Object.keys(NOTE_COLORS).map((c) => (
-          <button
-            key={c}
-            aria-label={`Kleur ${c}`}
-            onClick={() => update({ color: c })}
-            className={cn("h-6 w-6 rounded-full border-2", NOTE_COLORS[c], data.color === c ? "border-foreground" : "border-foreground/20")}
-          />
-        ))}
-        <div className="ml-auto flex gap-1">
-          <button className="rounded px-2 text-sm font-bold hover:bg-foreground/10" onClick={() => update({ fontSize: Math.max(12, data.fontSize - 4) })}>
-            a
-          </button>
-          <button className="rounded px-2 text-lg font-bold hover:bg-foreground/10" onClick={() => update({ fontSize: Math.min(120, data.fontSize + 4) })}>
-            A
-          </button>
-        </div>
-      </div>
+    <div className={cn("sb-tekst relative flex h-full flex-col rounded-xl", NOTE_COLORS[data.color] ?? NOTE_COLORS["geel"])}>
       <textarea
-        value={data.text}
+        value={data.text ?? ""}
         onChange={(e) => update({ text: e.target.value })}
         placeholder="Typ hier…"
-        className="sb-selectable flex-1 resize-none bg-transparent p-3 leading-snug outline-none placeholder:text-foreground/40"
-        style={{ fontSize: `clamp(14px,${data.fontSize/8}cqi,${data.fontSize*2}px)`,textAlign:"center" }}
+        aria-label="Tekst"
+        className="sb-selectable flex-1 resize-none bg-transparent p-4 pb-16 leading-snug outline-none placeholder:text-foreground/40"
+        style={{ fontSize: `clamp(14px,${size / 8}cqi,${size * 2}px)`, textAlign: align, fontWeight: data.vet ? 700 : 400, fontStyle: data.cursief ? "italic" : "normal", textDecoration: data.onderstreept ? "underline" : "none" }}
       />
+      <div role="toolbar" aria-label="Opmaak" onPointerDown={(e) => e.preventDefault()}
+        className="sb-tekst-balk absolute bottom-2 left-1/2 z-20 flex max-w-[calc(100%-16px)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-xl border bg-popover p-1 text-popover-foreground shadow-xl">
+        <button className={knop} aria-label="Kleiner" onClick={() => update({ fontSize: Math.max(12, size - 4) })}>A−</button>
+        <span className="min-w-8 text-center text-sm tabular-nums">{size}</span>
+        <button className={knop} aria-label="Groter" onClick={() => update({ fontSize: Math.min(120, size + 4) })}>A+</button>
+        <span className="mx-1 h-6 w-px bg-border" />
+        <button className={cn(knop, "font-bold", data.vet && aan)} aria-pressed={!!data.vet} aria-label="Vet" onClick={() => update({ vet: !data.vet })}>B</button>
+        <button className={cn(knop, "italic", data.cursief && aan)} aria-pressed={!!data.cursief} aria-label="Cursief" onClick={() => update({ cursief: !data.cursief })}>I</button>
+        <button className={cn(knop, "underline", data.onderstreept && aan)} aria-pressed={!!data.onderstreept} aria-label="Onderstreept" onClick={() => update({ onderstreept: !data.onderstreept })}>U</button>
+        <span className="mx-1 h-6 w-px bg-border" />
+        {ALIGN.map(([v, l, i]) => <button key={v} className={cn(knop, align === v && aan)} aria-label={`Uitlijnen ${l}`} onClick={() => update({ align: v })}>{i}</button>)}
+        <span className="mx-1 h-6 w-px bg-border" />
+        {Object.keys(NOTE_COLORS).map((c) => (
+          <button key={c} aria-label={`Achtergrond ${c}`} onClick={() => update({ color: c })}
+            className={cn("mx-0.5 h-7 w-7 shrink-0 rounded-full border-2", NOTE_COLORS[c], c === "doorzichtig" && "bg-[repeating-conic-gradient(var(--muted)_0_25%,var(--card)_0_50%)] bg-[length:10px_10px]", data.color === c ? "border-foreground" : "border-foreground/20")} />
+        ))}
+        <span className="mx-1 h-6 w-px bg-border" />
+        <button className={knop} aria-label="Wissen" onClick={() => update({ text: "" })}>Wis</button>
+      </div>
     </div>
   );
 }

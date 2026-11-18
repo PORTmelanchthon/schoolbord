@@ -38,6 +38,17 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
   const { updateWidget, updateData, removeWidget, restoreWidget, bringToFront } = useBoard.getState();
   const [gear, setGear] = useState(false);
   const [more, setMore] = useState(false);
+  const [actief, setActief] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!actief) return;
+    const down = (e: PointerEvent) => {
+      const t = e.target as HTMLElement;
+      if (!root.current?.contains(t) && !t.closest?.("[role=menu]")) { setActief(false); setGear(false); }
+    };
+    document.addEventListener("pointerdown", down);
+    return () => document.removeEventListener("pointerdown", down);
+  }, [actief]);
   const moreBtn = useRef<HTMLButtonElement>(null);
   const slot = useRef<HTMLDivElement>(null);
   const [host, setHost] = useState<HTMLDivElement | null>(null);
@@ -142,11 +153,13 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
         containerType: "inline-size",
       }}
       data-wid={widget.id}
-      onPointerDownCapture={() => bringToFront(widget.id)}
+      data-sb-actief={actief || maxed || more || gear || widget.collapsed ? "" : undefined}
+      ref={root}
+      onPointerDownCapture={() => { bringToFront(widget.id); setActief(true); }}
     >
       <div
-        className={cn("sb-widget-head flex shrink-0 items-center gap-2 rounded-t-xl pl-3 pr-1", !widget.locked && "cursor-grab active:cursor-grabbing", widget.collapsed && "rounded-b-xl")}
-        style={{ height: TITLE_H, touchAction: "none", background: tint ? `${def.kleur}1f` : undefined }}
+        className={cn("sb-widget-head flex shrink-0 items-center gap-2 pl-3 pr-1", widget.collapsed ? "rounded-xl" : "sb-widget-pil", !widget.locked && "cursor-grab active:cursor-grabbing")}
+        style={{ height: TITLE_H, touchAction: "none", background: tint && widget.collapsed ? `${def.kleur}1f` : undefined }}
         onPointerDown={onTitleDown} onPointerMove={onTitleMove} onPointerUp={end} onPointerCancel={end}
         onDoubleClick={(e) => { if (!(e.target as HTMLElement).closest("button")) toggleMax(); }}
       >
@@ -173,7 +186,7 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
       </div>
 
       {(!widget.collapsed || maxed) && (
-        <div className="sb-widget-body relative min-h-0 flex-1 overflow-auto rounded-b-xl text-card-foreground" style={{ containerType: "size" }}>
+        <div className="sb-widget-body relative min-h-0 flex-1 overflow-auto rounded-xl text-card-foreground" style={{ containerType: "size" }}>
           <Body widget={widget} data={widget.data} update={update} />
           {gear && Settings && (
             <div className="absolute inset-x-2 top-2 z-30 space-y-3 rounded-lg border bg-popover p-3 text-popover-foreground shadow-xl">
