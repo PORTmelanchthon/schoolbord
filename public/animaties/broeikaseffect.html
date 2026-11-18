@@ -169,7 +169,7 @@ function resize(){
   atmTop=H*0.36;atmBot=H*0.62;sun={x:W*0.07,y:H*0.30};
 }
 addEventListener("resize",resize);resize();
-let photons=[],heats=[],glow=0,gasA=0,humA=0;
+let photons=[],heats=[],glow=0,gasA=0,humA=0,bosF=1;
 const stars=[...Array(40)].map(()=>({x:Math.random(),y:Math.random()*.35,r:Math.random()*1.6}));
 const mol=[...Array(30)].map(()=>({x:Math.random(),y:Math.random(),v:(Math.random()-.5)*.00008,p:Math.random()*6}));
 const xmol=[...Array(30)].map(()=>({x:Math.random(),y:Math.random(),v:(Math.random()-.5)*.00008,p:Math.random()*6}));
@@ -178,6 +178,7 @@ const gy=x=>{const dx=x-earth.x;return earth.y-Math.sqrt(earth.r*earth.r-dx*dx)}
 function update(){
   gasA+=((O.gas.checked?1:0)-gasA)*.04;
   humA+=(human()/4-humA)*.04;
+  bosF+=((O.tree.checked?1:.6)-bosF)*.01; // bos haalt deeltjes uit de lucht
   if(O.sun.checked&&Math.random()<.05){const tx=W*0.15+Math.random()*W*0.8;photons.push({tx,ty:gy(tx),t:0});}
   photons.forEach(p=>{p.t+=.005;if(p.t>=1){p.dead=1;if(O.heat.checked)heats.push({x:p.tx,y:p.ty-4,vx:0,vy:-1.1*S,b:0});glow=Math.min(1,glow+.004);}});
   photons=photons.filter(p=>!p.dead);
@@ -203,8 +204,8 @@ function draw(t){
   // gaslaag
   const band=atmBot-atmTop;
   if(gasA>.02||humA>.02){ctx.fillStyle=`rgba(126,224,200,${.08*gasA+.14*humA})`;ctx.fillRect(0,atmTop,W,band);}
-  mol.forEach((m,i)=>{if(i/mol.length>gasA*.5)return;m.x=(m.x+m.v+1)%1;molecule(m.x*W,atmTop+m.y*band+0,"#7ee0c8","#3aa58c");});
-  xmol.forEach((m,i)=>{if(i/xmol.length>humA)return;m.x=(m.x+m.v+1)%1;molecule(m.x*W,atmTop+m.y*band+0,"#c9a2ff","#8a5ccf");});
+  mol.forEach((m,i)=>{if(i/mol.length>gasA*.5*bosF)return;m.x=(m.x+m.v+1)%1;molecule(m.x*W,atmTop+m.y*band+0,"#7ee0c8","#3aa58c");});
+  xmol.forEach((m,i)=>{if(i/xmol.length>humA*bosF)return;m.x=(m.x+m.v+1)%1;molecule(m.x*W,atmTop+m.y*band+0,"#c9a2ff","#8a5ccf");});
   // aarde
   const warm=Math.min(1,glow);
   const land=ctx.createLinearGradient(0,H*.78,0,H);land.addColorStop(0,`rgb(${70+warm*120},${150-warm*40},${80-warm*40})`);land.addColorStop(1,"#173f25");
