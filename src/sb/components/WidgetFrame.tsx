@@ -144,6 +144,7 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
         bordstijl === "glas" ? "bg-card/60 backdrop-blur-xl border border-card/60" : "bg-card border border-border",
         tint && "border-2",
         arranging && "transition-all duration-200 ease-out",
+        widget.data?.kaal && !maxed && "sb-kaal",
       )}
       data-sb-groot={mode === "groot" ? "" : undefined}
       style={{
@@ -158,7 +159,7 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
       onPointerDownCapture={() => { bringToFront(widget.id); setActief(true); }}
     >
       <div
-        className={cn("sb-widget-head flex shrink-0 items-center gap-2 pl-3 pr-1", widget.collapsed ? "rounded-xl" : "sb-widget-pil", !widget.locked && "cursor-grab active:cursor-grabbing")}
+        className={cn("sb-widget-head flex shrink-0 items-center gap-2 pl-3 pr-1", widget.collapsed ? "rounded-xl" : "sb-widget-pil rounded-t-xl", !widget.locked && "cursor-grab active:cursor-grabbing")}
         style={{ height: TITLE_H, touchAction: "none", background: tint && widget.collapsed ? `${def.kleur}1f` : undefined }}
         onPointerDown={onTitleDown} onPointerMove={onTitleMove} onPointerUp={end} onPointerCancel={end}
         onDoubleClick={(e) => { if (!(e.target as HTMLElement).closest("button")) toggleMax(); }}
@@ -180,7 +181,8 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
           <MoreMenu anchor={moreBtn.current} onClose={closeMore}>
             {item(mode === "vol" ? "Groot venster" : "Volledig scherm", () => setMode(mode === "vol" ? "groot" : "vol"))}
             {!maxed && item(widget.collapsed ? "Uitklappen" : "Inklappen", () => commit({ ...widget, collapsed: !widget.collapsed }))}
-                        {Settings && item("Instellingen", () => { setGear(true); if (widget.collapsed) commit({ ...widget, collapsed: false }); })}
+                        {item(widget.data?.kaal ? "Achtergrond tonen" : "Achtergrond verbergen", () => update({ kaal: !widget.data?.kaal }))}
+            {Settings && item("Instellingen", () => { setGear(true); if (widget.collapsed) commit({ ...widget, collapsed: false }); })}
           </MoreMenu>
         )}
       </div>

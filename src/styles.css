@@ -389,10 +389,12 @@ html {font-size:16px;letter-spacing:0}
 .sb-klok-uit { animation: sb-klok-uit 0.35s cubic-bezier(.2,.8,.2,1) both; pointer-events: none; }
 
 /* Rustig bord: widgetbalk als zwevende pil, alleen zichtbaar bij aantikken */
-.sb-widget-pil { position:absolute; top:6px; right:6px; z-index:40; max-width:calc(100% - 12px); border-radius:9999px; background:var(--popover); color:var(--popover-foreground); box-shadow:0 8px 24px -8px rgb(0 0 0 / .35); border:1px solid var(--border); opacity:0; pointer-events:none; transform:translateY(-4px); transition:opacity .18s, transform .18s; }
-.sb-widget-pil .sb-widget-title { max-width:9rem; }
-.sb-widget[data-sb-actief] .sb-widget-pil { opacity:1; pointer-events:auto; transform:none; }
-@media (hover:hover) and (pointer:fine) { .sb-widget:hover .sb-widget-pil { opacity:1; pointer-events:auto; transform:none; } }
+.sb-widget-pil { border-bottom:1px solid var(--border); border-top-left-radius:inherit; border-top-right-radius:inherit; }
+.sb-widget.sb-kaal { background:transparent !important; border-color:transparent !important; box-shadow:none !important; backdrop-filter:none !important; transition:background .18s, border-color .18s; }
+.sb-widget.sb-kaal .sb-widget-pil { opacity:0; pointer-events:none; border-color:transparent; transition:opacity .18s; }
+.sb-widget.sb-kaal[data-sb-actief] { background:var(--card) !important; border-color:var(--border) !important; }
+.sb-widget.sb-kaal[data-sb-actief] .sb-widget-pil { opacity:1; pointer-events:auto; border-color:var(--border); }
+@media (hover:hover) and (pointer:fine) { .sb-widget.sb-kaal:hover { border-color:color-mix(in oklab, var(--primary) 45%, transparent) !important; border-style:dashed !important; } .sb-widget.sb-kaal:hover .sb-widget-pil { opacity:1; pointer-events:auto; } }
 .sb-widget[data-sb-actief]:not([data-sb-groot]) { outline:3px solid color-mix(in oklab, var(--primary) 55%, transparent); outline-offset:2px; }
 .sb-tekst-balk { opacity:0; pointer-events:none; transform:translateY(4px); transition:opacity .18s, transform .18s; }
 .sb-tekst:focus-within .sb-tekst-balk, .sb-widget[data-sb-actief] .sb-tekst-balk { opacity:1; pointer-events:auto; transform:none; }
