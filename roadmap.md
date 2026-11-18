@@ -39,3 +39,11 @@
 ## Huidige ronde
 - [x] PORT-logo: witte hoekjes weg, letters wit op transparant voor oranje balk
 - [x] Klas-kiezerknop meekleurt met gekleurde bovenbalk
+- [x] Schoollogo-keuzes in het instellingenmenu; bovenbalk kleurt mee met automatische contrastkleur
+- [x] Achtergrond gekoppeld aan school: wit bij Schiebroek/Bergschenhoek/PORT, blauw bij Melanchthon
+- [x] Broeikaseffect: bos altijd zichtbaar en neemt CO₂ op; kappen stopt de opname
+- [x] Landcodes zonder hulpbibliotheek; wit scherm opgelost
+- [x] Lesplanning: minuten intypen en een al begonnen les terugwerkend starten
+- [x] Widgets randloos in rust met zwevend bedieningsbalkje bij aantikken
+- [x] Notities → Tekst met opmaakbalk: lettergrootte, vet/cursief/onderstreept, uitlijning, achtergrond en wissen
+- Controle: 78 tests geslaagd; browserbediening van randloos in rust, balkje bij aantikken met vier knoppen, opmaakbalk bij typen, A+ van 24 naar 28 en beide verdwijnen bij tik ernaast. Geen fysieke klas- of digibordtest.

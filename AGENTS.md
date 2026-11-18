@@ -30,3 +30,4 @@
 - Dock and picker share client-only floating-position clamping; drawing controls are portaled into the dock — keeps movable controls together and reachable.
 - Board resets retain global appearance and leave one empty class; backup imports are validated before replacing boards — avoids losing preferences or importing invalid data.
 - Viewer sizing and section navigation use browser-safe `src/sb/viewer.ts`; PDF rendering follows displayed width and native scrolling — keeps enlarged documents sharp and touch-readable without extracting their layout.
+- Widget chrome stays hidden in rest: the title bar is a floating pill (`.sb-widget-pil`) shown only via `[data-sb-actief]` or hover, and per-widget toolbars (e.g. `.sb-tekst-balk`) appear only on focus or when active — keeps the board visually calm while controls stay reachable.
