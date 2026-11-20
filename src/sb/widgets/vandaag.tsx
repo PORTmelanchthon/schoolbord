@@ -47,20 +47,20 @@ export function Vandaag({ data, update }: WidgetProps) {
       </div>
       <div ref={boxRef} className="sb-selectable min-h-0 flex-1 overflow-auto p-2">
         <div ref={innerRef} className="flex flex-col gap-2">
+        <section className="sb-today-card rounded-2xl bg-primary p-4 text-primary-foreground">
+          <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold uppercase opacity-80"><Target className="h-5 w-5" />Lesstof</h2>
+          {editing ? <input aria-label="Lesstof" placeholder="Bijv. Hoofdstuk 3 · Paragraaf 2" value={data.lesdoel ?? ""} onChange={(e) => update({ lesdoel: e.target.value.replace(/[\r\n]/g, " ") })} className={cn(field, "text-foreground")} />
+            : <p className="sb-today-goal font-bold">{data.lesdoel || "Nog geen lesstof"}</p>}
+        </section>
         <section className="sb-today-card rounded-2xl border bg-card p-4">
-          <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold uppercase text-primary"><ListChecks className="h-5 w-5" />Lesstof{!editing && programma.length > 0 && <span className="ml-auto text-xs normal-case text-muted-foreground">{klaar.filter((k) => k < programma.length).length}/{programma.length} klaar</span>}</h2>
-          {editing ? <textarea aria-label="Lesstof" rows={3} placeholder={"Eén onderdeel per regel\nUitleg\nOpdracht 1 t/m 4"} value={data.programma ?? ""} onChange={(e) => update({ programma: e.target.value, klaar: [] })} className={cn(field, "field-sizing-content min-h-24 resize-none")} />
+          <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold uppercase text-primary"><ListChecks className="h-5 w-5" />Lesdoelen{!editing && programma.length > 0 && <span className="ml-auto text-xs normal-case text-muted-foreground">{klaar.filter((k) => k < programma.length).length}/{programma.length} behaald</span>}</h2>
+          {editing ? <textarea aria-label="Lesdoelen" rows={3} placeholder={"Eén lesdoel per regel\nIk kan…\nIk begrijp…"} value={data.programma ?? ""} onChange={(e) => update({ programma: e.target.value, klaar: [] })} className={cn(field, "field-sizing-content min-h-24 resize-none")} />
             : programma.length ? <ul className="sb-today-list space-y-1">{programma.map((line, i) => { const done = klaar.includes(i); return <li key={i}>
               <button type="button" role="checkbox" aria-checked={done} onClick={() => toggle(i)} className="flex min-h-12 w-full items-center gap-3 rounded-xl px-2 text-left hover:bg-muted" style={{ fontSize: "inherit" }}>
                 <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2", done ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/40")}>{done && <Check className="h-5 w-5" />}</span>
                 <span className={cn("min-w-0", done && "text-muted-foreground line-through")}>{line}</span>
               </button></li>; })}</ul>
-            : <p className="text-muted-foreground">Tik op Bewerken om de lesstof te vullen.</p>}
-        </section>
-        <section className="sb-today-card rounded-2xl bg-primary p-4 text-primary-foreground">
-          <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold uppercase opacity-80"><Target className="h-5 w-5" />Lesdoelen</h2>
-          {editing ? <input aria-label="Lesdoelen" placeholder="Aan het eind van de les kun je…" value={data.lesdoel ?? ""} onChange={(e) => update({ lesdoel: e.target.value.replace(/[\r\n]/g, " ") })} className={cn(field, "text-foreground")} />
-            : <p className="sb-today-goal font-bold">{data.lesdoel || "Nog geen lesdoelen"}</p>}
+            : <p className="text-muted-foreground">Tik op Bewerken om de lesdoelen te vullen.</p>}
         </section>
         <section className="sb-today-card rounded-2xl border-2 border-accent/60 bg-accent/10 p-4">
           <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold uppercase text-accent"><NotebookPen className="h-5 w-5" />Huiswerk</h2>
