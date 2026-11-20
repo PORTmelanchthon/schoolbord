@@ -120,7 +120,7 @@ const defs: WidgetDef[] = [
 ];
 
 const OMSCHRIJVING: Record<string, string> = {
-  aardrijkskunde: "Wereldkaart, topografie, animaties en EduGIS", vandaag: "Lesdoel, programma en huiswerk", timer: "Aftellen of tijd meten",
+  aardrijkskunde: "Wereldkaart, topografie, animaties en EduGIS", vandaag: "Lesstof, lesdoelen en huiswerk", timer: "Aftellen of tijd meten",
   notities: "Tekst met opmaak op het bord", stoplicht: "Stilwerken, fluisteren of overleg", klok: "Klok met wijzers", stopwatch: "Tijd meten met rondes",
   dobbelstenen: "Gooien met 1 of meer stenen", namen: "Leerling kiezen of groepjes maken", calculator: "Rekenen op het bord", qr: "Link als QR-code",
   planning: "Activiteiten met eindtijd en afteller", krijtbord: "Vrij schrijven en tekenen", screenshot: "Afbeelding of PDF tonen",

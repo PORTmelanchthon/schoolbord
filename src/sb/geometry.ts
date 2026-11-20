@@ -69,6 +69,25 @@ export function arrange(widgets: Widget[], bw: number, bh: number, mobile: boole
     return widgets.map((w) => placed.get(w.id) ?? w);
   }
 
+  // Slim rondom vergrendelde widgets: grootste vrije strook naast/onder/boven het slot.
+  if (free.length) {
+    const L = Math.min(...lockedRects.map((r) => r.x)), R = Math.max(...lockedRects.map((r) => r.x + r.w));
+    const T = Math.min(...lockedRects.map((r) => r.y)), B = Math.max(...lockedRects.map((r) => r.y + r.h));
+    const zones = [
+      { x: R, y: 0, w: bw - R, h: bh }, { x: 0, y: 0, w: L, h: bh },
+      { x: 0, y: B, w: bw, h: bh - B }, { x: 0, y: 0, w: bw, h: T },
+    ].filter((z) => z.w >= 300 && z.h >= 200).sort((a, b) => b.w * b.h - a.w * a.h);
+    const z = zones[0];
+    if (z) {
+      const tiles = smartRects(free.map((w) => w.type), z.w, z.h, variant);
+      const placed = new Map(free.map((w, i) => {
+        const r = tiles[i] ?? rectOf(w);
+        return [w.id, { ...w, x: z.x + r.x, y: z.y + r.y, w: r.w, h: r.h, scale: 1, collapsed: false }] as const;
+      }));
+      return widgets.map((w) => placed.get(w.id) ?? w);
+    }
+  }
+
   const order = [...free].sort((a, b) => visualSize(b).h - visualSize(a).h);
   let result: Map<string, Widget> | null = null;
   for (let s = 1; s >= 0.6 - 1e-9; s = Math.round((s - 0.1) * 10) / 10) {
