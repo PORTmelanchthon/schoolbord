@@ -2,10 +2,10 @@ import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { MoreHorizontal, X, Maximize, Minimize, Lock, LockOpen } from "lucide-react";
 import { toast } from "sonner";
-import type { Widget } from "../types";
+import type { Rect, Widget } from "../types";
 import { REGISTRY } from "../registry";
 import { boardSize, useBoard } from "../store";
-import { HEADER_H, TITLE_H, clampWidget } from "../geometry";
+import { HEADER_H, TITLE_H, clampWidget, snapZone } from "../geometry";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
@@ -74,6 +74,7 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
     window.addEventListener("keydown", key);
     return () => { if (board) board.inert = previous; window.removeEventListener("keydown", key); };
   }, [host, maxed, mode]);
+  const [snap, setSnap] = useState<Rect | null>(null);
   const drag = useRef<{ px: number; py: number; w: Widget } | null>(null);
 
   const update = useCallback((patch: Record<string, unknown>) => updateData(widget.id, patch), [updateData, widget.id]);
@@ -95,8 +96,14 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
     const d = drag.current;
     if (!d) return;
     commit({ ...d.w, x: d.w.x + e.clientX - d.px, y: d.w.y + e.clientY - d.py });
+    const b = boardSize();
+    const z = snapZone(e.clientX, e.clientY - HEADER_H, b.w, b.h);
+    setSnap((s) => (s?.x === z?.x && s?.y === z?.y && s?.h === z?.h ? s : z));
   };
-  const end = () => (drag.current = null);
+  const end = () => {
+    if (drag.current && snap) commit({ ...drag.current.w, x: Math.round(snap.x), y: Math.round(snap.y), w: Math.round(snap.w), h: Math.round(snap.h), scale: 1, collapsed: false });
+    drag.current = null; setSnap(null);
+  };
 
   const startResize = (dir: Dir) => (e: React.PointerEvent) => {
     if (widget.locked) return;
@@ -216,7 +223,7 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
       )}
     </div>
   );
-  return <div ref={slot}>{host && createPortal(frame, host)}</div>;
+  return <div ref={slot}>{host && createPortal(frame, host)}{snap && <div aria-hidden className="pointer-events-none absolute rounded-xl border-2 border-primary bg-primary/15 backdrop-blur-[2px] transition-all duration-150" style={{ left: snap.x, top: snap.y, width: snap.w, height: snap.h, zIndex: widget.z - 1 }} />}</div>;
 }
 
 export const WidgetFrame = memo(WidgetFrameInner);

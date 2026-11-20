@@ -59,7 +59,7 @@ export function arrange(widgets: Widget[], bw: number, bh: number, mobile: boole
 
   // Alle vrije widgets krijgen een gelijkwaardig deel, ook het gecombineerde stoplicht.
   if (!locked.length && free.length > 0) {
-    const tiles = tileRects(free.length, bw, bh);
+    const tiles = smartRects(free.map((w) => w.type), bw, bh);
     const placed = new Map(free.map((w, i) => {
       const r = tiles[i] ?? rectOf(w);
       return [w.id, { ...w, x: r.x, y: r.y, w: r.w, h: r.h, scale: 1, collapsed: false }] as const;
@@ -165,4 +165,48 @@ export function findFreeSpot(widgets: Widget[], width: number, height: number, b
   }
   const last = widgets.at(-1);
   return { x: clamp((last?.x ?? 0) + 40, 0, bw - width), y: clamp((last?.y ?? 0) + 40, 0, bh - height) };
+}
+
+/** Widgets die veel ruimte nodig hebben krijgen bij rangschikken de helft van het bord. */
+export const GROTE_WIDGETS = new Set(["vandaag", "planning", "screenshot", "nieuws", "aardrijkskunde", "natuurkunde", "scheikunde", "kaarten", "krijtbord", "notities", "galgje", "stl", "media", "periodiek", "tijdvakken"]);
+
+function regio(n: number, x: number, w: number, bh: number, kolommen?: number): Rect[] {
+  if (n <= 0) return [];
+  const cols = kolommen ?? (n <= 3 ? 1 : 2);
+  const rows = Math.ceil(n / cols);
+  const ch = Math.max(200, (bh - GAP * (rows + 1)) / rows);
+  const cw = (w - GAP * (cols + 1)) / cols;
+  return Array.from({ length: n }, (_, i) => ({
+    x: Math.floor(x + GAP + (i % cols) * (cw + GAP)), y: Math.floor(GAP + Math.floor(i / cols) * (ch + GAP)), w: Math.floor(cw), h: Math.floor(ch),
+  }));
+}
+
+/** Slim rangschikken: grote widgets links (half bord), compacte tools rechts in kwarten. */
+export function smartRects(types: string[], bw: number, bh: number): Rect[] {
+  const groot = types.map((t, i) => [t, i] as const).filter(([t]) => GROTE_WIDGETS.has(t)).map(([, i]) => i);
+  const klein = types.map((_, i) => i).filter((i) => !groot.includes(i));
+  if (!groot.length || !klein.length || bw < 700) return tileRects(types.length, bw, bh);
+  const links = Math.round(bw * (groot.length >= 2 ? 0.6 : 0.5)) + GAP / 2;
+  const a = regio(groot.length, 0, links, bh, groot.length >= 3 ? 2 : 1);
+  const b = regio(klein.length, links - GAP, bw - links + GAP, bh);
+  const out: Rect[] = new Array(types.length);
+  groot.forEach((idx, i) => (out[idx] = a[i]!));
+  klein.forEach((idx, i) => (out[idx] = b[i]!));
+  return out;
+}
+
+/** Windows-achtig vastklikken: zijkant = helft, hoek = kwart, bovenkant midden = heel bord. */
+export function snapZone(px: number, py: number, bw: number, bh: number, rand = 28): Rect | null {
+  const links = px <= rand, rechts = px >= bw - rand, boven = py <= rand, onder = py >= bh - rand;
+  const hw = (bw - GAP * 3) / 2, hh = (bh - GAP * 3) / 2, fh = bh - GAP * 2;
+  const xr = GAP * 2 + hw, yo = GAP * 2 + hh;
+  const hoekY = py < bh * 0.25 ? "b" : py > bh * 0.75 ? "o" : "";
+  if (links || rechts) {
+    const x = links ? GAP : xr;
+    if (boven || hoekY === "b") return { x, y: GAP, w: hw, h: hh };
+    if (onder || hoekY === "o") return { x, y: yo, w: hw, h: hh };
+    return { x, y: GAP, w: hw, h: fh };
+  }
+  if (boven) return { x: GAP, y: GAP, w: bw - GAP * 2, h: fh };
+  return null;
 }

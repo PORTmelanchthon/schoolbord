@@ -22,3 +22,15 @@ describe('Achtergronden',()=>{
 describe('Leesbare indeling',()=>{
  it('rangschikken bewaart minimaal 420 px hoogte als het bord moet scrollen',()=>{expect(tileRects(20,1366,616).every(r=>r.h>=420)).toBe(true)});
 });
+import { smartRects, snapZone } from "@/sb/geometry";
+describe("slim rangschikken en vastklikken", () => {
+  it("Vandaag krijgt de helft, twee compacte tools elk een kwart", () => {
+    const [v, a, b] = smartRects(["vandaag", "stoplicht", "timer"], 1366, 700);
+    expect(v!.w).toBeGreaterThan(640); expect(v!.h).toBeGreaterThan(600);
+    expect(a!.h).toBeLessThan(400); expect(b!.x).toBe(a!.x);
+  });
+  it("tegen linkerzijkant = halve pagina, in hoek = kwart", () => {
+    const half = snapZone(5, 350, 1366, 700)!; const kwart = snapZone(5, 5, 1366, 700)!;
+    expect(half.h).toBeGreaterThan(600); expect(kwart.h).toBeLessThan(350); expect(snapZone(600, 350, 1366, 700)).toBeNull();
+  });
+});
