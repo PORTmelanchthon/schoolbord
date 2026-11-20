@@ -18,22 +18,23 @@ export function Vandaag({ data, update }: WidgetProps) {
   const totaal = programma.length + huiswerk.length;
   const boxRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
-  const [schaal, setSchaal] = useState(1);
   useLayoutEffect(() => {
     const box = boxRef.current, inner = innerRef.current;
     if (!box || !inner) return;
     const fit = () => {
-      const natural = inner.scrollHeight / schaalRef.current;
-      const s = Math.max(0.6, Math.min(1, (box.clientHeight - 2) / Math.max(1, natural)));
-      const r = Math.floor(s * 20) / 20;
-      if (Math.abs(r - schaalRef.current) > 0.01) { schaalRef.current = r; setSchaal(r); }
+      let f = 2.2;
+      for (; f > 0.6; f -= 0.1) {
+        inner.style.setProperty("--sb-f", f.toFixed(2));
+        if (inner.scrollHeight <= box.clientHeight - 16) break;
+      }
+      inner.style.setProperty("--sb-f", Math.max(0.6, f).toFixed(2));
     };
     fit();
-    const ro = new ResizeObserver(fit);
-    ro.observe(box); ro.observe(inner);
-    return () => ro.disconnect();
+    let raf = 0;
+    const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(fit); });
+    ro.observe(box);
+    return () => { ro.disconnect(); cancelAnimationFrame(raf); };
   }, [totaal, editing, data.lesdoel, data.programma, data.huiswerk]);
-  const schaalRef = useRef(1);
   const field = "w-full rounded-lg border border-input bg-background px-3 py-2 text-lg outline-none focus:ring-2 focus:ring-ring";
 
   return (
@@ -45,7 +46,7 @@ export function Vandaag({ data, update }: WidgetProps) {
         </Button>
       </div>
       <div ref={boxRef} className="sb-selectable min-h-0 flex-1 overflow-auto p-2">
-        <div ref={innerRef} className="flex flex-col gap-2" style={{ zoom: schaal }}>
+        <div ref={innerRef} className="flex flex-col gap-2">
         <section className="sb-today-card rounded-2xl bg-primary p-4 text-primary-foreground">
           <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold uppercase opacity-80"><Target className="h-5 w-5" />Lesdoel</h2>
           {editing ? <input aria-label="Lesdoel" placeholder="Aan het eind van de les kun je…" value={data.lesdoel ?? ""} onChange={(e) => update({ lesdoel: e.target.value.replace(/[\r\n]/g, " ") })} className={cn(field, "text-foreground")} />
@@ -55,7 +56,7 @@ export function Vandaag({ data, update }: WidgetProps) {
           <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold uppercase text-primary"><ListChecks className="h-5 w-5" />Programma{!editing && programma.length > 0 && <span className="ml-auto text-xs normal-case text-muted-foreground">{klaar.filter((k) => k < programma.length).length}/{programma.length} klaar</span>}</h2>
           {editing ? <textarea aria-label="Programma" rows={3} placeholder={"Eén onderdeel per regel\nUitleg\nOpdracht 1 t/m 4"} value={data.programma ?? ""} onChange={(e) => update({ programma: e.target.value, klaar: [] })} className={cn(field, "field-sizing-content min-h-24 resize-none")} />
             : programma.length ? <ul className="sb-today-list space-y-1">{programma.map((line, i) => { const done = klaar.includes(i); return <li key={i}>
-              <button type="button" role="checkbox" aria-checked={done} onClick={() => toggle(i)} className="flex min-h-12 w-full items-center gap-3 rounded-xl px-2 text-left hover:bg-muted">
+              <button type="button" role="checkbox" aria-checked={done} onClick={() => toggle(i)} className="flex min-h-12 w-full items-center gap-3 rounded-xl px-2 text-left hover:bg-muted" style={{ fontSize: "inherit" }}>
                 <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2", done ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/40")}>{done && <Check className="h-5 w-5" />}</span>
                 <span className={cn("min-w-0", done && "text-muted-foreground line-through")}>{line}</span>
               </button></li>; })}</ul>
