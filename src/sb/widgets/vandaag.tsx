@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Check, Pencil, Target, ListChecks, NotebookPen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -16,7 +16,24 @@ export function Vandaag({ data, update }: WidgetProps) {
   const datum = new Date(now).toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" });
   const toggle = (i: number) => update({ klaar: klaar.includes(i) ? klaar.filter((k) => k !== i) : [...klaar, i] });
   const totaal = programma.length + huiswerk.length;
-  const schaal = totaal > 12 ? 0.7 : totaal > 8 ? 0.8 : totaal > 5 ? 0.9 : 1;
+  const boxRef = useRef<HTMLDivElement>(null);
+  const innerRef = useRef<HTMLDivElement>(null);
+  const [schaal, setSchaal] = useState(1);
+  useLayoutEffect(() => {
+    const box = boxRef.current, inner = innerRef.current;
+    if (!box || !inner) return;
+    const fit = () => {
+      const natural = inner.scrollHeight / schaalRef.current;
+      const s = Math.max(0.6, Math.min(1, (box.clientHeight - 2) / Math.max(1, natural)));
+      const r = Math.floor(s * 20) / 20;
+      if (Math.abs(r - schaalRef.current) > 0.01) { schaalRef.current = r; setSchaal(r); }
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(box); ro.observe(inner);
+    return () => ro.disconnect();
+  }, [totaal, editing, data.lesdoel, data.programma, data.huiswerk]);
+  const schaalRef = useRef(1);
   const field = "w-full rounded-lg border border-input bg-background px-3 py-2 text-lg outline-none focus:ring-2 focus:ring-ring";
 
   return (
@@ -27,13 +44,14 @@ export function Vandaag({ data, update }: WidgetProps) {
           {editing ? <><Check />Klaar</> : <><Pencil />Bewerken</>}
         </Button>
       </div>
-      <div className="sb-selectable flex min-h-0 flex-1 flex-col gap-2 overflow-auto p-2" style={{ zoom: schaal }}>
+      <div ref={boxRef} className="sb-selectable min-h-0 flex-1 overflow-auto p-2">
+        <div ref={innerRef} className="flex flex-col gap-2" style={{ zoom: schaal }}>
         <section className="sb-today-card rounded-2xl bg-primary p-4 text-primary-foreground">
           <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold uppercase opacity-80"><Target className="h-5 w-5" />Lesdoel</h2>
           {editing ? <input aria-label="Lesdoel" placeholder="Aan het eind van de les kun je…" value={data.lesdoel ?? ""} onChange={(e) => update({ lesdoel: e.target.value.replace(/[\r\n]/g, " ") })} className={cn(field, "text-foreground")} />
             : <p className="sb-today-goal font-bold">{data.lesdoel || "Nog geen lesdoel"}</p>}
         </section>
-        <section className="sb-today-card min-h-0 rounded-2xl border bg-card p-4" style={{ flex: `${Math.max(1, editing ? lines(data.programma).length : programma.length)} 1 0` }}>
+        <section className="sb-today-card rounded-2xl border bg-card p-4">
           <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold uppercase text-primary"><ListChecks className="h-5 w-5" />Programma{!editing && programma.length > 0 && <span className="ml-auto text-xs normal-case text-muted-foreground">{klaar.filter((k) => k < programma.length).length}/{programma.length} klaar</span>}</h2>
           {editing ? <textarea aria-label="Programma" rows={3} placeholder={"Eén onderdeel per regel\nUitleg\nOpdracht 1 t/m 4"} value={data.programma ?? ""} onChange={(e) => update({ programma: e.target.value, klaar: [] })} className={cn(field, "field-sizing-content min-h-24 resize-none")} />
             : programma.length ? <ul className="sb-today-list space-y-1">{programma.map((line, i) => { const done = klaar.includes(i); return <li key={i}>
@@ -43,12 +61,13 @@ export function Vandaag({ data, update }: WidgetProps) {
               </button></li>; })}</ul>
             : <p className="text-muted-foreground">Tik op Bewerken om het programma te vullen.</p>}
         </section>
-        <section className="sb-today-card rounded-2xl border-2 border-accent/60 bg-accent/10 p-4 min-h-0" style={{ flex: `${Math.max(1, huiswerk.length)} 1 0` }}>
+        <section className="sb-today-card rounded-2xl border-2 border-accent/60 bg-accent/10 p-4">
           <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold uppercase text-accent"><NotebookPen className="h-5 w-5" />Huiswerk</h2>
           {editing ? <textarea aria-label="Huiswerk" rows={3} placeholder="Bijv. leren blz. 12–14" value={data.huiswerk ?? ""} onChange={(e) => update({ huiswerk: e.target.value })} className={cn(field, "field-sizing-content min-h-24 resize-none")} />
             : huiswerk.length ? <ul className="sb-today-list space-y-1">{huiswerk.map((line, i) => <li key={i} className="flex gap-3"><span className="text-accent">•</span><span className="min-w-0">{line}</span></li>)}</ul>
             : <p className="text-muted-foreground">Geen huiswerk</p>}
         </section>
+        </div>
       </div>
     </div>
   );
