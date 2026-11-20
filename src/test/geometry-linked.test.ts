@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { GAP, resizeLinked, smartRects } from "@/sb/geometry";
+import { GAP, ARRANGE_GAP, resizeLinked, smartRects } from "@/sb/geometry";
 import type { Widget } from "@/sb/types";
 
 const minimum = () => ({ w: 280, h: 200 });
@@ -7,9 +7,9 @@ const widget = (id: string, x: number, y: number, w: number, h: number): Widget 
 describe("inhoud en gekoppelde randen", () => {
   it("2 groot + 1 klein: 40/40/20 op volle hoogte", () => {
     const [planning, vandaag, meter] = smartRects(["planning", "vandaag", "geluidsmeter"], 1359, 890);
-    expect(planning?.h).toBe(858); expect(meter?.h).toBe(858);
+    expect(planning?.h).toBe(870); expect(meter?.h).toBe(870);
     expect(meter!.w).toBeLessThan(planning!.w / 1.5);
-    expect(planning!.x + planning!.w + GAP).toBeCloseTo(vandaag!.x, -1);
+    expect(planning!.x + planning!.w + ARRANGE_GAP).toBeCloseTo(vandaag!.x, -1);
   });
   it("1 groot + 2 klein: 50% links, twee kwarten rechts", () => {
     const [plan, a, b] = smartRects(["planning", "stoplicht", "timer"], 1359, 890);

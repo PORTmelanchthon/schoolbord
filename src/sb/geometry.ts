@@ -7,6 +7,8 @@ export const SAFE_BOTTOM = 16;
 export const TITLE_H = 44;
 export const GAP = 16;
 export const MOBILE_BP = 768;
+/** Smallere tussenruimte bij Rangschikken. */
+export const ARRANGE_GAP = 10;
 
 export function visualSize(w: Widget) {
   return { w: w.w * w.scale, h: (w.collapsed ? TITLE_H : w.h) * w.scale };
@@ -173,10 +175,10 @@ export const GROTE_WIDGETS = new Set(["vandaag", "planning", "screenshot", "nieu
 /** Rasterindeling die altijd binnen één bord past (geen scrollen). */
 function fitGrid(n: number, x0: number, bw: number, bh: number, cols: number): Rect[] {
   const rows = Math.ceil(n / cols);
-  const cw = (bw - GAP * (cols + 1)) / cols, ch = Math.max(200, (bh - GAP * (rows + 1)) / rows);
+  const cw = (bw - ARRANGE_GAP * (cols + 1)) / cols, ch = Math.max(200, (bh - ARRANGE_GAP * (rows + 1)) / rows);
   return Array.from({ length: n }, (_, i) => {
     const r = Math.floor(i / cols), c = i % cols;
-    return { x: Math.floor(x0 + GAP + c * (cw + GAP)), y: Math.floor(GAP + r * (ch + GAP)), w: Math.floor(cw), h: Math.floor(ch) };
+    return { x: Math.floor(x0 + ARRANGE_GAP + c * (cw + ARRANGE_GAP)), y: Math.floor(ARRANGE_GAP + r * (ch + ARRANGE_GAP)), w: Math.floor(cw), h: Math.floor(ch) };
   });
 }
 
@@ -187,20 +189,20 @@ export function smartRects(types: string[], bw: number, bh: number, variant = 0)
   const n = types.length;
   const groot = types.map((t, i) => [t, i] as const).filter(([t]) => GROTE_WIDGETS.has(t)).map(([, i]) => i);
   const klein = types.map((_, i) => i).filter((i) => !groot.includes(i));
-  const gridCols = Math.max(1, Math.min(n <= 4 ? Math.min(n, n === 4 ? 2 : n) : Math.ceil(Math.sqrt(n * bw / bh)), Math.floor((bw - GAP) / (280 + GAP))));
+  const gridCols = Math.max(1, Math.min(n <= 4 ? Math.min(n, n === 4 ? 2 : n) : Math.ceil(Math.sqrt(n * bw / bh)), Math.floor((bw - ARRANGE_GAP) / (280 + ARRANGE_GAP))));
   if (variant % 3 === 2 || !groot.length || !klein.length || bw < 700) return fitGrid(n, 0, bw, bh, gridCols);
   const toolCols = klein.length >= 3 ? 2 : 1;
-  const inner = bw - GAP;
+  const inner = bw - ARRANGE_GAP;
   const frac = groot.length === 1 ? 0.5 : toolCols === 2 ? 0.4 : 0.2;
-  const toolW = Math.max(toolCols * (280 + GAP), Math.round(inner * frac));
+  const toolW = Math.max(toolCols * (280 + ARRANGE_GAP), Math.round(inner * frac));
   const contentW = bw - toolW;
-  const colW = (contentW - GAP * (groot.length + 1)) / groot.length;
+  const colW = (contentW - ARRANGE_GAP * (groot.length + 1)) / groot.length;
   if (colW < 320) return fitGrid(n, 0, bw, bh, gridCols);
   const mirror = variant % 3 === 1;
   const out: Rect[] = new Array(n);
-  const cx = mirror ? toolW - GAP : 0, tx = mirror ? 0 : contentW - GAP;
-  fitGrid(groot.length, cx, contentW + GAP, bh, groot.length).forEach((r, i) => { out[groot[i]!] = r; });
-  fitGrid(klein.length, tx, toolW + GAP, bh, toolCols).forEach((r, i) => { out[klein[i]!] = r; });
+  const cx = mirror ? toolW - ARRANGE_GAP : 0, tx = mirror ? 0 : contentW;
+  fitGrid(groot.length, cx, contentW + ARRANGE_GAP, bh, groot.length).forEach((r, i) => { out[groot[i]!] = r; });
+  fitGrid(klein.length, tx, toolW, bh, toolCols).forEach((r, i) => { out[klein[i]!] = r; });
   return out;
 }
 
@@ -231,12 +233,12 @@ export function resizeLinked(widgets: Widget[], id: string, dir: ResizeDir, dx: 
           const p = widgets.find(v => v.id === pid);
           if (!p) continue;
           const overlap = p[other] < w[other] + w[otherSize] && w[other] < p[other] + p[otherSize];
-          const adjoining = Math.abs(p[other] + p[otherSize] + GAP - w[other]) <= 4 || Math.abs(w[other] + w[otherSize] + GAP - p[other]) <= 4;
+          const adjoining = [GAP, ARRANGE_GAP].some(g => Math.abs(p[other] + p[otherSize] + g - w[other]) <= 4 || Math.abs(w[other] + w[otherSize] + g - p[other]) <= 4);
           for (const candidateSide of [side, !side]) {
             if (candidateSide === side ? !overlap && !adjoining : !overlap) continue;
             const candidateEdge = w[axis] + (candidateSide ? 0 : w[size]);
-            const expectedEdge = edge + (candidateSide === atStart ? 0 : candidateSide ? GAP : -GAP);
-            if (Math.abs(candidateEdge - expectedEdge) <= 4 || Math.abs(candidateEdge - edge) <= 4) {
+            const hit = [GAP, ARRANGE_GAP].some(g => Math.abs(candidateEdge - (edge + (candidateSide === atStart ? 0 : candidateSide ? g : -g))) <= 4);
+            if (hit || Math.abs(candidateEdge - edge) <= 4) {
               participants.set(w.id, candidateSide); changed = true; break;
             }
           }

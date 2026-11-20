@@ -10,8 +10,8 @@ const w = (id: string, x: number, y: number, locked = false): Widget => ({ id, t
 describe("Rangschikken", () => {
   it("geeft het gecombineerde stoplicht dezelfde helft als lesplanning", () => {
     const out = arrange([{ ...w("signal", 0, 0), type: "stoplicht" }, w("plan", 0, 0)], 1366, 616, false);
-    expect(out[0]).toMatchObject({ x: 16, y: 16, w: 659, h: 584 });
-    expect(out[1]).toMatchObject({ x: 691, y: 16, w: 659, h: 584 });
+    expect(out[0]).toMatchObject({ x: 10, y: 10, w: 668, h: 596 });
+    expect(out[1]).toMatchObject({ x: 688, y: 10, w: 668, h: 596 });
   });
   it("vergrendelde widgets blijven staan en niets overlapt", () => {
     const ws = [w("a", 0, 0), w("b", 0, 0), w("c", 0, 0), w("lock", 500, 200, true)];
@@ -21,29 +21,29 @@ describe("Rangschikken", () => {
       for (let j = i + 1; j < out.length; j++) expect(intersects(rectOf(out[i]!), rectOf(out[j]!))).toBe(false);
   });
   for (const [width, height] of [[1366, 768], [1920, 1080]] as const) {
-    it(`vult ${width}×${height} zonder overlap, met 16 px tussenruimte en tot 6 widgets binnen één bord`, () => {
+    it(`vult ${width}×${height} zonder overlap, met 10 px tussenruimte en tot 6 widgets binnen één bord`, () => {
       const bh = height - HEADER_H - DOCK_RESERVE;
       for (const count of [1, 2, 3, 4, 6, 7, 12, 19, 30]) {
         const out = arrange(Array.from({ length: count }, (_, i) => w(String(i), 0, 0)), width, bh, false);
-        expect(Math.min(...out.map((item) => item.x))).toBe(16);
-        expect(Math.min(...out.map((item) => item.y))).toBe(16);
-        expect(Math.max(...out.map((item) => item.x + item.w))).toBeGreaterThanOrEqual(width - 17);
-        expect(Math.max(...out.map((item) => item.y + item.h))).toBeGreaterThanOrEqual(bh - 17);
+        expect(Math.min(...out.map((item) => item.x))).toBe(10);
+        expect(Math.min(...out.map((item) => item.y))).toBe(10);
+        expect(Math.max(...out.map((item) => item.x + item.w))).toBeGreaterThanOrEqual(width - 11);
+        expect(Math.max(...out.map((item) => item.y + item.h))).toBeGreaterThanOrEqual(bh - 11);
         for (const [i, item] of out.entries()) {
-          expect(item.x + item.w).toBeLessThanOrEqual(width - 16);
+          expect(item.x + item.w).toBeLessThanOrEqual(width - 10);
           expect(item.h).toBeGreaterThanOrEqual(200);
           if (count <= 6) expect(item.y + item.h).toBeLessThanOrEqual(bh);
-          for (const other of out.slice(i + 1)) expect(intersects(rectOf(item), rectOf(other), 15.9)).toBe(false);
+          for (const other of out.slice(i + 1)) expect(intersects(rectOf(item), rectOf(other), 9.9)).toBe(false);
         }
       }
     });
   }
   it("1 widget vult het bord, 2 widgets staan naast elkaar", () => {
     const [one] = arrange([w("a", 0, 0)], 1280, 700, false);
-    expect(one).toMatchObject({ x: 16, y: 16, w: 1248, h: 668, scale: 1 });
+    expect(one).toMatchObject({ x: 10, y: 10, w: 1260, h: 680, scale: 1 });
     const two = arrange([w("a", 0, 0), w("b", 0, 0)], 1280, 700, false);
-    expect(two[0]!.w).toBe(616);
-    expect(two[1]!.x).toBe(648);
+    expect(two[0]!.w).toBe(625);
+    expect(two[1]!.x).toBe(645);
     expect(two[1]!.h).toBe(668);
   });
 });
