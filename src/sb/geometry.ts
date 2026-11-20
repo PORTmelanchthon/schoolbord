@@ -175,7 +175,7 @@ export function smartRects(types: string[], bw: number, bh: number): Rect[] {
   const groot = types.map((t, i) => [t, i] as const).filter(([t]) => GROTE_WIDGETS.has(t)).map(([, i]) => i);
   const klein = types.map((_, i) => i).filter((i) => !groot.includes(i));
   if (!groot.length || !klein.length || bw < 700) return tileRects(types.length, bw, bh);
-  const toolW = groot.length === 1 && klein.length > 1 ? Math.floor((bw - GAP * 3) / 2) : 300;
+  const toolW = groot.length === 1 && klein.length > 1 ? Math.floor((bw - GAP * 3) / 2) : bw >= 1200 ? 340 : 300;
   const contentW = bw - toolW - GAP * 3;
   const columnW = (contentW - GAP * (groot.length - 1)) / groot.length;
   const height = Math.max(420, bh - GAP * 2);
@@ -188,7 +188,7 @@ export function smartRects(types: string[], bw: number, bh: number): Rect[] {
     return out;
   }
   groot.forEach((idx, i) => { out[idx] = { x: GAP + i * (columnW + GAP), y: GAP, w: columnW, h: height }; });
-  const toolH = Math.max(300, Math.min(380, (height - GAP * (klein.length - 1)) / klein.length));
+  const toolH = Math.max(300, Math.min(460, (height - GAP * (klein.length - 1)) / klein.length));
   klein.forEach((idx, i) => { out[idx] = { x: bw - GAP - toolW, y: GAP + i * (toolH + GAP), w: toolW, h: toolH }; });
   return out;
 }

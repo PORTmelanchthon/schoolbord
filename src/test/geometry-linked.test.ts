@@ -5,11 +5,11 @@ import type { Widget } from "@/sb/types";
 const minimum = () => ({ w: 280, h: 200 });
 const widget = (id: string, x: number, y: number, w: number, h: number): Widget => ({ id, type: "test", x, y, w, h, scale: 1, z: 1, locked: false, collapsed: false, data: {} });
 describe("inhoud en gekoppelde randen", () => {
-  it("Lesplanning en Vandaag staan op volle hoogte naast een 300 px geluidsmeter", () => {
+  it("Lesplanning en Vandaag staan op volle hoogte naast een 340 px geluidsmeter op een breed bord", () => {
     const [planning, vandaag, meter] = smartRects(["planning", "vandaag", "geluidsmeter"], 1359, 890);
     expect(planning).toMatchObject({ y: 16, h: 858 });
     expect(vandaag).toMatchObject({ y: 16, h: 858 });
-    expect(meter).toMatchObject({ w: 300, h: 380, x: 1043 });
+    expect(meter).toMatchObject({ w: 340, h: 460, x: 1003 });
     expect(planning && vandaag && planning.x + planning.w + GAP).toBe(vandaag?.x);
     expect(vandaag && meter && vandaag.x + vandaag.w + GAP).toBe(meter?.x);
   });

@@ -36,7 +36,7 @@ export function Timer({ data, update }: WidgetProps) {
   const ss = String(totalS % 60).padStart(2, "0");
   const digits = [mm[0], mm[1], ss[0], ss[1]];
   const steps = [600000, 60000, 10000, 1000];
-  const step = "w-full rounded-lg bg-muted py-1 text-xl font-bold leading-none hover:bg-muted/70 active:scale-95";
+  const step = "w-full rounded-lg bg-muted py-0 text-base font-bold leading-none hover:bg-muted/70 active:scale-95";
 
   const total = Math.max(data.laatst || 0, left, 1);
   const frac = Math.min(1, left / total);
@@ -72,14 +72,14 @@ export function Timer({ data, update }: WidgetProps) {
   }
 
   return (
-    <div tabIndex={0} onKeyDown={spatie} className={cn("flex h-full flex-col items-center justify-center gap-3 p-3 text-center outline-none", pulse && "animate-pulse", data.done && "sb-flash rounded-b-xl")}>
+    <div tabIndex={0} onKeyDown={spatie} className={cn("flex h-full flex-col items-center justify-center-safe gap-1.5 p-2 text-center outline-none", pulse && "animate-pulse", data.done && "sb-flash rounded-b-xl")}>
       <div className="flex items-center gap-1" style={{ color: tone }}>
         {digits.map((d, i) => (
           <div key={i} className="flex items-center gap-1">
-            {i === 2 && <span className={cn("font-mono text-[clamp(2.5rem,min(13cqw,26cqh),16rem)] font-bold leading-none", "")}>:</span>}
-            <div className="flex w-[clamp(2.5rem,min(12cqw,24cqh),14rem)] flex-col items-center gap-1">
+            {i === 2 && <span className={cn("font-mono text-[clamp(2rem,min(12cqw,14cqh),16rem)] font-bold leading-none", "")}>:</span>}
+            <div className="flex w-[clamp(2rem,min(11cqw,13cqh),14rem)] flex-col items-center gap-1">
               <button className={cn(step, busy && "invisible")} aria-hidden={busy} tabIndex={busy ? -1 : 0} aria-label="Plus" onClick={() => add(steps[i]!)}>+</button>
-              <span className={cn("font-mono text-[clamp(2.5rem,min(13cqw,26cqh),16rem)] font-bold leading-none tabular-nums")}>{d}</span>
+              <span className={cn("font-mono text-[clamp(2rem,min(12cqw,14cqh),16rem)] font-bold leading-none tabular-nums")}>{d}</span>
               <button className={cn(step, busy && "invisible")} aria-hidden={busy} tabIndex={busy ? -1 : 0} aria-label="Min" onClick={() => add(-steps[i]!)}>−</button>
             </div>
           </div>
@@ -98,9 +98,9 @@ function TimerControls({ data, update, presets }: { data: any; update: WidgetPro
   return (
     <div className="flex flex-col items-center gap-2">
       {!data.running && !data.paused && (
-        <div className="flex flex-wrap justify-center gap-1">
+        <div className="sb-timer-presets flex flex-nowrap justify-center gap-1">
           {presets.map((m) => (
-            <button key={m} className="rounded-full bg-muted px-3 py-1 text-xs font-semibold hover:bg-primary hover:text-primary-foreground"
+            <button key={m} className="whitespace-nowrap rounded-full bg-muted px-2 py-1 text-xs font-semibold hover:bg-primary hover:text-primary-foreground"
               onClick={() => update({ remaining: m * 60000, laatst: m * 60000, done: false })}>{m} min</button>
           ))}
         </div>

@@ -171,7 +171,7 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg" style={{ background: `${def.kleur}22`, color: def.kleur }}>
           <Icon className="h-4 w-4" />
         </span>
-        <span title={def.naam} className="sb-widget-title min-w-0 flex-1 truncate text-sm font-semibold text-card-foreground">{def.naam}</span>
+        <span title={def.naam} className="sb-widget-title min-w-0 flex-1 truncate text-sm font-semibold text-card-foreground">{widget.type === "timer" ? (widget.data["modus"] === "stopwatch" ? "Stopwatch" : "Timer") : def.naam}</span>
         <div className="flex shrink-0 items-center">
           <Button variant="ghost" size="icon" aria-label={widget.locked ? "Ontgrendelen" : "Vastzetten"} title={widget.locked ? "Ontgrendelen" : "Vastzetten"}
             aria-pressed={widget.locked} className={cn("h-11 w-11", widget.locked ? "bg-primary/10 text-primary" : "text-muted-foreground")} onClick={() => updateWidget(widget.id, { locked: !widget.locked })}>{widget.locked ? <Lock className="h-5 w-5" /> : <LockOpen className="h-5 w-5" />}</Button>
