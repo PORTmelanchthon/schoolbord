@@ -15,7 +15,7 @@
 - Lesson rows store phase deadlines with timingVersion 2; legacy start-time rows migrate on use without overwriting their text, and a stored lesson start anchors the countdown across reloads.
 - Score arithmetic is kept in the browser-safe `src/sb/score.ts` module so the scoreboard and tests share scoring behavior.
 - Simple permission-style classroom rules use a separate `klasregels` data field; legacy custom rule lists remain preserved in board storage.
-- Widget placement, content-priority arrangement and linked edge resizing share browser-safe geometry helpers; resize updates geometry atomically while preserving live widget data so adjacent panels never cover each other during a shared-edge resize.
+- Widget placement, content-priority arrangement (repeat clicks cycle smart → mirrored → equal grid, fitted to one board) and linked edge resizing share browser-safe geometry helpers; resize updates geometry atomically while preserving live widget data so adjacent panels never cover each other during a shared-edge resize.
 - Vandaag uses the existing per-class widget data and persistence; no separate storage mechanism is needed.
 
 - Atlas rendering uses browser-safe Equal Earth helpers and separate source layers under src/data/ak; reuse them so map backgrounds and lessons stay aligned.

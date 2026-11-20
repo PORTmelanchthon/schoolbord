@@ -62,6 +62,7 @@ export function validateTab(t: unknown): Tab | null {
     strokes,
     background: validateBackground(o.background),
     arranged: o.arranged === true,
+    arrangeVariant: typeof o.arrangeVariant === "number" && o.arrangeVariant >= 0 && o.arrangeVariant < 3 ? Math.floor(o.arrangeVariant) : 0,
     viewport: o.viewport && typeof o.viewport.w === "number" && typeof o.viewport.h === "number" && o.viewport.w > 0 && o.viewport.h > 0 ? { w: o.viewport.w, h: o.viewport.h } : undefined,
   };
 }
@@ -254,7 +255,7 @@ export const useBoard = create<Store>((set, get) => ({
       );
       const all = [...tab.widgets,widget];
       const collision = tab.widgets.some(o => o.x < widget.x + widget.w && o.x + o.w * o.scale > widget.x && o.y < widget.y + widget.h && o.y + o.h * o.scale > widget.y);
-      return mapActive(s, (t) => ({ ...t, viewport:{w:b.w,h:b.h}, arranged: collision || t.arranged, widgets: collision ? arrange(all,b.w,b.h,b.mobile) : all }));
+      return mapActive(s, (t) => ({ ...t, viewport:{w:b.w,h:b.h}, arranged: collision || t.arranged, widgets: collision ? arrange(all,b.w,b.h,b.mobile,t.arrangeVariant ?? 0) : all }));
     }),
   updateWidget: (id, patch) => set((s) => {const b=boardSize();return mapActive(s,t=>({...t,viewport:{w:b.w,h:b.h},widgets:t.widgets.map(w=>w.id===id?{...w,...patch}:w)}));}),
   updateGeometry: (widgets) => set(s => {
@@ -285,14 +286,14 @@ export const useBoard = create<Store>((set, get) => ({
       if(t.id!==s.activeTabId)return t;
       const old=t.viewport;
       let widgets=t.widgets.map(w=>old?{...w,x:w.x*b.w/old.w,y:w.y*b.h/old.h,w:w.w*b.w/old.w,h:w.h*b.h/old.h}:w);
-      if(b.mobile || t.arranged) widgets=arrange(widgets,b.w,b.h,b.mobile);
+      if(b.mobile || t.arranged) widgets=arrange(widgets,b.w,b.h,b.mobile,t.arrangeVariant ?? 0);
       else widgets=widgets.map(w=>clampWidget({...w,scale:1,w:Math.min(b.w-32,Math.max(280,w.w*w.scale)),h:Math.max(300,w.h*w.scale)},b.w,b.h,true));
       return {...t,viewport:{w:b.w,h:b.h},widgets};
     })};
   }),
   arrangeAll: () => {
     const b = boardSize();
-    set((s) => ({ ...mapActive(s, (t) => ({ ...t, arranged:true, viewport:{w:b.w,h:b.h}, widgets: arrange(t.widgets, b.w, b.h, b.mobile) })), arranging: true }));
+    set((s) => ({ ...mapActive(s, (t) => { const v = t.arranged ? ((t.arrangeVariant ?? 0) + 1) % 3 : 0; return { ...t, arranged:true, arrangeVariant: v, viewport:{w:b.w,h:b.h}, widgets: arrange(t.widgets, b.w, b.h, b.mobile, v) }; }), arranging: true }));
     setTimeout(() => get().setUI({ arranging: false }), 260);
   },
   setStrokes: (strokes) => set((s) => mapActive(s, (t) => ({ ...t, strokes }))),

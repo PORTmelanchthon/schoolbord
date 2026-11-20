@@ -5,13 +5,25 @@ import type { Widget } from "@/sb/types";
 const minimum = () => ({ w: 280, h: 200 });
 const widget = (id: string, x: number, y: number, w: number, h: number): Widget => ({ id, type: "test", x, y, w, h, scale: 1, z: 1, locked: false, collapsed: false, data: {} });
 describe("inhoud en gekoppelde randen", () => {
-  it("Lesplanning en Vandaag staan op volle hoogte naast een 340 px geluidsmeter op een breed bord", () => {
+  it("2 groot + 1 klein: 40/40/20 op volle hoogte", () => {
     const [planning, vandaag, meter] = smartRects(["planning", "vandaag", "geluidsmeter"], 1359, 890);
-    expect(planning).toMatchObject({ y: 16, h: 858 });
-    expect(vandaag).toMatchObject({ y: 16, h: 858 });
-    expect(meter).toMatchObject({ w: 340, h: 460, x: 1003 });
-    expect(planning && vandaag && planning.x + planning.w + GAP).toBe(vandaag?.x);
-    expect(vandaag && meter && vandaag.x + vandaag.w + GAP).toBe(meter?.x);
+    expect(planning?.h).toBe(858); expect(meter?.h).toBe(858);
+    expect(meter!.w).toBeLessThan(planning!.w / 1.5);
+    expect(planning!.x + planning!.w + GAP).toBeCloseTo(vandaag!.x, -1);
+  });
+  it("1 groot + 2 klein: 50% links, twee kwarten rechts", () => {
+    const [plan, a, b] = smartRects(["planning", "stoplicht", "timer"], 1359, 890);
+    expect(Math.abs(plan!.w - a!.w)).toBeLessThan(20);
+    expect(a!.x).toBe(b!.x); expect(b!.y).toBeGreaterThan(a!.y);
+  });
+  it("alles past altijd binnen één bord, ook met 4 tools", () => {
+    const rs = smartRects(["planning", "stoplicht", "klok", "timer", "geluiden"], 1359, 890);
+    for (const r of rs) { expect(r.y + r.h).toBeLessThanOrEqual(890); expect(r.x + r.w).toBeLessThanOrEqual(1359); }
+  });
+  it("tweede klik spiegelt, derde klik geeft gelijk raster", () => {
+    const t = ["planning", "stoplicht", "timer"];
+    expect(smartRects(t, 1359, 890, 1)[0]!.x).toBeGreaterThan(600);
+    const g = smartRects(t, 1359, 890, 2); expect(g[0]!.w).toBe(g[1]!.w);
   });
   it("een gedeelde verticale lijn krimpt twee gestapelde buren tegelijk", () => {
     const rows = [widget("boven", 16, 16, 500, 300), widget("onder", 16, 332, 500, 300), widget("rechts", 532, 16, 300, 616)];

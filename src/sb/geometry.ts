@@ -33,7 +33,7 @@ export function clampWidget(w: Widget, bw: number, bh: number, mobile = false): 
 }
 
 /** Rangschikken: vergrendelde widgets blijven staan, de rest wordt rij voor rij geplaatst. */
-export function arrange(widgets: Widget[], bw: number, bh: number, mobile: boolean): Widget[] {
+export function arrange(widgets: Widget[], bw: number, bh: number, mobile: boolean, variant = 0): Widget[] {
   const locked = widgets.filter((w) => w.locked);
   const free = widgets.filter((w) => !w.locked);
   const lockedRects = locked.map(rectOf);
@@ -59,7 +59,7 @@ export function arrange(widgets: Widget[], bw: number, bh: number, mobile: boole
 
   // Alle vrije widgets krijgen een gelijkwaardig deel, ook het gecombineerde stoplicht.
   if (!locked.length && free.length > 0) {
-    const tiles = smartRects(free.map((w) => w.type), bw, bh);
+    const tiles = smartRects(free.map((w) => w.type), bw, bh, variant);
     const placed = new Map(free.map((w, i) => {
       const r = tiles[i] ?? rectOf(w);
       return [w.id, { ...w, x: r.x, y: r.y, w: r.w, h: r.h, scale: 1, collapsed: false }] as const;
@@ -170,26 +170,37 @@ export function findFreeSpot(widgets: Widget[], width: number, height: number, b
 /** Inhoud krijgt voorrang op compacte hulpmiddelen. */
 export const GROTE_WIDGETS = new Set(["vandaag", "planning", "screenshot", "nieuws", "aardrijkskunde", "natuurkunde", "scheikunde", "kaarten", "krijtbord", "notities", "galgje", "stl", "media", "periodiek", "tijdvakken"]);
 
-/** Inhoud naast elkaar op volle hoogte; tools in een compacte zijstrook. */
-export function smartRects(types: string[], bw: number, bh: number): Rect[] {
+/** Rasterindeling die altijd binnen één bord past (geen scrollen). */
+function fitGrid(n: number, x0: number, bw: number, bh: number, cols: number): Rect[] {
+  const rows = Math.ceil(n / cols);
+  const cw = (bw - GAP * (cols + 1)) / cols, ch = Math.max(200, (bh - GAP * (rows + 1)) / rows);
+  return Array.from({ length: n }, (_, i) => {
+    const r = Math.floor(i / cols), c = i % cols;
+    return { x: Math.floor(x0 + GAP + c * (cw + GAP)), y: Math.floor(GAP + r * (ch + GAP)), w: Math.floor(cw), h: Math.floor(ch) };
+  });
+}
+
+export const ARRANGE_VARIANTS = 3;
+
+/** Slim: 1 groot = 50/25/25, 2 groot = 40/40/20, tools in max 2 kolommen. Variant 1 = gespiegeld, 2 = gelijk raster. */
+export function smartRects(types: string[], bw: number, bh: number, variant = 0): Rect[] {
+  const n = types.length;
   const groot = types.map((t, i) => [t, i] as const).filter(([t]) => GROTE_WIDGETS.has(t)).map(([, i]) => i);
   const klein = types.map((_, i) => i).filter((i) => !groot.includes(i));
-  if (!groot.length || !klein.length || bw < 700) return tileRects(types.length, bw, bh);
-  const toolW = groot.length === 1 && klein.length > 1 ? Math.floor((bw - GAP * 3) / 2) : bw >= 1200 ? 340 : 300;
-  const contentW = bw - toolW - GAP * 3;
-  const columnW = (contentW - GAP * (groot.length - 1)) / groot.length;
-  const height = Math.max(420, bh - GAP * 2);
-  const out = tileRects(types.length, bw, bh);
-  if (columnW < 340) {
-    // Geen smalle tekstkolommen op tablets: volledige breedte, scrollen alleen op het bord.
-    groot.forEach((idx, i) => { out[idx] = { x: GAP, y: GAP + i * (height + GAP), w: bw - GAP * 2, h: height }; });
-    const tools = tileRects(klein.length, bw, Math.min(bh, 420));
-    klein.forEach((idx, i) => { const r = tools[i]; if (r) out[idx] = { ...r, y: r.y + groot.length * (height + GAP) }; });
-    return out;
-  }
-  groot.forEach((idx, i) => { out[idx] = { x: GAP + i * (columnW + GAP), y: GAP, w: columnW, h: height }; });
-  const toolH = Math.max(300, Math.min(460, (height - GAP * (klein.length - 1)) / klein.length));
-  klein.forEach((idx, i) => { out[idx] = { x: bw - GAP - toolW, y: GAP + i * (toolH + GAP), w: toolW, h: toolH }; });
+  const gridCols = Math.max(1, Math.min(n <= 4 ? Math.min(n, n === 4 ? 2 : n) : Math.ceil(Math.sqrt(n * bw / bh)), Math.floor((bw - GAP) / (280 + GAP))));
+  if (variant % 3 === 2 || !groot.length || !klein.length || bw < 700) return fitGrid(n, 0, bw, bh, gridCols);
+  const toolCols = klein.length >= 3 ? 2 : 1;
+  const inner = bw - GAP;
+  const frac = groot.length === 1 ? 0.5 : toolCols === 2 ? 0.4 : 0.2;
+  const toolW = Math.max(toolCols * (280 + GAP), Math.round(inner * frac));
+  const contentW = bw - toolW;
+  const colW = (contentW - GAP * (groot.length + 1)) / groot.length;
+  if (colW < 320) return fitGrid(n, 0, bw, bh, gridCols);
+  const mirror = variant % 3 === 1;
+  const out: Rect[] = new Array(n);
+  const cx = mirror ? toolW - GAP : 0, tx = mirror ? 0 : contentW - GAP;
+  fitGrid(groot.length, cx, contentW + GAP, bh, groot.length).forEach((r, i) => { out[groot[i]!] = r; });
+  fitGrid(klein.length, tx, toolW + GAP, bh, toolCols).forEach((r, i) => { out[klein[i]!] = r; });
   return out;
 }
 

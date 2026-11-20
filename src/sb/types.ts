@@ -33,6 +33,7 @@ export interface Tab {
   background?: BackgroundSettings | undefined;
   viewport?: { w: number; h: number } | undefined;
   arranged?: boolean | undefined;
+  arrangeVariant?: number | undefined;
 }
 
 export interface BackgroundSettings {
