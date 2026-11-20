@@ -33,7 +33,7 @@ export function Vandaag({ data, update }: WidgetProps) {
           {editing ? <input aria-label="Lesdoel" placeholder="Aan het eind van de les kun je…" value={data.lesdoel ?? ""} onChange={(e) => update({ lesdoel: e.target.value.replace(/[\r\n]/g, " ") })} className={cn(field, "text-foreground")} />
             : <p className="sb-today-goal font-bold">{data.lesdoel || "Nog geen lesdoel"}</p>}
         </section>
-        <section className="sb-today-card flex-1 rounded-2xl border bg-card p-4">
+        <section className="sb-today-card min-h-0 rounded-2xl border bg-card p-4" style={{ flex: `${Math.max(1, editing ? lines(data.programma).length : programma.length)} 1 0` }}>
           <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold uppercase text-primary"><ListChecks className="h-5 w-5" />Programma{!editing && programma.length > 0 && <span className="ml-auto text-xs normal-case text-muted-foreground">{klaar.filter((k) => k < programma.length).length}/{programma.length} klaar</span>}</h2>
           {editing ? <textarea aria-label="Programma" rows={3} placeholder={"Eén onderdeel per regel\nUitleg\nOpdracht 1 t/m 4"} value={data.programma ?? ""} onChange={(e) => update({ programma: e.target.value, klaar: [] })} className={cn(field, "field-sizing-content min-h-24 resize-none")} />
             : programma.length ? <ul className="sb-today-list space-y-1">{programma.map((line, i) => { const done = klaar.includes(i); return <li key={i}>
@@ -43,7 +43,7 @@ export function Vandaag({ data, update }: WidgetProps) {
               </button></li>; })}</ul>
             : <p className="text-muted-foreground">Tik op Bewerken om het programma te vullen.</p>}
         </section>
-        <section className="sb-today-card rounded-2xl border-2 border-accent/60 bg-accent/10 p-4 flex-1">
+        <section className="sb-today-card rounded-2xl border-2 border-accent/60 bg-accent/10 p-4 min-h-0" style={{ flex: `${Math.max(1, huiswerk.length)} 1 0` }}>
           <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold uppercase text-accent"><NotebookPen className="h-5 w-5" />Huiswerk</h2>
           {editing ? <textarea aria-label="Huiswerk" rows={3} placeholder="Bijv. leren blz. 12–14" value={data.huiswerk ?? ""} onChange={(e) => update({ huiswerk: e.target.value })} className={cn(field, "field-sizing-content min-h-24 resize-none")} />
             : huiswerk.length ? <ul className="sb-today-list space-y-1">{huiswerk.map((line, i) => <li key={i} className="flex gap-3"><span className="text-accent">•</span><span className="min-w-0">{line}</span></li>)}</ul>
