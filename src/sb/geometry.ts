@@ -243,7 +243,8 @@ export function resizeLinked(widgets: Widget[], id: string, dir: ResizeDir, dx: 
     const edge = target[axis] + (atStart ? 0 : target[size]);
     const participants = new Map<string, boolean>([[id, atStart]]);
     // Verbonden segmenten op dezelfde lijn, ook één buur naast twee gestapelde widgets.
-    let changed = true;
+    // Alleen kolomranden (links/rechts) zijn gekoppeld; hoogte is per widget vrij.
+    let changed = horizontal;
     while (changed) {
       changed = false;
       for (const w of widgets) {

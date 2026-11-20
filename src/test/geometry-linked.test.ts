@@ -35,10 +35,10 @@ describe("inhoud en gekoppelde randen", () => {
     const next = resizeLinked(rows, "rechts", "w", -400, 0, 1000, 800, minimum);
     expect(next.map(w => [w.x, w.w])).toEqual([[16, 280], [312, 520]]);
   });
-  it("een horizontale deelrand maakt de onderste buur kleiner", () => {
+  it("een horizontale rand schaalt alleen het widget zelf", () => {
     const rows = [widget("boven", 16, 16, 500, 300), widget("onder", 16, 332, 500, 300)];
     const next = resizeLinked(rows, "boven", "s", 0, 80, 1000, 800, minimum);
-    expect(next.map(w => [w.y, w.h])).toEqual([[16, 380], [412, 220]]);
+    expect(next.map(w => [w.y, w.h])).toEqual([[16, 380], [332, 300]]);
   });
   it("vastgezette buren verhinderen het verschuiven van hun gedeelde rand", () => {
     const rows = [widget("links", 16, 16, 500, 600), { ...widget("rechts", 532, 16, 300, 600), locked: true }];
@@ -52,6 +52,6 @@ describe("inhoud en gekoppelde randen", () => {
   it("een hoek beweegt beide deelranden zonder diagonale buren te vervormen", () => {
     const rows = [widget("a",16,16,400,300),widget("b",432,16,400,300),widget("c",16,332,400,300),widget("d",432,332,400,300)];
     const next = resizeLinked(rows,"a","se",40,50,1000,800,minimum);
-    expect(next.map(w=>[w.x,w.y,w.w,w.h])).toEqual([[16,16,440,350],[472,16,360,350],[16,382,440,250],[472,382,360,250]]);
+    expect(next.map(w=>[w.x,w.y,w.w,w.h])).toEqual([[16,16,440,350],[472,16,360,300],[16,332,440,300],[472,332,360,300]]);
   });
 });
