@@ -37,6 +37,10 @@
 - Controle: 8 tests geslaagd; driepagina-PDF openen, schermvullend lezen, deelknoppen, paginawissel, zoom, herladen en vervangen door afbeelding; 1366×768 en 393×706 gecontroleerd zonder browserfouten. Geen fysieke klas-/digibordtest; lage-resolutie screenshots krijgen door vergroten geen extra detail.
 
 ## Huidige ronde
+- [x] Inhoudswidgets naast elkaar op volle hoogte, compacte tools in een smalle zijstrook
+- [x] Gedeelde widgetranden gekoppeld schalen zonder overlap, met minimumafmetingen
+- [x] Indeling en horizontaal/verticaal schalen testen en in het bord controleren
+- Controle: 87 tests geslaagd; Lesplanning/Vandaag/Geluidsmeter toevoegen, rangschikken, gedeelde randen horizontaal en verticaal verslepen, maten na herladen behouden en telefoonbreedte gecontroleerd zonder browserfouten. Geen fysiek digibord getest.
 - [x] PORT-logo: witte hoekjes weg, letters wit op transparant voor oranje balk
 - [x] Klas-kiezerknop meekleurt met gekleurde bovenbalk
 - [x] Schoollogo-keuzes in het instellingenmenu; bovenbalk kleurt mee met automatische contrastkleur

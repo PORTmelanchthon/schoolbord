@@ -167,32 +167,89 @@ export function findFreeSpot(widgets: Widget[], width: number, height: number, b
   return { x: clamp((last?.x ?? 0) + 40, 0, bw - width), y: clamp((last?.y ?? 0) + 40, 0, bh - height) };
 }
 
-/** Widgets die veel ruimte nodig hebben krijgen bij rangschikken de helft van het bord. */
+/** Inhoud krijgt voorrang op compacte hulpmiddelen. */
 export const GROTE_WIDGETS = new Set(["vandaag", "planning", "screenshot", "nieuws", "aardrijkskunde", "natuurkunde", "scheikunde", "kaarten", "krijtbord", "notities", "galgje", "stl", "media", "periodiek", "tijdvakken"]);
 
-function regio(n: number, x: number, w: number, bh: number, kolommen?: number): Rect[] {
-  if (n <= 0) return [];
-  const cols = kolommen ?? (n <= 3 ? 1 : 2);
-  const rows = Math.ceil(n / cols);
-  const ch = Math.max(200, (bh - GAP * (rows + 1)) / rows);
-  const cw = (w - GAP * (cols + 1)) / cols;
-  return Array.from({ length: n }, (_, i) => ({
-    x: Math.floor(x + GAP + (i % cols) * (cw + GAP)), y: Math.floor(GAP + Math.floor(i / cols) * (ch + GAP)), w: Math.floor(cw), h: Math.floor(ch),
-  }));
-}
-
-/** Slim rangschikken: grote widgets links (half bord), compacte tools rechts in kwarten. */
+/** Inhoud naast elkaar op volle hoogte; tools in een compacte zijstrook. */
 export function smartRects(types: string[], bw: number, bh: number): Rect[] {
   const groot = types.map((t, i) => [t, i] as const).filter(([t]) => GROTE_WIDGETS.has(t)).map(([, i]) => i);
   const klein = types.map((_, i) => i).filter((i) => !groot.includes(i));
   if (!groot.length || !klein.length || bw < 700) return tileRects(types.length, bw, bh);
-  const links = Math.round(bw * (groot.length >= 2 ? 0.6 : 0.5)) + GAP / 2;
-  const a = regio(groot.length, 0, links, bh, groot.length >= 3 ? 2 : 1);
-  const b = regio(klein.length, links - GAP, bw - links + GAP, bh);
-  const out: Rect[] = new Array(types.length);
-  groot.forEach((idx, i) => (out[idx] = a[i]!));
-  klein.forEach((idx, i) => (out[idx] = b[i]!));
+  const toolW = groot.length === 1 && klein.length > 1 ? Math.floor((bw - GAP * 3) / 2) : 300;
+  const contentW = bw - toolW - GAP * 3;
+  const columnW = (contentW - GAP * (groot.length - 1)) / groot.length;
+  const height = Math.max(420, bh - GAP * 2);
+  const out = tileRects(types.length, bw, bh);
+  if (columnW < 340) {
+    // Geen smalle tekstkolommen op tablets: volledige breedte, scrollen alleen op het bord.
+    groot.forEach((idx, i) => { out[idx] = { x: GAP, y: GAP + i * (height + GAP), w: bw - GAP * 2, h: height }; });
+    const tools = tileRects(klein.length, bw, Math.min(bh, 420));
+    klein.forEach((idx, i) => { const r = tools[i]; if (r) out[idx] = { ...r, y: r.y + groot.length * (height + GAP) }; });
+    return out;
+  }
+  groot.forEach((idx, i) => { out[idx] = { x: GAP + i * (columnW + GAP), y: GAP, w: columnW, h: height }; });
+  const toolH = Math.max(300, Math.min(380, (height - GAP * (klein.length - 1)) / klein.length));
+  klein.forEach((idx, i) => { out[idx] = { x: bw - GAP - toolW, y: GAP + i * (toolH + GAP), w: toolW, h: toolH }; });
   return out;
+}
+
+export type ResizeDir = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
+export type WidgetMinimum = (type: string) => { w: number; h: number };
+
+/** Deelranden bewegen als één lijn; vrije randen blijven vrij te schalen. */
+export function resizeLinked(widgets: Widget[], id: string, dir: ResizeDir, dx: number, dy: number, bw: number, bh: number, minimum: WidgetMinimum): Widget[] {
+  const target = widgets.find(w => w.id === id);
+  if (!target || target.locked) return widgets;
+  let result = widgets.map(w => ({ ...w }));
+  for (const axis of ["x", "y"] as const) {
+    const horizontal = axis === "x";
+    const start = horizontal ? "w" : "n", end = horizontal ? "e" : "s";
+    const size = horizontal ? "w" : "h";
+    const other = horizontal ? "y" : "x", otherSize = horizontal ? "h" : "w";
+    const atStart = dir.includes(start);
+    if ((!atStart && !dir.includes(end)) || (!horizontal && target.collapsed)) continue;
+    const edge = target[axis] + (atStart ? 0 : target[size]);
+    const participants = new Map<string, boolean>([[id, atStart]]);
+    // Verbonden segmenten op dezelfde lijn, ook één buur naast twee gestapelde widgets.
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const w of widgets) {
+        if (participants.has(w.id) || w.collapsed) continue;
+        for (const [pid, side] of participants) {
+          const p = widgets.find(v => v.id === pid);
+          if (!p) continue;
+          const overlap = p[other] < w[other] + w[otherSize] && w[other] < p[other] + p[otherSize];
+          const adjoining = Math.abs(p[other] + p[otherSize] + GAP - w[other]) <= 4 || Math.abs(w[other] + w[otherSize] + GAP - p[other]) <= 4;
+          for (const candidateSide of [side, !side]) {
+            if (candidateSide === side ? !overlap && !adjoining : !overlap) continue;
+            const candidateEdge = w[axis] + (candidateSide ? 0 : w[size]);
+            const expectedEdge = edge + (candidateSide === atStart ? 0 : candidateSide ? GAP : -GAP);
+            if (Math.abs(candidateEdge - expectedEdge) <= 4 || Math.abs(candidateEdge - edge) <= 4) {
+              participants.set(w.id, candidateSide); changed = true; break;
+            }
+          }
+          if (participants.has(w.id)) break;
+        }
+      }
+    }
+    let lo = -Infinity, hi = Infinity;
+    for (const w of widgets) {
+      const side = participants.get(w.id);
+      if (side === undefined) continue;
+      if (w.locked) { lo = Math.max(lo, 0); hi = Math.min(hi, 0); }
+      const min = Math.min(w[size], minimum(w.type)[size]);
+      if (side) { lo = Math.max(lo, -w[axis]); hi = Math.min(hi, w[size] - min); }
+      else { lo = Math.max(lo, min - w[size]); hi = Math.min(hi, Math.max(w[axis] + w[size], horizontal ? bw : bh) - w[axis] - w[size]); }
+    }
+    const delta = Math.min(hi, Math.max(lo, horizontal ? dx : dy));
+    result = result.map(w => {
+      const side = participants.get(w.id);
+      if (side === undefined) return w;
+      return { ...w, [axis]: w[axis] + (side ? delta : 0), [size]: w[size] + (side ? -delta : delta), scale: 1 };
+    });
+  }
+  return result;
 }
 
 /** Windows-achtig vastklikken: zijkant = helft, hoek = kwart, bovenkant midden = heel bord. */

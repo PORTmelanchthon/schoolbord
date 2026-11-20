@@ -140,6 +140,7 @@ interface Actions {
   importBackup: (state: BoardState) => void;
   addWidget: (type: string, size: { w: number; h: number }, data: unknown) => void;
   updateWidget: (id: string, patch: Partial<Widget>) => void;
+  updateGeometry: (widgets: Widget[]) => void;
   updateData: (id: string, patch: Record<string, unknown>) => void;
   removeWidget: (id: string) => void;
   restoreWidget: (w: Widget) => void;
@@ -256,6 +257,14 @@ export const useBoard = create<Store>((set, get) => ({
       return mapActive(s, (t) => ({ ...t, viewport:{w:b.w,h:b.h}, arranged: collision || t.arranged, widgets: collision ? arrange(all,b.w,b.h,b.mobile) : all }));
     }),
   updateWidget: (id, patch) => set((s) => {const b=boardSize();return mapActive(s,t=>({...t,viewport:{w:b.w,h:b.h},widgets:t.widgets.map(w=>w.id===id?{...w,...patch}:w)}));}),
+  updateGeometry: (widgets) => set(s => {
+    const b = boardSize();
+    const rects = new Map(widgets.map(w => [w.id, w]));
+    return mapActive(s, t => ({ ...t, arranged: false, viewport: { w: b.w, h: b.h }, widgets: t.widgets.map(w => {
+      const r = rects.get(w.id);
+      return r ? { ...w, x: r.x, y: r.y, w: r.w, h: r.h, scale: 1 } : w;
+    }) }));
+  }),
   updateData: (id, patch) =>
     set((s) => mapWidget(s, id, (w) => ({ ...w, data: { ...w.data, ...patch } }))),
   restoreWidget: (w) =>

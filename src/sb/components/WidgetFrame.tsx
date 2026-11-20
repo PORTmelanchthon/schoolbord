@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import type { Rect, Widget } from "../types";
 import { REGISTRY } from "../registry";
 import { boardSize, useBoard } from "../store";
-import { HEADER_H, TITLE_H, clampWidget, snapZone } from "../geometry";
+import { HEADER_H, TITLE_H, clampWidget, snapZone, resizeLinked } from "../geometry";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
@@ -35,7 +35,7 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
   const def = REGISTRY[widget.type];
   const bordstijl = useBoard((s) => s.settings.bordstijl);
   const arranging = useBoard((s) => s.arranging);
-  const { updateWidget, updateData, removeWidget, restoreWidget, bringToFront } = useBoard.getState();
+  const { updateWidget, updateGeometry, updateData, removeWidget, restoreWidget, bringToFront } = useBoard.getState();
   const [gear, setGear] = useState(false);
   const [more, setMore] = useState(false);
   const [actief, setActief] = useState(false);
@@ -75,7 +75,7 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
     return () => { if (board) board.inert = previous; window.removeEventListener("keydown", key); };
   }, [host, maxed, mode]);
   const [snap, setSnap] = useState<Rect | null>(null);
-  const drag = useRef<{ px: number; py: number; w: Widget } | null>(null);
+  const drag = useRef<{ px: number; py: number; w: Widget; widgets?: Widget[] } | null>(null);
 
   const update = useCallback((patch: Record<string, unknown>) => updateData(widget.id, patch), [updateData, widget.id]);
   const closeMore = useCallback(() => setMore(false), []);
@@ -109,7 +109,9 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
     if (widget.locked) return;
     e.stopPropagation();
     e.currentTarget.setPointerCapture(e.pointerId);
-    drag.current = { px: e.clientX, py: e.clientY, w: widget };
+    const state = useBoard.getState();
+    const widgets = state.tabs.find(t => t.id === state.activeTabId)?.widgets ?? [];
+    drag.current = { px: e.clientX, py: e.clientY, w: widget, widgets };
     (e.currentTarget as HTMLElement).dataset["dir"] = dir;
   };
   // Hoeken en randen veranderen alleen breedte en hoogte (geen schaal), zodat knoppen altijd ≥44px blijven.
@@ -117,14 +119,9 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
     const d = drag.current;
     const dir = (e.currentTarget as HTMLElement).dataset["dir"] as Dir | undefined;
     if (!d || !dir) return;
-    const o = d.w;
     const dx = e.clientX - d.px, dy = e.clientY - d.py;
-    let { x, y, w, h } = o;
-    if (dir.includes("e")) w = Math.max(def.min.w, o.w + dx);
-    if (dir.includes("w")) { w = Math.max(def.min.w, o.w - dx); x = o.x + o.w - w; }
-    if (!o.collapsed && dir.includes("s")) h = Math.max(def.min.h, o.h + dy);
-    if (!o.collapsed && dir.includes("n")) { h = Math.max(def.min.h, o.h - dy); y = o.y + o.h - h; }
-    commit({ ...o, x, y, w, h, scale: 1 });
+    const b = boardSize();
+    updateGeometry(resizeLinked(d.widgets ?? [d.w], widget.id, dir, dx, dy, b.w, b.h, type => REGISTRY[type]?.min ?? { w: 160, h: 160 }));
   };
 
   const toggleMax = () => { setMore(false); setMode(value => value ? "" : "groot"); };
@@ -209,10 +206,10 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
       {!widget.locked && !maxed && (
         <>
           {(!widget.collapsed || maxed) && (["n", "s"] as const).map((d) => (
-            <div key={d} className="absolute left-4 right-4 cursor-ns-resize touch-none" style={{ height: HANDLE, [d === "n" ? "top" : "bottom"]: -HANDLE / 2 }} onPointerDown={startResize(d)} onPointerMove={onResizeMove} onPointerUp={end} />
+            <div key={d} aria-label={d === "n" ? "Bovenrand schalen" : "Onderrand schalen"} className="absolute left-4 right-4 cursor-ns-resize touch-none" style={{ height: HANDLE, [d === "n" ? "top" : "bottom"]: -HANDLE / 2 }} onPointerDown={startResize(d)} onPointerMove={onResizeMove} onPointerUp={end} onPointerCancel={end} />
           ))}
           {(["e", "w"] as const).map((d) => (
-            <div key={d} className="absolute top-4 bottom-4 cursor-ew-resize touch-none" style={{ width: HANDLE, [d === "e" ? "right" : "left"]: -HANDLE / 2 }} onPointerDown={startResize(d)} onPointerMove={onResizeMove} onPointerUp={end} />
+            <div key={d} aria-label={d === "e" ? "Rechterrand schalen" : "Linkerrand schalen"} className="absolute top-4 bottom-4 cursor-ew-resize touch-none" style={{ width: HANDLE, [d === "e" ? "right" : "left"]: -HANDLE / 2 }} onPointerDown={startResize(d)} onPointerMove={onResizeMove} onPointerUp={end} onPointerCancel={end} />
           ))}
           {(["ne", "nw", "se", "sw"] as const).map((d) => (
             <div key={d} className={cn("absolute touch-none", d === "ne" || d === "sw" ? "cursor-nesw-resize" : "cursor-nwse-resize")}
