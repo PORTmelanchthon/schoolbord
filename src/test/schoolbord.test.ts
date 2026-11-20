@@ -44,7 +44,7 @@ describe("Rangschikken", () => {
     const two = arrange([w("a", 0, 0), w("b", 0, 0)], 1280, 700, false);
     expect(two[0]!.w).toBe(625);
     expect(two[1]!.x).toBe(645);
-    expect(two[1]!.h).toBe(668);
+    expect(two[1]!.h).toBe(680);
   });
 });
 
