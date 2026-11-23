@@ -189,7 +189,7 @@ export function findFreeSpot(widgets: Widget[], width: number, height: number, b
 }
 
 /** Inhoud krijgt voorrang op compacte hulpmiddelen. */
-export const GROTE_WIDGETS = new Set(["vandaag", "planning", "screenshot", "nieuws", "aardrijkskunde", "natuurkunde", "scheikunde", "kaarten", "krijtbord", "notities", "galgje", "stl", "media", "periodiek", "tijdvakken"]);
+export const GROTE_WIDGETS = new Set(["woordwolk", "vandaag", "planning", "screenshot", "nieuws", "aardrijkskunde", "natuurkunde", "scheikunde", "kaarten", "krijtbord", "notities", "galgje", "stl", "media", "periodiek", "tijdvakken"]);
 
 /** Rasterindeling die altijd binnen één bord past (geen scrollen). */
 function fitGrid(n: number, x0: number, bw: number, bh: number, cols: number): Rect[] {

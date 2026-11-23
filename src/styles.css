@@ -401,3 +401,16 @@ html {font-size:16px;letter-spacing:0}
 
 /* Lage timer: snelkeuzes verbergen zodat Start altijd zichtbaar blijft. */
 @container (max-height: 300px) { .sb-timer-presets { display: none; } }
+
+/* Temporary word cloud: public words and a separate private teacher surface. */
+.sb-word-tone-0 { color: var(--primary); fill: var(--primary); }
+.sb-word-tone-1 { color: var(--accent); fill: var(--accent); }
+.sb-word-tone-2 { color: var(--score-cyan); fill: var(--score-cyan); }
+.sb-word-tone-3 { color: var(--score-violet); fill: var(--score-violet); }
+.sb-word-label { animation: sb-word-arrive .35s ease-out; }
+@keyframes sb-word-arrive { from { opacity: 0; } to { opacity: 1; } }
+.sb-widget-body .sb-wolk :is(button, p, label, select, input, .text-sm) { font-size: 16px; }
+.sb-widget-body .sb-wolk .text-xs { font-size: 12px; }
+.sb-wolk, .sb-wolk-join { overflow-wrap: anywhere; }
+.sb-wolk-join input { user-select: text; }
+@media (prefers-reduced-motion: reduce) { .sb-word-label { animation: none; } }

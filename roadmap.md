@@ -1,4 +1,8 @@
 # Ronde: 2D-schoolatlas en vloeiend Schoolbord
+- [x] Woordwolk: namenlobby met vooraf goedkeuren, daarna anonieme woorden op het bord
+- [x] Rechtstreeks meedoen via QR, privéoverzicht op eigen apparaat, taalfilter en export
+- [x] Woordwolkregels en privéberichtgrens getest (15 nieuwe tests); bestaande bordtests blijven slagen
+- [ ] Echte docent-leerlingronde volledig controleren — geblokkeerd: testbrowser genereert geen bruikbare WebRTC-netwerkverbinding, ook bij een losse lokale verbindingstest. Namenlobby en mobiele meedoenpagina laden; alleen de verbindingshandshake is echt getest, geen live antwoorden tussen apparaten.
 - [x] Bestaande kaartfout herstellen en 50m Equal Earth-kaartlogica delen
 - [x] Achtergrondkiezer: basis, papier, vectorkaarten, wandkaart, eigen upload
 - [x] Per-klas achtergronden, dimmen, weergave, vergrendelen en zoom

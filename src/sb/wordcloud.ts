@@ -1,0 +1,85 @@
+/** Browser-safe rules. Session contents never enter board persistence. */
+export type Phase = "lobby" | "live" | "closed";
+export interface Participant { id: string; name: string; approved: boolean; connected: boolean }
+export interface Submission { id: string; participant: string; text: string; blocked: boolean; removed: boolean }
+export interface Vote { participant: string; word: string }
+export interface CloudWord { text: string; count: number }
+export interface Round {
+  phase: Phase; question: string; limit: number; filter: boolean;
+  people: Participant[]; submissions: Submission[]; votes: Vote[];
+}
+export interface PublicRound {
+  phase: Phase; question: string; limit: number; words: CloudWord[]; participants: number; answered: number;
+}
+export interface StudentRound extends PublicRound { approved: boolean; used: number; voted: string[] }
+export const normalizeWord = (value: string) => value.normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase("nl-NL");
+const blockedTokens = new Set(["kut", "kanker", "kankerlijer", "tering", "tyfus", "hoer", "neuk", "fuck", "shit", "bitch", "lul", "slet", "mongool", "nigger", "nigga"]);
+/** Basic filter, not a guarantee: the teacher can still remove any contribution. */
+export function inappropriate(value: string) {
+  const plain = normalizeWord(value).replace(/[013457@]/g, (c) => ({ "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a" })[c] ?? c);
+  return plain.split(/[^\p{L}]+/u).some((token) => blockedTokens.has(token));
+}
+export function newRound(question: string, limit = 3, filter = true): Round {
+  return { phase: "lobby", question: question.trim().slice(0, 160), limit: Math.max(1, Math.min(3, Math.floor(limit) || 3)), filter, people: [], submissions: [], votes: [] };
+}
+export function joinRound(round: Round, id: string, name: unknown): string | null {
+  if (round.people.some((p) => p.id === id)) return null;
+  if (round.phase !== "lobby") return "De namenronde is gesloten.";
+  if (round.people.length >= 60) return "Deze ronde is vol.";
+  if (typeof name !== "string" || !name.trim() || name.trim().length > 32 || /[\r\n\p{Cc}]/u.test(name) || inappropriate(name)) return "Kies een geschikte voornaam (maximaal 32 tekens).";
+  if (round.people.some((p) => normalizeWord(p.name) === normalizeWord(name))) return "Deze naam is al aangemeld. Voeg je eerste achternaamletter toe.";
+  round.people.push({ id, name: name.trim(), approved: false, connected: true });
+  return null;
+}
+export function approveParticipant(round: Round, id: string) {
+  if (round.phase !== "lobby") return;
+  const person = round.people.find((p) => p.id === id);
+  if (person) person.approved = true;
+}
+export function startRound(round: Round) {
+  if (round.phase !== "lobby" || !round.people.some((p) => p.approved)) return false;
+  round.phase = "live";
+  return true;
+}
+export function submitWord(round: Round, participant: string, text: unknown, id: string): string | null {
+  if (round.phase !== "live") return "De woordronde is niet open.";
+  if (!round.people.some((p) => p.id === participant && p.approved)) return "Wacht op goedkeuring van je docent.";
+  if (round.submissions.filter((s) => s.participant === participant).length >= round.limit) return "Je hebt het maximum ingestuurd.";
+  if (typeof text !== "string") return "Typ één tot drie woorden.";
+  const normalized = normalizeWord(text);
+  if (!normalized || normalized.length > 48 || normalized.split(" ").length > 3 || /[\p{Cc}<>]/u.test(normalized)) return "Typ één tot drie woorden, maximaal 48 tekens.";
+  if (round.submissions.some((s) => s.participant === participant && s.text === normalized)) return "Dit heb je al ingestuurd.";
+  const blocked = round.filter && inappropriate(normalized);
+  round.submissions.push({ id, participant, text: normalized, blocked, removed: false });
+  return blocked ? "Je antwoord is tegengehouden door het taalfilter." : null;
+}
+export function cloudWords(round: Round): CloudWord[] {
+  const counts = new Map<string, number>();
+  for (const s of round.submissions) if (!s.blocked && !s.removed) counts.set(s.text, (counts.get(s.text) ?? 0) + 1);
+  for (const v of round.votes) if (counts.has(v.word)) counts.set(v.word, (counts.get(v.word) ?? 0) + 1);
+  return [...counts].map(([text, count]) => ({ text, count })).sort((a, b) => b.count - a.count || a.text.localeCompare(b.text, "nl"));
+}
+export function voteWord(round: Round, participant: string, word: unknown): string | null {
+  if (round.phase !== "live" || !round.people.some((p) => p.id === participant && p.approved)) return "De ronde is niet open voor jou.";
+  if (typeof word !== "string" || !cloudWords(round).some((w) => w.text === word)) return "Dit woord staat niet meer op het bord.";
+  if (round.votes.some((v) => v.participant === participant && v.word === word) || round.submissions.some((s) => s.participant === participant && s.text === word)) return "Je hebt dit woord al gekozen.";
+  round.votes.push({ participant, word });
+  return null;
+}
+export function removeWord(round: Round, text: string) {
+  for (const s of round.submissions) if (s.text === text) s.removed = true;
+  round.votes = round.votes.filter((v) => v.word !== text);
+}
+export function publicRound(round: Round): PublicRound {
+  return { phase: round.phase, question: round.question, limit: round.limit, words: cloudWords(round), participants: round.people.filter((p) => p.approved).length, answered: new Set(round.submissions.map((s) => s.participant)).size };
+}
+export function studentRound(round: Round, id: string): StudentRound {
+  return { ...publicRound(round), approved: round.people.some((p) => p.id === id && p.approved), used: round.submissions.filter((s) => s.participant === id).length, voted: [...round.votes.filter((v) => v.participant === id).map((v) => v.word), ...round.submissions.filter((s) => s.participant === id).map((s) => s.text)] };
+}
+export function csvCell(value: string | number) {
+  const text = String(value);
+  return `"${(/^[=+@\-\t\r]/.test(text) ? "'" : "") + text.replace(/"/g, '""')}"`;
+}
+export function wordCsv(round: Round) {
+  return "\uFEFFWoord;Aantal\r\n" + cloudWords(round).map((w) => `${csvCell(w.text)};${w.count}`).join("\r\n");
+}
