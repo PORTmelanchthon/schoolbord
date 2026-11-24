@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import type { Rect, Widget } from "../types";
 import { REGISTRY } from "../registry";
 import { boardSize, useBoard } from "../store";
-import { HEADER_H, TITLE_H, clampWidget, snapZone, resizeLinked } from "../geometry";
+import { DOCK_RESERVE, HEADER_H, TITLE_H, clampWidget, snapZone, resizeLinked } from "../geometry";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
@@ -192,7 +192,7 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
       </div>
 
       {(!widget.collapsed || maxed) && (
-        <div className="sb-widget-body relative min-h-0 flex-1 overflow-auto rounded-xl text-card-foreground" style={{ containerType: "size", paddingBottom: maxed ? 88 : undefined }}>
+        <div className="sb-widget-body relative min-h-0 flex-1 overflow-auto rounded-xl text-card-foreground" style={{ containerType: "size", paddingBottom: maxed ? DOCK_RESERVE : undefined }}>
           <Body widget={widget} data={widget.data} update={update} />
           {gear && Settings && (
             <div className="absolute inset-x-2 top-2 z-30 space-y-3 rounded-lg border bg-popover p-3 text-popover-foreground shadow-xl">
