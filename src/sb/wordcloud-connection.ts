@@ -2,6 +2,11 @@ import type { DataConnection, Peer } from "peerjs";
 import { z } from "zod";
 import { approveParticipant, newRound, joinRound, removeWord, startRound, studentRound, submitWord, voteWord, type Round, type StudentRound } from "./wordcloud";
 
+/** STUN finds direct routes; TURN relays (encrypted) when school wifi and 4G/5G cannot reach each other. */
+const PEER_OPTIONS = { debug: 0, config: { iceServers: [
+  { urls: ["stun:stun.l.google.com:19302", "stun:global.stun.twilio.com:3478"] },
+  { urls: ["turn:openrelay.metered.ca:80", "turn:openrelay.metered.ca:443", "turn:openrelay.metered.ca:443?transport=tcp"], username: "openrelayproject", credential: "openrelayproject" },
+] } };
 export const roomPeerId = (code: string) => `schoolbord-wolk-${code.toLowerCase()}`;
 export function randomCode() {
   const bytes = crypto.getRandomValues(new Uint8Array(10));
@@ -34,7 +39,7 @@ export async function createCloudHost(question: string, limit: number, filter: b
   const code = randomCode(), token = privateToken();
   const round = newRound(question, limit, filter);
   const connections = new Map<string, { connection: DataConnection; teacher: boolean; joined: boolean }>();
-  const peer = new PeerClass(roomPeerId(code), { debug: 0 });
+  const peer = new PeerClass(roomPeerId(code), PEER_OPTIONS);
   let ready = false, error = "", destroyed = false;
   const expiresAt = Date.now() + minutes * 60000;
   const publish = () => {
@@ -105,7 +110,7 @@ export type GuestMessage = { kind: "state"; state: StudentRound } | { kind: "ove
 export async function connectCloudGuest(code: string, onMessage: (msg: GuestMessage) => void, onOpen: () => void, onDisconnect: () => void): Promise<CloudGuest> {
   const { Peer: PeerClass } = await import("peerjs");
   // Generate our own identifier: avoids cached/rate-limited public /id lookups.
-  const peer: Peer = new PeerClass(`schoolbord-deelnemer-${crypto.randomUUID()}`, { debug: 0 });
+  const peer: Peer = new PeerClass(`schoolbord-deelnemer-${crypto.randomUUID()}`, PEER_OPTIONS);
   let connection: DataConnection | null = null;
   let finished = false;
   const fail = () => { if (!finished) { finished = true; clearTimeout(timeout); onDisconnect(); connection?.close(); peer.destroy(); } };
