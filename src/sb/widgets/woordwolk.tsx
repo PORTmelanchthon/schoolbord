@@ -23,7 +23,7 @@ export function Woordwolk({ data, update }: WidgetProps) {
   useEffect(() => {
     if (!view?.ready) return;
     let cancelled = false;
-    void QRCode.toDataURL(`${location.origin}/meedoen#${view.code}`, { margin: 2, width: 220 }).then((url) => { if (!cancelled) setQr(url); });
+    void QRCode.toDataURL(`${location.origin}/meedoen#${view.code}`, { margin: 2, width: 720 }).then((url) => { if (!cancelled) setQr(url); });
     return () => { cancelled = true; };
   }, [view?.code, view?.ready]);
   const open = async () => {
@@ -75,8 +75,8 @@ export function Woordwolk({ data, update }: WidgetProps) {
     {!view.ready ? <div className="flex flex-1 items-center justify-center p-4 text-muted-foreground">Verbinding openen…</div> : <>
       {lobby ? <div className="min-h-0 flex-1 overflow-auto p-4">
         <div className="mb-4 flex flex-wrap items-center justify-center gap-4">
-          {showQr && qr && <img src={qr} alt="QR-code voor leerlingen" className="h-36 w-36 shrink-0 rounded-lg bg-card" />}
-          <div className="min-w-0"><p className="font-semibold text-primary">Meedoen aan deze ronde</p><p className="sb-selectable break-all font-mono text-lg">{view.code}</p><p className="text-sm text-muted-foreground">schoolbord.melanchthon.xyz/meedoen</p></div>
+          {showQr && qr && <img src={qr} alt="QR-code voor leerlingen" className="aspect-square shrink-0 rounded-lg bg-card" style={{ width: "clamp(9rem, 45cqmin, 30rem)" }} />}
+          <div className="min-w-0"><p className="font-semibold text-primary" style={{ fontSize: "clamp(1rem, 3cqmin, 2rem)" }}>Meedoen aan deze ronde</p><p className="sb-selectable break-all font-mono" style={{ fontSize: "clamp(1.125rem, 4.5cqmin, 3rem)" }}>{view.code}</p><p className="text-muted-foreground" style={{ fontSize: "clamp(.875rem, 2.5cqmin, 1.5rem)" }}>schoolbord.melanchthon.xyz/meedoen</p></div>
         </div>
         <div className="mb-4 border-y py-3">
           <Button variant="secondary" onClick={() => { void copyTeacher(); }}><Copy />{copied ? "Privélink gekopieerd" : "Privélink voor docent kopiëren"}</Button>

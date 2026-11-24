@@ -192,7 +192,7 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
       </div>
 
       {(!widget.collapsed || maxed) && (
-        <div className="sb-widget-body relative min-h-0 flex-1 overflow-auto rounded-xl text-card-foreground" style={{ containerType: "size" }}>
+        <div className="sb-widget-body relative min-h-0 flex-1 overflow-auto rounded-xl text-card-foreground" style={{ containerType: "size", paddingBottom: maxed ? 88 : undefined }}>
           <Body widget={widget} data={widget.data} update={update} />
           {gear && Settings && (
             <div className="absolute inset-x-2 top-2 z-30 space-y-3 rounded-lg border bg-popover p-3 text-popover-foreground shadow-xl">
