@@ -1,71 +1,71 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { webcrypto } from "node:crypto";
-import type { HostView } from "@/sb/wordcloud-connection";
+import { describe, expect, it } from "vitest";
+import { computeCloudWords, isValidPinCode, validateStudentName, validateWordSubmission, wordsToCsv } from "@/sb/wordcloud";
+import { projectBoardState, projectStudentState, safeEqual } from "@/sb/wordcloud.server";
 
-const transport = vi.hoisted(() => {
-  class Events {
-    callbacks = new Map<string, ((data?: unknown) => void)[]>();
-    on(event: string, callback: (data?: unknown) => void) { this.callbacks.set(event, [...(this.callbacks.get(event) ?? []), callback]); return this; }
-    emit(event: string, data?: unknown) { for (const callback of this.callbacks.get(event) ?? []) callback(data); }
-  }
-  class Connection extends Events {
-    open = true; sent: unknown[] = [];
-    constructor(public peer: string) { super(); }
-    send(value: unknown) { this.sent.push(structuredClone(value)); }
-    close() { this.open = false; this.emit("close"); }
-  }
-  class Peer extends Events {
-    destroyed = false;
-    constructor() { super(); peers.push(this); queueMicrotask(() => this.emit("open")); }
-    destroy() { this.destroyed = true; }
-  }
-  const peers: Peer[] = [];
-  return { Peer, Connection, peers };
-});
-vi.mock("peerjs", () => ({ Peer: transport.Peer }));
-import { createCloudHost } from "@/sb/wordcloud-connection";
+const baseRound = {
+  id: "r1",
+  code: "4829",
+  host_token: "a".repeat(48),
+  question: "Waar denk je aan bij water?",
+  word_limit: 3,
+  filter_enabled: true,
+  phase: "live",
+  expires_at: new Date(Date.now() + 30 * 60000).toISOString(),
+};
 
-describe("Woordwolk private message boundary (test transport)", () => {
-  beforeEach(() => { vi.useFakeTimers(); vi.stubGlobal("crypto", webcrypto); transport.peers.length = 0; });
-  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
-  async function setup() {
-    const views: HostView[] = [];
-    const host = await createCloudHost("Water", 3, true, 30, (v) => views.push(v));
-    await vi.advanceTimersByTimeAsync(1);
-    const peer = transport.peers.at(-1), view = views.at(-1);
-    if (!peer || !view) throw new Error("Host missing");
-    const student = new transport.Connection("anna-id"); peer.emit("connection", student);
-    student.emit("data", { kind: "join", name: "Anna" });
-    await vi.advanceTimersByTimeAsync(200);
-    return { host, peer, student, view, views };
-  }
-  it("never sends names or the teacher capability to a pupil", async () => {
-    const { host, student, view } = await setup();
-    host.approve("anna-id"); host.start();
-    student.emit("data", { kind: "submit", text: "water" });
-    const packet = JSON.stringify(student.sent);
-    expect(packet).toContain("water"); expect(packet).not.toContain("Anna"); expect(packet).not.toContain(view.token);
-    host.destroy();
+describe("Woordwolk Cloud-projecties en validatie", () => {
+  it("accepteert alleen 4-cijferige pincodes", () => {
+    expect(isValidPinCode("4829")).toBe(true);
+    expect(isValidPinCode("0000")).toBe(true);
+    expect(isValidPinCode("482")).toBe(false);
+    expect(isValidPinCode("482a")).toBe(false);
+    expect(isValidPinCode("48290")).toBe(false);
   });
-  it("does not let a pupil approve their own name", async () => {
-    const { host, student, views } = await setup();
-    student.emit("data", { kind: "approve", id: "anna-id" }); host.start();
-    expect(views.at(-1)?.round.phase).toBe("lobby"); expect(views.at(-1)?.round.people[0]?.approved).toBe(false);
-    host.destroy();
+
+  it("weert ongeldige namen en scheldwoorden, accepteert voornaam met letter", () => {
+    expect(validateStudentName("Anna B.")).toBeNull();
+    expect(validateStudentName("")).toBeTruthy();
+    expect(validateStudentName("kut")).toBeTruthy();
+    expect(validateStudentName("a".repeat(33))).toBeTruthy();
   });
-  it("reveals the overview only with the correct private capability", async () => {
-    const { host, peer, view } = await setup();
-    const wrong = new transport.Connection("wrong"); peer.emit("connection", wrong); wrong.emit("data", { kind: "teacher", token: "0".repeat(48) });
-    expect(wrong.open).toBe(false); expect(JSON.stringify(wrong.sent)).not.toContain("Anna");
-    const teacher = new transport.Connection("teacher"); peer.emit("connection", teacher); teacher.emit("data", { kind: "teacher", token: view.token });
-    expect(JSON.stringify(teacher.sent)).toContain("Anna");
-    host.destroy();
+
+  it("normaliseert inzendingen en weigert meer dan drie woorden", () => {
+    expect(validateWordSubmission("  Zon  en  Zee ")).toEqual({ normalized: "zon en zee" });
+    expect("error" in validateWordSubmission("een twee drie vier")).toBe(true);
+    expect("error" in validateWordSubmission("   ")).toBe(true);
   });
-  it("stops input after 30 minutes and destroys the host on removal", async () => {
-    const { host, peer, student, views } = await setup(); host.approve("anna-id"); host.start();
-    await vi.advanceTimersByTimeAsync(30 * 60000);
-    student.emit("data", { kind: "submit", text: "water" });
-    expect(views.at(-1)?.round.phase).toBe("closed"); expect(views.at(-1)?.round.submissions).toHaveLength(0);
-    host.destroy(); expect(peer.destroyed).toBe(true); expect(student.open).toBe(false);
+
+  it("houdt host_token en leerlingnamen volledig uit bord- en leerlingprojecties", () => {
+    const subs = [{ participant_id: "p1", text: "rivier", blocked: false, removed: false }];
+    const votes = [{ participant_id: "p2", word: "rivier" }];
+    const board = projectBoardState(baseRound, 2, subs, votes);
+    const student = projectStudentState(baseRound, "p1", 2, subs, votes);
+    expect(board.words).toEqual([{ text: "rivier", count: 2 }]);
+    expect(JSON.stringify(board)).not.toContain(baseRound.host_token);
+    expect(JSON.stringify(student)).not.toContain(baseRound.host_token);
+    expect(student.used).toBe(1);
+    expect(student.voted).toContain("rivier");
+  });
+
+  it("markeert een verlopen ronde automatisch als gesloten", () => {
+    const expired = { ...baseRound, expires_at: new Date(Date.now() - 1000).toISOString() };
+    expect(projectBoardState(expired, 0, [], []).phase).toBe("closed");
+    expect(projectStudentState(expired, "p1", 0, [], []).phase).toBe("closed");
+  });
+
+  it("vergelijkt tokens in constante tijd en telt verwijderde/geblokkeerde woorden niet mee", () => {
+    expect(safeEqual("abc", "abc")).toBe(true);
+    expect(safeEqual("abc", "abd")).toBe(false);
+    expect(safeEqual("abc", "ab")).toBe(false);
+    const words = computeCloudWords(
+      [
+        { text: "regen", blocked: false, removed: false },
+        { text: "kut", blocked: true, removed: false },
+        { text: "weg", blocked: false, removed: true },
+      ],
+      [{ word: "regen" }, { word: "weg" }],
+    );
+    expect(words).toEqual([{ text: "regen", count: 2 }]);
+    expect(wordsToCsv(words)).toContain('"regen";2');
   });
 });

@@ -14,7 +14,161 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      wordcloud_participants: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          name_normalized: string
+          participant_token: string
+          round_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          name_normalized: string
+          participant_token: string
+          round_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          name_normalized?: string
+          participant_token?: string
+          round_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wordcloud_participants_round_id_fkey"
+            columns: ["round_id"]
+            isOneToOne: false
+            referencedRelation: "wordcloud_rounds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wordcloud_rounds: {
+        Row: {
+          code: string
+          created_at: string
+          expires_at: string
+          filter_enabled: boolean
+          host_token: string
+          id: string
+          phase: string
+          question: string
+          word_limit: number
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          expires_at: string
+          filter_enabled?: boolean
+          host_token: string
+          id?: string
+          phase?: string
+          question: string
+          word_limit?: number
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          expires_at?: string
+          filter_enabled?: boolean
+          host_token?: string
+          id?: string
+          phase?: string
+          question?: string
+          word_limit?: number
+        }
+        Relationships: []
+      }
+      wordcloud_submissions: {
+        Row: {
+          blocked: boolean
+          created_at: string
+          id: string
+          participant_id: string
+          removed: boolean
+          round_id: string
+          text: string
+        }
+        Insert: {
+          blocked?: boolean
+          created_at?: string
+          id?: string
+          participant_id: string
+          removed?: boolean
+          round_id: string
+          text: string
+        }
+        Update: {
+          blocked?: boolean
+          created_at?: string
+          id?: string
+          participant_id?: string
+          removed?: boolean
+          round_id?: string
+          text?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wordcloud_submissions_participant_id_fkey"
+            columns: ["participant_id"]
+            isOneToOne: false
+            referencedRelation: "wordcloud_participants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wordcloud_submissions_round_id_fkey"
+            columns: ["round_id"]
+            isOneToOne: false
+            referencedRelation: "wordcloud_rounds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wordcloud_votes: {
+        Row: {
+          created_at: string
+          id: string
+          participant_id: string
+          round_id: string
+          word: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          participant_id: string
+          round_id: string
+          word: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          participant_id?: string
+          round_id?: string
+          word?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wordcloud_votes_participant_id_fkey"
+            columns: ["participant_id"]
+            isOneToOne: false
+            referencedRelation: "wordcloud_participants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wordcloud_votes_round_id_fkey"
+            columns: ["round_id"]
+            isOneToOne: false
+            referencedRelation: "wordcloud_rounds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never

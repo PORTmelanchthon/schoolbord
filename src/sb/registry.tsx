@@ -63,7 +63,7 @@ export interface WidgetDef {
 }
 
 const defs: WidgetDef[] = [
-  { type: "woordwolk", categorie: "klas", naam: "Woordwolk", icoon: UsersRound, kleur: "var(--accent)", size: { w: 700, h: 600 }, min: { w: 340, h: 400 }, component: Woordwolk, omschrijving: "Samen woorden insturen, na namencontrole", defaults: () => ({ question: "", limit: 3, filter: true, minutes: 30 }) },
+  { type: "woordwolk", categorie: "klas", naam: "Woordwolk", icoon: UsersRound, kleur: "var(--accent)", size: { w: 700, h: 600 }, min: { w: 340, h: 400 }, component: Woordwolk, omschrijving: "Samen woorden insturen via QR of pincode", defaults: () => ({ question: "", limit: 3, filter: true, minutes: 30 }) },
   { type: "afdekken", categorie: "hulp", naam: "Afdekken", icoon: Presentation, kleur: "var(--primary)", size: { w: 540, h: 320 }, min: { w: 240, h: 180 }, component: Afdekken, omschrijving: "Antwoord verbergen en weer tonen", defaults: () => ({ shown: false }) },
   {type:"aardrijkskunde",categorie:"ak",naam:"Aardrijkskunde",icoon:Globe2,kleur:"var(--primary)",size:{w:900,h:620},min:{w:288,h:420},component:Aardrijkskunde,defaults:()=>({layers:{stromen:true,gebergten:true,zeeen:true,breedte:true},blind:false})},
   { type: "vandaag", categorie: "tijd", naam: "Vandaag", icoon: CalendarClock, kleur: "var(--primary)", size: { w: 620, h: 520 }, min: { w: 340, h: 300 }, component: Vandaag,

@@ -4,6 +4,21 @@ export interface Participant { id: string; name: string; approved: boolean; conn
 export interface Submission { id: string; participant: string; text: string; blocked: boolean; removed: boolean }
 export interface Vote { participant: string; word: string }
 export interface CloudWord { text: string; count: number }
+export type CloudPhase = "live" | "closed";
+export interface BoardRoundState {
+  code: string; phase: CloudPhase; question: string; limit: number;
+  expiresAt: number; words: CloudWord[]; participants: number; answered: number;
+}
+export interface StudentRoundState {
+  phase: CloudPhase; question: string; limit: number; words: CloudWord[];
+  participants: number; answered: number; used: number; voted: string[];
+}
+export interface TeacherOverviewState {
+  phase: CloudPhase; question: string; limit: number; expiresAt: number; words: CloudWord[];
+  people: { id: string; name: string; count: number }[];
+  submissions: { id: string; participant: string; name: string; text: string; blocked: boolean; removed: boolean }[];
+  votes: { participant: string; name: string; word: string }[];
+}
 export interface Round {
   phase: Phase; question: string; limit: number; filter: boolean;
   people: Participant[]; submissions: Submission[]; votes: Vote[];
@@ -13,6 +28,30 @@ export interface PublicRound {
 }
 export interface StudentRound extends PublicRound { approved: boolean; used: number; voted: string[] }
 export const normalizeWord = (value: string) => value.normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase("nl-NL");
+export const isValidPinCode = (value: string) => /^\d{4}$/.test(value);
+export function validateStudentName(name: unknown): string | null {
+  if (typeof name !== "string" || !name.trim() || name.trim().length > 32 || /[\r\n\p{Cc}]/u.test(name) || inappropriate(name)) {
+    return "Kies een geschikte voornaam (maximaal 32 tekens).";
+  }
+  return null;
+}
+export function validateWordSubmission(text: unknown): { normalized: string } | { error: string } {
+  if (typeof text !== "string") return { error: "Typ één tot drie woorden." };
+  const normalized = normalizeWord(text);
+  if (!normalized || normalized.length > 48 || normalized.split(" ").length > 3 || /[\p{Cc}<>]/u.test(normalized)) {
+    return { error: "Typ één tot drie woorden, maximaal 48 tekens." };
+  }
+  return { normalized };
+}
+export function computeCloudWords(
+  submissions: { text: string; blocked: boolean; removed: boolean }[],
+  votes: { word: string }[],
+): CloudWord[] {
+  const counts = new Map<string, number>();
+  for (const s of submissions) if (!s.blocked && !s.removed) counts.set(s.text, (counts.get(s.text) ?? 0) + 1);
+  for (const v of votes) if (counts.has(v.word)) counts.set(v.word, (counts.get(v.word) ?? 0) + 1);
+  return [...counts].map(([text, count]) => ({ text, count })).sort((a, b) => b.count - a.count || a.text.localeCompare(b.text, "nl"));
+}
 const blockedTokens = new Set(["kut", "kanker", "kankerlijer", "tering", "tyfus", "hoer", "neuk", "fuck", "shit", "bitch", "lul", "slet", "mongool", "nigger", "nigga"]);
 /** Basic filter, not a guarantee: the teacher can still remove any contribution. */
 export function inappropriate(value: string) {
@@ -82,4 +121,11 @@ export function csvCell(value: string | number) {
 }
 export function wordCsv(round: Round) {
   return "\uFEFFWoord;Aantal\r\n" + cloudWords(round).map((w) => `${csvCell(w.text)};${w.count}`).join("\r\n");
+}
+export function wordsToCsv(words: CloudWord[]) {
+  return "\uFEFFWoord;Aantal\r\n" + words.map((w) => `${csvCell(w.text)};${w.count}`).join("\r\n");
+}
+export function downloadCsv(contents: string, name: string) {
+  const url = URL.createObjectURL(new Blob([contents], { type: "text/csv;charset=utf-8" }));
+  const a = document.createElement("a"); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

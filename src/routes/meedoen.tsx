@@ -4,7 +4,7 @@ import { WordCloudJoin } from "@/sb/components/WordCloudJoin";
 export const Route = createFileRoute("/meedoen")({
   head: () => ({ meta: [
     { title: "Meedoen met de woordwolk — Schoolbord" },
-    { name: "description", content: "Meld je aan voor een tijdelijke Schoolbord-woordwolk. Na namencontrole stuur je woorden naar het digibord." },
+    { name: "description", content: "Scan de QR-code of typ de pincode om direct woorden naar het digibord te sturen." },
     { property: "og:title", content: "Meedoen met de woordwolk — Schoolbord" },
     { property: "og:description", content: "Doe mee aan de woordwolk van je klas, zonder account. De klas ziet alleen woorden." },
     { property: "og:type", content: "website" },

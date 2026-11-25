@@ -1,101 +1,220 @@
-import { useEffect, useRef, useState } from "react";
-import { Check, Cloud, Download, Send, ShieldCheck, ThumbsUp, Trash2, X } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { Check, Cloud, Download, Send, ShieldCheck, Square, ThumbsUp, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { connectCloudGuest, downloadCsv, type CloudGuest, type GuestMessage } from "../wordcloud-connection";
-import { cloudWords, csvCell, type Round, type StudentRound } from "../wordcloud";
+import {
+  getStudentRound, getTeacherOverview, joinWordcloudRound, manageWordcloudRound,
+  submitWordcloudWord, voteWordcloudWord,
+} from "../wordcloud.functions";
+import { csvCell, downloadCsv, isValidPinCode, type StudentRoundState, type TeacherOverviewState } from "../wordcloud";
 import { ConfirmHost, confirmDialog } from "./ConfirmDialog";
 
+const STORAGE_PREFIX = "sb-wolk-join:";
+
+function readSavedToken(code: string): string {
+  try { return sessionStorage.getItem(STORAGE_PREFIX + code) ?? ""; } catch { return ""; }
+}
+function saveToken(code: string, token: string) {
+  try {
+    if (token) sessionStorage.setItem(STORAGE_PREFIX + code, token);
+    else sessionStorage.removeItem(STORAGE_PREFIX + code);
+  } catch { /* ignore private mode */ }
+}
+
 export function WordCloudJoin() {
+  const joinFn = useServerFn(joinWordcloudRound);
+  const studentPollFn = useServerFn(getStudentRound);
+  const submitFn = useServerFn(submitWordcloudWord);
+  const voteFn = useServerFn(voteWordcloudWord);
+  const overviewFn = useServerFn(getTeacherOverview);
+  const manageFn = useServerFn(manageWordcloudRound);
+
   const [code, setCode] = useState("");
-  const [token, setToken] = useState("");
+  const [teacherToken, setTeacherToken] = useState("");
+  const [participantToken, setParticipantToken] = useState("");
   const [name, setName] = useState("");
   const [text, setText] = useState("");
-  const [state, setState] = useState<StudentRound | null>(null);
-  const [overview, setOverview] = useState<Round | null>(null);
-  const [status, setStatus] = useState<"idle" | "connecting" | "connected" | "disconnected">("idle");
+  const [state, setState] = useState<StudentRoundState | null>(null);
+  const [overview, setOverview] = useState<TeacherOverviewState | null>(null);
+  const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [problem, setProblem] = useState(false);
-  const [sending, setSending] = useState(false);
-  const guest = useRef<CloudGuest | null>(null);
-  const alive = useRef(true);
-  const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const connectRef = useRef<(room: string, key: string, student: string) => Promise<void>>(async () => {});
-  const onMessage = (msg: GuestMessage) => {
-    if (!alive.current) return;
-    if (msg.kind === "state") setState(msg.state);
-    else if (msg.kind === "overview") setOverview(msg.round);
-    else if (msg.kind === "result" || msg.kind === "error") {
-      if (pending.current) clearTimeout(pending.current);
-      setSending(false); setNotice(msg.message); setProblem(msg.kind === "error" || !msg.ok);
-      if (msg.kind === "result" && msg.ok && msg.message === "Verstuurd!") setText("");
-      if (msg.kind === "error" && msg.rejected) { setState(null); setOverview(null); guest.current?.destroy(); setStatus("disconnected"); }
-    }
-  };
-  const connect = async (room: string, key: string, student: string) => {
-    guest.current?.destroy(); setStatus("connecting"); setNotice(""); setState(null); setOverview(null);
+
+  const loadStudent = useCallback(async (pin: string, token: string) => {
     try {
-      const connection = await connectCloudGuest(room, onMessage,
-        () => { if (alive.current) { setStatus("connected"); guest.current?.send(key ? { kind: "teacher", token: key } : { kind: "join", name: student }); } },
-        () => { if (alive.current) { setStatus("disconnected"); setState(null); setOverview(null); setSending(false); setNotice("Verbinding verbroken of ronde niet bereikbaar. Vraag je docent om een nieuwe QR-code."); setProblem(true); } });
-      if (alive.current) guest.current = connection; else connection.destroy();
-    } catch { setStatus("disconnected"); setNotice("Verbinden lukt niet op dit netwerk."); setProblem(true); }
-  };
-  connectRef.current = connect;
-  useEffect(() => {
-    alive.current = true;
-    const [room, key] = location.hash.slice(1).split("/");
-    if (room && /^[a-z2-9]{10}$/.test(room)) {
-      setCode(room);
-      if (key && /^[a-f0-9]{48}$/.test(key)) { setToken(key); void connectRef.current(room, key, ""); }
+      const res = await studentPollFn({ data: { code: pin, participantToken: token } });
+      if (res.ok) {
+        setState(res.state);
+        if (res.state.phase === "closed") saveToken(pin, "");
+      } else {
+        saveToken(pin, "");
+        setParticipantToken("");
+        setState(null);
+        setNotice(res.error);
+        setProblem(true);
+      }
+    } catch { /* keep current state on brief hiccup */ }
+  }, [studentPollFn]);
+
+  const loadOverview = useCallback(async (pin: string, token: string) => {
+    try {
+      const res = await overviewFn({ data: { code: pin, hostToken: token } });
+      if (res.ok) { setOverview(res.overview); setProblem(false); }
+      else { setOverview(null); setNotice(res.error); setProblem(true); }
+    } catch {
+      setNotice("Geen verbinding met de server. Opnieuw proberen…");
+      setProblem(true);
     }
-    return () => { alive.current = false; guest.current?.destroy(); if (pending.current) clearTimeout(pending.current); };
-  }, []);
-  const send = (kind: "submit" | "vote", value: string) => {
-    if (sending || status !== "connected") return;
-    setSending(true); setNotice(""); guest.current?.send({ kind, text: value });
-    pending.current = setTimeout(() => { setSending(false); setProblem(true); setNotice("Geen bevestiging ontvangen. Controleer de verbinding voordat je opnieuw verstuurt."); }, 8000);
+  }, [overviewFn]);
+
+  useEffect(() => {
+    const hashParts = location.hash.slice(1).split("/");
+    const queryPin = new URLSearchParams(location.search).get("code") ?? "";
+    const room = hashParts[0] || queryPin;
+    const key = hashParts[1] ?? "";
+    if (isValidPinCode(room)) {
+      setCode(room);
+      if (/^[a-f0-9]{48}$/.test(key)) {
+        setTeacherToken(key);
+        void loadOverview(room, key);
+      } else {
+        const saved = readSavedToken(room);
+        if (/^[a-f0-9]{48}$/.test(saved)) {
+          setParticipantToken(saved);
+          void loadStudent(room, saved);
+        }
+      }
+    }
+  }, [loadOverview, loadStudent]);
+
+  useEffect(() => {
+    if (!participantToken || !isValidPinCode(code) || state?.phase === "closed") return;
+    const timer = setInterval(() => { void loadStudent(code, participantToken); }, 3000);
+    return () => clearInterval(timer);
+  }, [code, participantToken, state?.phase, loadStudent]);
+
+  useEffect(() => {
+    if (!teacherToken || !isValidPinCode(code)) return;
+    const timer = setInterval(() => { void loadOverview(code, teacherToken); }, 3000);
+    return () => clearInterval(timer);
+  }, [code, teacherToken, loadOverview]);
+
+  const handleJoin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true); setNotice(""); setProblem(false);
+    try {
+      const res = await joinFn({ data: { code, name: name.trim() } });
+      if (res.ok) {
+        setParticipantToken(res.participantToken);
+        saveToken(code, res.participantToken);
+        setState(res.state);
+      } else {
+        setNotice(res.error);
+        setProblem(true);
+      }
+    } catch {
+      setNotice("Verbinden lukt even niet. Controleer je internet en probeer opnieuw.");
+      setProblem(true);
+    } finally {
+      setBusy(false);
+    }
   };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (busy || !participantToken || !text.trim()) return;
+    setBusy(true); setNotice(""); setProblem(false);
+    try {
+      const res = await submitFn({ data: { code, participantToken, text } });
+      if (res.state) setState(res.state);
+      setNotice(res.message);
+      setProblem(!res.ok);
+      if (res.ok) setText("");
+    } catch {
+      setNotice("Versturen lukt even niet. Probeer opnieuw.");
+      setProblem(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleVote = async (word: string) => {
+    if (busy || !participantToken) return;
+    setBusy(true); setNotice(""); setProblem(false);
+    try {
+      const res = await voteFn({ data: { code, participantToken, word } });
+      if (res.state) setState(res.state);
+      setNotice(res.message);
+      setProblem(!res.ok);
+    } catch {
+      setNotice("Kiezen lukt even niet. Probeer opnieuw.");
+      setProblem(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const remove = async (word: string) => {
-    if (await confirmDialog("Woord verwijderen?", { body: `‘${word}’ verdwijnt met alle bijbehorende stemmen van het bord.`, ok: "Verwijderen" })) guest.current?.send({ kind: "remove", text: word });
+    if (!await confirmDialog("Woord verwijderen?", { body: `‘${word}’ verdwijnt met alle bijbehorende stemmen van het bord.`, ok: "Verwijderen" })) return;
+    await manageFn({ data: { code, hostToken: teacherToken, action: "remove_word", word } });
+    void loadOverview(code, teacherToken);
   };
+
+  const removePerson = async (id: string, personName: string) => {
+    if (!await confirmDialog("Leerling verwijderen?", { body: `${personName} en alle antwoorden van deze leerling verdwijnen uit deze ronde.`, ok: "Verwijderen" })) return;
+    await manageFn({ data: { code, hostToken: teacherToken, action: "remove_participant", participantId: id } });
+    void loadOverview(code, teacherToken);
+  };
+
+  const closeRound = async () => {
+    await manageFn({ data: { code, hostToken: teacherToken, action: "close" } });
+    void loadOverview(code, teacherToken);
+  };
+
   const field = "w-full rounded-lg border border-input bg-card px-4 py-3 text-base outline-none focus:ring-2 focus:ring-ring";
-  const teacher = !!token;
+  const teacher = !!teacherToken;
+
   return <main className="sb-wolk-join fixed inset-0 overflow-y-auto bg-background text-foreground">
     <header className="border-b bg-primary px-5 py-4 text-primary-foreground"><div className="mx-auto flex max-w-xl items-center gap-3"><Cloud className="h-8 w-8" /><div><p className="text-sm opacity-80">Schoolbord</p><h1 className="text-xl font-bold">{teacher ? "Docentenoverzicht" : "Woordwolk"}</h1></div></div></header>
     <div className="mx-auto max-w-xl space-y-5 px-5 py-6">
       {notice && <p role={problem ? "alert" : "status"} className={`rounded-lg border p-3 ${problem ? "border-destructive/30 bg-destructive/10 text-destructive" : "border-success/30 bg-success/10 text-foreground"}`}>{notice}</p>}
-      {status === "connecting" && <p role="status" className="py-8 text-center text-muted-foreground">Verbinding maken…</p>}
-      {!teacher && !state && status !== "connecting" && <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); void connect(code.trim().toLowerCase(), "", name.trim()); }}>
-        <label className="grid gap-2 font-semibold">Rondecode<input aria-label="Rondecode" value={code} onChange={(e) => setCode(e.target.value.toLowerCase().replace(/[^a-z2-9]/g, "").slice(0, 10))} maxLength={10} autoCapitalize="none" autoCorrect="off" required pattern="[a-z2-9]{10}" className={`${field} font-mono`} /></label>
-        <label className="grid gap-2 font-semibold">Je voornaam<input aria-label="Je voornaam" value={name} onChange={(e) => setName(e.target.value)} maxLength={32} autoComplete="given-name" required className={field} placeholder="Voornaam, eventueel achternaamletter" /></label>
-        <p className="text-sm text-muted-foreground">Je docent controleert eerst je naam. Tijdens de woordronde ziet de klas alleen woorden; je docent kan zien wat jij instuurt.</p>
-        <Button type="submit" className="min-h-12 w-full" disabled={code.length !== 10 || !name.trim()}><Send />Aanmelden</Button>
+      {!teacher && !state && <form className="space-y-5" onSubmit={(e) => { void handleJoin(e); }}>
+        <label className="grid gap-2 font-semibold">Pincode<input aria-label="Pincode" inputMode="numeric" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 4))} maxLength={4} autoComplete="one-time-code" required pattern="[0-9]{4}" placeholder="4 cijfers" className={`${field} text-center font-mono text-2xl tracking-[0.3em]`} /></label>
+        <label className="grid gap-2 font-semibold">Je voornaam<input aria-label="Je voornaam" value={name} onChange={(e) => setName(e.target.value)} maxLength={32} autoComplete="given-name" required className={field} placeholder="Voornaam, evt. 1e letter achternaam" /></label>
+        <p className="text-sm text-muted-foreground">Op het digibord ziet de klas alleen woorden. Je docent kan zien wat jij instuurt.</p>
+        <Button type="submit" className="min-h-12 w-full" disabled={busy || code.length !== 4 || !name.trim()}><Send />{busy ? "Bezig…" : "Meedoen"}</Button>
       </form>}
-      {teacher && !overview && status !== "connecting" && <div className="space-y-3"><p className="text-muted-foreground">{status === "connected" ? "Privélink controleren…" : "Dit overzicht hoort bij één tijdelijke ronde."}</p>{status !== "connected" && <Button onClick={() => { void connect(code, token, ""); }}>Opnieuw verbinden</Button>}</div>}
+      {teacher && !overview && <div className="space-y-3"><p className="text-muted-foreground">Overzicht laden…</p><Button variant="secondary" onClick={() => { void loadOverview(code, teacherToken); }}>Opnieuw laden</Button></div>}
       {!teacher && state && <>
         <h2 className="break-words text-2xl font-bold text-primary">{state.question}</h2>
-        {status === "disconnected" ? <p className="text-destructive">Je bent niet meer verbonden met het bord.</p> : state.phase === "closed" ? <div className="flex items-center gap-3 border-y py-6 text-primary"><Check /><p>Deze ronde is gesloten.</p></div>
-          : state.phase === "lobby" || !state.approved ? <div className="space-y-3 border-y py-6"><ShieldCheck className="h-10 w-10 text-primary" /><p className="text-xl font-semibold">{state.approved ? "Je naam is goedgekeurd" : "Je docent controleert je naam"}</p><p className="text-muted-foreground">{state.approved ? "Wacht tot de woordronde begint." : "Je kunt nog geen woorden insturen."}</p></div>
+        {state.phase === "closed" ? <div className="space-y-4 border-y py-6"><div className="flex items-center gap-3 text-primary"><Check /><p className="font-semibold">Deze ronde is gesloten.</p></div><Button variant="secondary" onClick={() => { saveToken(code, ""); setParticipantToken(""); setState(null); setCode(""); setNotice(""); }}>Meedoen aan een nieuwe ronde</Button></div>
           : <>
-            <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); send("submit", text); }}>
+            <form className="space-y-3" onSubmit={(e) => { void handleSubmit(e); }}>
               <label className="grid gap-2 font-semibold">Jouw antwoord<input aria-label="Jouw antwoord" value={text} onChange={(e) => setText(e.target.value)} maxLength={48} className={field} placeholder="Eén, twee of drie woorden" required disabled={state.used >= state.limit} /></label>
-              <div className="flex items-center justify-between gap-3"><span className="text-sm text-muted-foreground">{state.used}/{state.limit} ingestuurd</span><Button type="submit" disabled={sending || !text.trim() || state.used >= state.limit}><Send />{sending ? "Versturen…" : "Versturen"}</Button></div>
+              <div className="flex items-center justify-between gap-3"><span className="text-sm text-muted-foreground">{state.used}/{state.limit} ingestuurd</span><Button type="submit" disabled={busy || !text.trim() || state.used >= state.limit}><Send />{busy ? "Versturen…" : "Versturen"}</Button></div>
             </form>
-            {state.words.length > 0 && <section className="border-t pt-5"><h3 className="mb-3 font-semibold text-primary">Kies ook een woord</h3><div className="flex flex-wrap gap-2">{state.words.map((w) => <Button key={w.text} variant="secondary" disabled={sending || state.voted.includes(w.text)} className="h-auto min-h-11 max-w-full whitespace-normal break-words text-left" onClick={() => send("vote", w.text)}>{state.voted.includes(w.text) ? <Check /> : <ThumbsUp />}{w.text}<span className="text-xs text-muted-foreground">{w.count}</span></Button>)}</div></section>}
+            {state.words.length > 0 && <section className="border-t pt-5"><h3 className="mb-3 font-semibold text-primary">Kies ook een woord</h3><div className="flex flex-wrap gap-2">{state.words.map((w) => <Button key={w.text} variant="secondary" disabled={busy || state.voted.includes(w.text)} className="h-auto min-h-11 max-w-full whitespace-normal break-words text-left" onClick={() => { void handleVote(w.text); }}>{state.voted.includes(w.text) ? <Check /> : <ThumbsUp />}{w.text}<span className="text-xs text-muted-foreground">{w.count}</span></Button>)}</div></section>}
           </>}
       </>}
       {teacher && overview && <>
         <div className="flex items-center gap-2 text-sm text-muted-foreground"><ShieldCheck /><span>Privé · niet op het digibord openen</span></div>
         <h2 className="break-words text-2xl font-bold text-primary">{overview.question}</h2>
-        <div className="flex flex-wrap items-center justify-between gap-3"><span className="text-sm text-muted-foreground">{overview.phase === "lobby" ? "Namen controleren" : overview.phase === "closed" ? "Gesloten" : "Woordronde open"}</span><Button variant="secondary" disabled={!overview.submissions.length} onClick={() => {
-          const csv = "\uFEFFNaam;Antwoord;Status\r\n" + overview.submissions.map((s) => [overview.people.find((p) => p.id === s.participant)?.name ?? "", s.text, s.blocked ? "tegengehouden" : s.removed ? "verwijderd" : "getoond"].map(csvCell).join(";")).join("\r\n");
-          downloadCsv(csv, "schoolbord-prive-inzendingen.csv");
-        }}><Download />Inzendingen</Button></div>
-        <section><h3 className="mb-3 font-semibold">Leerlingen ({overview.people.length})</h3><div className="space-y-2">{overview.people.map((p) => <div key={p.id} className="flex items-center gap-2 rounded-lg border bg-card p-3"><div className="min-w-0 flex-1"><p className="break-words font-semibold">{p.name}</p><p className="text-xs text-muted-foreground">{p.approved ? `${overview.submissions.filter((s) => s.participant === p.id).length} antwoorden` : "Wacht op goedkeuring"}{!p.connected && " · niet verbonden"}</p></div>{overview.phase === "lobby" && <><Button variant="secondary" size="icon" aria-label={`${p.name} goedkeuren`} disabled={p.approved || status !== "connected"} onClick={() => guest.current?.send({ kind: "approve", id: p.id })}><Check /></Button><Button variant="ghost" size="icon" aria-label={`${p.name} afwijzen`} disabled={status !== "connected"} onClick={() => guest.current?.send({ kind: "reject", id: p.id })}><X /></Button></>}</div>)}</div></section>
-        <section className="border-t pt-4"><h3 className="mb-3 font-semibold">Woorden en stemmen</h3>{cloudWords(overview).map((w) => <div key={w.text} className="border-b py-3"><div className="flex items-center gap-2"><p className="min-w-0 flex-1 break-words font-semibold text-primary">{w.text} <span className="text-muted-foreground">({w.count})</span></p><Button variant="ghost" size="icon" aria-label={`${w.text} verwijderen`} disabled={status !== "connected"} onClick={() => { void remove(w.text); }}><Trash2 /></Button></div><p className="break-words text-sm text-muted-foreground">{overview.submissions.filter((s) => s.text === w.text && !s.blocked && !s.removed).map((s) => overview.people.find((p) => p.id === s.participant)?.name).join(", ")}</p>{overview.votes.some((v) => v.word === w.text) && <p className="break-words text-xs text-muted-foreground">Gekozen door: {overview.votes.filter((v) => v.word === w.text).map((v) => overview.people.find((p) => p.id === v.participant)?.name).join(", ")}</p>}</div>)}</section>
-        {overview.submissions.some((s) => s.blocked) && <section className="border-t pt-4"><h3 className="font-semibold text-destructive">Tegengehouden door taalfilter</h3>{overview.submissions.filter((s) => s.blocked).map((s) => <p key={s.id} className="mt-2 break-words text-sm">{overview.people.find((p) => p.id === s.participant)?.name}: {s.text}</p>)}</section>}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span className="text-sm text-muted-foreground">{overview.phase === "closed" ? "Gesloten" : "Woordronde open"}</span>
+          <div className="flex gap-2">
+            {overview.phase === "live" && <Button variant="secondary" onClick={() => { void closeRound(); }}><Square />Sluit</Button>}
+            <Button variant="secondary" disabled={!overview.submissions.length} onClick={() => {
+              const csv = "\uFEFFNaam;Antwoord;Status\r\n" + overview.submissions.map((s) => [s.name, s.text, s.blocked ? "tegengehouden" : s.removed ? "verwijderd" : "getoond"].map(csvCell).join(";")).join("\r\n");
+              downloadCsv(csv, "schoolbord-prive-inzendingen.csv");
+            }}><Download />Inzendingen</Button>
+          </div>
+        </div>
+        <section><h3 className="mb-3 font-semibold">Leerlingen ({overview.people.length})</h3><div className="space-y-2">{overview.people.map((p) => <div key={p.id} className="flex items-center gap-2 rounded-lg border bg-card p-3"><div className="min-w-0 flex-1"><p className="break-words font-semibold">{p.name}</p><p className="text-xs text-muted-foreground">{p.count} antwoorden</p></div><Button variant="ghost" size="icon" aria-label={`${p.name} verwijderen`} onClick={() => { void removePerson(p.id, p.name); }}><X /></Button></div>)}</div></section>
+        <section className="border-t pt-4"><h3 className="mb-3 font-semibold">Woorden en stemmen</h3>{overview.words.map((w) => <div key={w.text} className="border-b py-3"><div className="flex items-center gap-2"><p className="min-w-0 flex-1 break-words font-semibold text-primary">{w.text} <span className="text-muted-foreground">({w.count})</span></p><Button variant="ghost" size="icon" aria-label={`${w.text} verwijderen`} onClick={() => { void remove(w.text); }}><Trash2 /></Button></div><p className="break-words text-sm text-muted-foreground">{overview.submissions.filter((s) => s.text === w.text && !s.blocked && !s.removed).map((s) => s.name).join(", ")}</p>{overview.votes.some((v) => v.word === w.text) && <p className="break-words text-xs text-muted-foreground">Gekozen door: {overview.votes.filter((v) => v.word === w.text).map((v) => v.name).join(", ")}</p>}</div>)}</section>
+        {overview.submissions.some((s) => s.blocked) && <section className="border-t pt-4"><h3 className="font-semibold text-destructive">Tegengehouden door taalfilter</h3>{overview.submissions.filter((s) => s.blocked).map((s) => <p key={s.id} className="mt-2 break-words text-sm">{s.name}: {s.text}</p>)}</section>}
       </>}
-      <p className="border-t pt-4 text-xs leading-relaxed text-muted-foreground">Tijdelijke ronde · geen account · geen opgeslagen antwoorden. Sluit deze pagina op een gedeeld apparaat. Namen zijn niet geverifieerd.</p>
+      <p className="border-t pt-4 text-xs leading-relaxed text-muted-foreground">Tijdelijke ronde · geen account · antwoorden verdwijnen direct na afloop. Sluit deze pagina op een gedeeld apparaat.</p>
     </div><ConfirmHost />
   </main>;
 }

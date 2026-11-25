@@ -32,6 +32,6 @@
 - Viewer sizing and section navigation use browser-safe `src/sb/viewer.ts`; PDF rendering follows displayed width and native scrolling — keeps enlarged documents sharp and touch-readable without extracting their layout.
 
 - Widget title bar is a full-width in-flow drag bar; a per-widget `data.kaal` flag hides card and bar in rest (shown on hover/selection) — tabs are never covered and dragging stays easy.
-- Word-cloud rounds live only in component memory, with dynamically imported PeerJS signalling and direct WebRTC messages; never persist names, answers or private tokens in board state — deletion/reload ends participation without a backend.
-- Word-cloud rules and public-message projections live in browser-safe `src/sb/wordcloud.ts`; private teacher access uses a random URL-fragment capability on a separate device — names never enter live board or student snapshots.
+- Word-cloud rounds use temporary Lovable Cloud tables accessed only via validated TanStack server functions (`src/sb/wordcloud.functions.ts` / `src/sb/wordcloud.server.ts`) with 4-digit join codes and private host/participant tokens kept out of board localStorage — works across school Wi-Fi and 4G/5G while Schoolbord itself remains local-only without accounts, and clearing/unmounting/expiry deletes all round data.
+- Word-cloud validation and projections live in browser-safe `src/sb/wordcloud.ts` and server projections in `src/sb/wordcloud.server.ts`; optional private teacher access uses the host token in the URL fragment — student names never enter live board or student snapshots.
 - Word-cloud placement uses dynamically imported d3-cloud with collision checks and a complete fallback — repeated answers grow without silently hiding words.
