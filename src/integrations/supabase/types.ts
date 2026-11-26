@@ -21,6 +21,7 @@ export type Database = {
           name: string
           name_normalized: string
           participant_token: string
+          removed: boolean
           round_id: string
         }
         Insert: {
@@ -29,6 +30,7 @@ export type Database = {
           name: string
           name_normalized: string
           participant_token: string
+          removed?: boolean
           round_id: string
         }
         Update: {
@@ -37,6 +39,7 @@ export type Database = {
           name?: string
           name_normalized?: string
           participant_token?: string
+          removed?: boolean
           round_id?: string
         }
         Relationships: [
@@ -51,36 +54,63 @@ export type Database = {
       }
       wordcloud_rounds: {
         Row: {
+          admission_open: boolean
+          anonymous: boolean
           code: string
           created_at: string
           expires_at: string
           filter_enabled: boolean
+          hidden_words: string[]
           host_token: string
           id: string
           phase: string
           question: string
+          question_ends_at: string | null
+          question_minutes: number
+          question_number: number
+          share_words: boolean
+          spotlight: string | null
+          word_aliases: Json
           word_limit: number
         }
         Insert: {
+          admission_open?: boolean
+          anonymous?: boolean
           code: string
           created_at?: string
           expires_at: string
           filter_enabled?: boolean
+          hidden_words?: string[]
           host_token: string
           id?: string
           phase?: string
           question: string
+          question_ends_at?: string | null
+          question_minutes?: number
+          question_number?: number
+          share_words?: boolean
+          spotlight?: string | null
+          word_aliases?: Json
           word_limit?: number
         }
         Update: {
+          admission_open?: boolean
+          anonymous?: boolean
           code?: string
           created_at?: string
           expires_at?: string
           filter_enabled?: boolean
+          hidden_words?: string[]
           host_token?: string
           id?: string
           phase?: string
           question?: string
+          question_ends_at?: string | null
+          question_minutes?: number
+          question_number?: number
+          share_words?: boolean
+          spotlight?: string | null
+          word_aliases?: Json
           word_limit?: number
         }
         Relationships: []
@@ -91,6 +121,7 @@ export type Database = {
           created_at: string
           id: string
           participant_id: string
+          question_number: number
           removed: boolean
           round_id: string
           text: string
@@ -100,6 +131,7 @@ export type Database = {
           created_at?: string
           id?: string
           participant_id: string
+          question_number?: number
           removed?: boolean
           round_id: string
           text: string
@@ -109,6 +141,7 @@ export type Database = {
           created_at?: string
           id?: string
           participant_id?: string
+          question_number?: number
           removed?: boolean
           round_id?: string
           text?: string
@@ -135,6 +168,7 @@ export type Database = {
           created_at: string
           id: string
           participant_id: string
+          question_number: number
           round_id: string
           word: string
         }
@@ -142,6 +176,7 @@ export type Database = {
           created_at?: string
           id?: string
           participant_id: string
+          question_number?: number
           round_id: string
           word: string
         }
@@ -149,6 +184,7 @@ export type Database = {
           created_at?: string
           id?: string
           participant_id?: string
+          question_number?: number
           round_id?: string
           word?: string
         }

@@ -1,4 +1,10 @@
 # Ronde: 2D-schoolatlas en vloeiend Schoolbord
+- [ ] Woordwolk A–F: wachtkamer, anonimiteit, deelname sluiten en leerlingen verwijderen
+- [ ] Woordwolk A–F: verbergen/herstellen, uitlichten, privé-inzenders en woorden samenvoegen
+- [ ] Woordwolk A–F: volgende vraag, timer, PNG en herverbinden zonder dubbele deelname
+- [ ] Woordwolk A–F: taalfilter, quota en woorden delen standaard uit
+- [ ] Woordwolk A–F: telefoonpagina en één-widgetweergave op mobiel; desktop behouden
+- [ ] Woordwolk A–F: tests en echte ronde met twee leerlingbrowsers controleren
 - [x] Woordwolk: namenlobby met vooraf goedkeuren, daarna anonieme woorden op het bord
 - [x] Rechtstreeks meedoen via QR, privéoverzicht op eigen apparaat, taalfilter en export
 - [x] Woordwolkregels en privéberichtgrens getest (15 nieuwe tests); bestaande bordtests blijven slagen
