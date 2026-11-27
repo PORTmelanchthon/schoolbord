@@ -31,7 +31,7 @@ function MoreMenu({ anchor, onClose, children }: { anchor: HTMLElement; onClose:
   );
 }
 
-function WidgetFrameInner({ widget }: { widget: Widget }) {
+function WidgetFrameInner({ widget, mobileView = false, mobileActive = true, mobileTabs = false }: { widget: Widget; mobileView?: boolean; mobileActive?: boolean; mobileTabs?: boolean }) {
   const def = REGISTRY[widget.type];
   const bordstijl = useBoard((s) => s.settings.bordstijl);
   const arranging = useBoard((s) => s.arranging);
@@ -88,7 +88,7 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
   };
 
   const onTitleDown = (e: React.PointerEvent) => {
-    if ((e.target as HTMLElement).closest("button") || widget.locked || maxed) return;
+    if ((e.target as HTMLElement).closest("button") || widget.locked || maxed || mobileView) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     drag.current = { px: e.clientX, py: e.clientY, w: widget };
   };
@@ -150,6 +150,9 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
         arranging && "transition-all duration-200 ease-out",
         widget.data?.kaal && !maxed && "sb-kaal",
       )}
+      data-sb-mobile-widget={mobileView && !maxed ? "" : undefined}
+      data-sb-mobile-hidden={mobileView && !mobileActive && !maxed ? "" : undefined}
+      data-sb-mobile-tabs={mobileTabs ? "" : undefined}
       data-sb-groot={mode === "groot" ? "" : undefined}
       style={{
         left: maxed ? 0 : widget.x, top: mode === "groot" ? HEADER_H : maxed ? 0 : widget.y, width: maxed ? "100vw" : widget.w, height: mode === "groot" ? `calc(100dvh - ${HEADER_H}px)` : maxed ? "100dvh" : widget.collapsed ? TITLE_H : widget.h,
@@ -191,7 +194,7 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
         )}
       </div>
 
-      {(!widget.collapsed || maxed) && (
+      {(!widget.collapsed || maxed || mobileView) && (
         <div className="sb-widget-body relative min-h-0 flex-1 overflow-auto rounded-xl text-card-foreground" style={{ containerType: "size", paddingBottom: maxed ? DOCK_RESERVE : undefined }}>
           <Body widget={widget} data={widget.data} update={update} />
           {gear && Settings && (
@@ -203,9 +206,9 @@ function WidgetFrameInner({ widget }: { widget: Widget }) {
         </div>
       )}
 
-      {!widget.locked && !maxed && (
+      {!widget.locked && !maxed && !mobileView && (
         <>
-          {(!widget.collapsed || maxed) && (["n", "s"] as const).map((d) => (
+          {(!widget.collapsed || maxed || mobileView) && (["n", "s"] as const).map((d) => (
             <div key={d} aria-label={d === "n" ? "Bovenrand schalen" : "Onderrand schalen"} className="absolute left-4 right-4 cursor-ns-resize touch-none" style={{ height: HANDLE, [d === "n" ? "top" : "bottom"]: -HANDLE / 2 }} onPointerDown={startResize(d)} onPointerMove={onResizeMove} onPointerUp={end} onPointerCancel={end} />
           ))}
           {(["e", "w"] as const).map((d) => (
