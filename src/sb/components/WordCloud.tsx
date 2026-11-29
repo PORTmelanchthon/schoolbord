@@ -30,7 +30,11 @@ export function WordCloud({ words, onSelect, onMerge, spotlight }: { words: Clou
       const run = () => {
         let seed = 42;
         const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-        const engine = cloud<Placed>().size([w, h]).words(words.map((v) => ({ ...v, size: Math.max(12, (20 + Math.sqrt(v.count / max) * Math.min(64, h / 6)) * Math.pow(.8, attempt)) })))
+        const engine = cloud<Placed>().size([w, h]).words(words.map((v) => {
+          const base = 20 + Math.sqrt(v.count / max) * Math.min(64, h / 6);
+          const maxByWidth = Math.max(14, (w * 0.85) / Math.max(3.5, v.text.length * 0.72));
+          return { ...v, size: Math.max(12, Math.min(base, maxByWidth) * Math.pow(.8, attempt)) };
+        }))
           .padding(5).rotate(() => 0).font("Lexend").fontWeight("700").fontSize((v) => v.size ?? 20).random(random)
           .on("end", (placed) => {
             if (cancelled) return;

@@ -18,7 +18,7 @@ export interface StudentRoundState {
 }
 export interface TeacherOverviewState {
   phase: CloudPhase; question: string; limit: number; expiresAt: number; words: CloudWord[];
-  anonymous?: boolean; hiddenWords?: CloudWord[]; questionNumber?: number;
+  anonymous?: boolean; hiddenWords?: CloudWord[]; questionNumber?: number; aliases?: Record<string, string>;
   people: { id: string; name: string; count: number }[];
   submissions: { id: string; participant: string; name: string; text: string; blocked: boolean; removed: boolean }[];
   votes: { participant: string; name: string; word: string }[];
@@ -64,8 +64,11 @@ const blockedTokens = new Set(["kut", "kanker", "kankerlijer", "tering", "tyfus"
 export function inappropriate(value: string) {
   const plain = normalizeWord(value).replace(/[0134578@]/g, (c) => ({ "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "8": "b", "@": "a" })[c] ?? c);
   const compact = plain.replace(/[^\p{L}]/gu, "").replace(/(.)\1+/gu, "$1");
-  return [...blockedTokens].some((token) => compact === token.replace(/(.)\1+/gu, "$1"))
-    || plain.split(/[^\p{L}]+/u).some((token) => blockedTokens.has(token.replace(/(.)\1+/gu, "$1")));
+  const blocked = [...blockedTokens].map((token) => token.replace(/(.)\1+/gu, "$1"));
+  const parts = plain.split(/\s+/).map((part) => part.replace(/[^\p{L}]/gu, "").replace(/(.)\1+/gu, "$1"));
+  return blocked.includes(compact)
+    || parts.some((part) => blocked.includes(part))
+    || plain.split(/[^\p{L}]+/u).some((token) => blocked.includes(token.replace(/(.)\1+/gu, "$1")));
 
 }
 export function newRound(question: string, limit = 3, filter = true): Round {

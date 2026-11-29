@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { Toaster } from "sonner";
 import { Header } from "./components/Header";
@@ -33,13 +33,36 @@ function Board() {
   const drawing = useBoard((s) => s.drawing);
   const [mobile, setMobile] = useState(false);
   const [activeWidget, setActiveWidget] = useState("");
+  const prevCount = useRef(tab.widgets.length);
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
   useEffect(() => { const resize = () => setMobile(window.innerWidth < 768); resize(); window.addEventListener("resize", resize); return () => window.removeEventListener("resize", resize); }, []);
+  useEffect(() => {
+    if (tab.widgets.length > prevCount.current) { const last = tab.widgets.at(-1); if (last) setActiveWidget(last.id); }
+    prevCount.current = tab.widgets.length;
+  }, [tab.widgets]);
   const current = tab.widgets.some(w => w.id === activeWidget) ? activeWidget : tab.widgets[0]?.id ?? "";
   const contentH = Math.max(0, ...tab.widgets.map((w) => w.y + visualSize(w).h)) + DOCK_RESERVE;
+  const onTouchStart = (e: React.TouchEvent) => {
+    if (!mobile || tab.widgets.length < 2 || e.touches.length !== 1) return;
+    const t = e.touches[0];
+    if (t) swipeStart.current = { x: t.clientX, y: t.clientY };
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const start = swipeStart.current; swipeStart.current = null;
+    if (!start || !mobile || tab.widgets.length < 2) return;
+    const t = e.changedTouches[0];
+    if (!t) return;
+    const dx = t.clientX - start.x, dy = t.clientY - start.y;
+    if (Math.abs(dx) < 60 || Math.abs(dy) > 45) return;
+    const idx = tab.widgets.findIndex(w => w.id === current);
+    if (idx < 0) return;
+    const next = tab.widgets[(idx + (dx < 0 ? 1 : -1) + tab.widgets.length) % tab.widgets.length];
+    if (next) setActiveWidget(next.id);
+  };
   return (
     <main className={cn("sb-board fixed inset-x-0 bottom-0 z-10", "overflow-y-auto overflow-x-hidden", drawing && "sb-drawing-active")}
-      style={{ top: HEADER_H }} data-sb-mobile={mobile ? "" : undefined}>
-      {mobile && tab.widgets.length > 1 && <nav aria-label="Widgets wisselen" className="sb-mobile-tabs fixed inset-x-0 z-30 flex gap-1 overflow-x-auto border-b bg-card p-1" style={{ top: HEADER_H }}>{tab.widgets.map(w => <Button key={w.id} variant={current === w.id ? "secondary" : "ghost"} className="h-10 shrink-0" aria-pressed={current === w.id} onClick={() => setActiveWidget(w.id)}>{REGISTRY[w.type]?.naam ?? w.type}</Button>)}</nav>}
+      style={{ top: HEADER_H }} data-sb-mobile={mobile ? "" : undefined} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+      {mobile && tab.widgets.length > 1 && <nav aria-label="Widgets wisselen" className="sb-mobile-tabs pointer-events-auto fixed inset-x-0 z-30 flex gap-1 overflow-x-auto border-b bg-card p-1" style={{ top: "calc(64px + env(safe-area-inset-top))" }}>{tab.widgets.map(w => <Button key={w.id} variant={current === w.id ? "secondary" : "ghost"} className="h-10 shrink-0" aria-pressed={current === w.id} onClick={() => setActiveWidget(w.id)}>{REGISTRY[w.type]?.naam ?? w.type}</Button>)}</nav>}
       <div className="relative w-full" style={{ height: Math.max(contentH, 100) }}>
         {tab.widgets.filter((w) => REGISTRY[w.type]).map((w) => <WidgetFrame key={w.id} widget={w} mobileView={mobile} mobileActive={current === w.id} mobileTabs={tab.widgets.length > 1} />)}
         {tab.widgets.length === 0 && !leegVerborgen && (

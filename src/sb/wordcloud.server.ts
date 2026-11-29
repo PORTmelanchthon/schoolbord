@@ -72,7 +72,7 @@ export async function getBoardRoundServer(input: { code: string; hostToken: stri
 export async function getTeacherOverviewServer(input: { code: string; hostToken: string }): Promise<{ ok: true; overview: TeacherOverviewState } | { ok: false; error: string }> {
   const round = await fetchRoundByCode(input.code); if (!round || !safeEqual(round.host_token, input.hostToken)) return { ok: false, error: "Ongeldige privélink of de ronde is al gewist." };
   const d = await fetchRoundDetails(round); const names = new Map(d.people.map(p => [p.id, round.anonymous ? "" : p.name])); const words = moderatedWords(d.submissions, d.votes, round.hidden_words, aliases(round));
-  return { ok: true, overview: { phase: effectivePhase(round), question: round.question, limit: round.word_limit, expiresAt: deadline(round), anonymous: round.anonymous ?? false, questionNumber: round.question_number ?? 1, words: words.visible, hiddenWords: words.hidden,
+  return { ok: true, overview: { phase: effectivePhase(round), question: round.question, limit: round.word_limit, expiresAt: deadline(round), anonymous: round.anonymous ?? false, questionNumber: round.question_number ?? 1, aliases: aliases(round), words: words.visible, hiddenWords: words.hidden,
     people: round.anonymous ? [] : d.people.map(p => ({ id: p.id, name: p.name, count: d.submissions.filter(s => s.participant_id === p.id && !s.blocked).length })),
     submissions: round.anonymous ? [] : d.submissions.map(s => ({ id: s.id, participant: s.participant_id, name: names.get(s.participant_id) ?? "", text: s.text, blocked: s.blocked, removed: s.removed })),
     votes: round.anonymous ? [] : d.votes.map(v => ({ participant: v.participant_id, name: names.get(v.participant_id) ?? "", word: v.word })) } };

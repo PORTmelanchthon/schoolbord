@@ -187,11 +187,11 @@ export function Header() {
       <div style={varStyle} className="contents">
       <div className="flex min-w-0 items-center gap-2">
         {settings.logoZichtbaar && logoSrc ? (
-          <Button variant="ghost" onClick={() => setSettings({ logoZichtbaar: false })} title="Logo verbergen" className="h-12 min-w-0 shrink">
+          <Button variant="ghost" onClick={() => setSettings({ logoZichtbaar: false })} title="Logo verbergen" className="sb-logo-btn h-12 min-w-0 shrink">
             <img src={logoSrc} alt="Schoollogo" className="h-7 w-auto max-w-[140px] object-contain object-left sm:h-[44px] sm:max-w-[240px]" />
           </Button>
         ) : (
-          <Button variant="ghost" onClick={() => setSettings({ logoZichtbaar: true })} title="Logo tonen" className="shrink-0 rounded-md p-1.5 text-muted-foreground hover:bg-muted"><Eye className="h-4 w-4" /></Button>
+          <Button variant="ghost" onClick={() => setSettings({ logoZichtbaar: true })} title="Logo tonen" className="sb-logo-btn shrink-0 rounded-md p-1.5 text-muted-foreground hover:bg-muted"><Eye className="h-4 w-4" /></Button>
         )}
         <ClassPicker />
       </div>
