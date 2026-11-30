@@ -1,14 +1,14 @@
 # Ronde: 2D-schoolatlas en vloeiend Schoolbord
-- [ ] Woordwolk A–F: wachtkamer, anonimiteit, deelname sluiten en leerlingen verwijderen
-- [ ] Woordwolk A–F: verbergen/herstellen, uitlichten, privé-inzenders en woorden samenvoegen
-- [ ] Woordwolk A–F: volgende vraag, timer, PNG en herverbinden zonder dubbele deelname
-- [ ] Woordwolk A–F: taalfilter, quota en woorden delen standaard uit
-- [ ] Woordwolk A–F: telefoonpagina en één-widgetweergave op mobiel; desktop behouden
-- [ ] Woordwolk A–F: tests en echte ronde met twee leerlingbrowsers controleren
+- [x] Woordwolk A–F: wachtkamer, anonimiteit, deelname sluiten en leerlingen verwijderen
+- [x] Woordwolk A–F: verbergen/herstellen, uitlichten, privé-inzenders en woorden samenvoegen
+- [x] Woordwolk A–F: volgende vraag, timer, PNG en herverbinden zonder dubbele deelname
+- [x] Woordwolk A–F: taalfilter, quota en woorden delen standaard uit
+- [x] Woordwolk A–F: telefoonpagina en één-widgetweergave op mobiel; desktop behouden
+- [x] Woordwolk A–F: 124 tests en echte Cloud-ronde met twee leerlingbrowsers gecontroleerd; 360/375/390 px, 1366×768 en 1920×1080. Geen fysieke 5G-/schoolwifi-test.
 - [x] Woordwolk: namenlobby met vooraf goedkeuren, daarna anonieme woorden op het bord
 - [x] Rechtstreeks meedoen via QR, privéoverzicht op eigen apparaat, taalfilter en export
 - [x] Woordwolkregels en privéberichtgrens getest (15 nieuwe tests); bestaande bordtests blijven slagen
-- [ ] Echte docent-leerlingronde volledig controleren — geblokkeerd: testbrowser genereert geen bruikbare WebRTC-netwerkverbinding, ook bij een losse lokale verbindingstest. Namenlobby en mobiele meedoenpagina laden; alleen de verbindingshandshake is echt getest, geen live antwoorden tussen apparaten.
+- [x] Echte docent-leerlingronde volledig gecontroleerd via Cloud; de oude WebRTC-blokkade is vervallen.
 - [x] Bestaande kaartfout herstellen en 50m Equal Earth-kaartlogica delen
 - [x] Achtergrondkiezer: basis, papier, vectorkaarten, wandkaart, eigen upload
 - [x] Per-klas achtergronden, dimmen, weergave, vergrendelen en zoom
