@@ -35,7 +35,7 @@ describe("Klassen opruimen en herstellen", () => {
     store.setBackground({ id: "wandkaart" });
     store.setSchool("melanchthon");
     state = useBoard.getState();
-    expect(state.settings.achtergrond).toBe("donkerblauw");
+    expect(state.settings.achtergrond).toBe("fris");
     expect(state.tabs[0]?.background?.id).toBe("wandkaart");
   });
   it("herstelt alle klassen met actieve klas en instellingen uit een gevalideerde back-up", () => {

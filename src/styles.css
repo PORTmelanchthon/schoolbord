@@ -475,3 +475,30 @@ body:has(.sb-wolk-join) #lovable-badge { display:none !important; }
   .sb-widget[data-sb-mobile-widget] .sb-widget-body:has(.sb-wolk) { overflow:hidden; }
   .sb-mobile-tabs { scrollbar-width:none; pointer-events:auto; }
 }
+
+/* ── Stijl "Strak en fris" ──────────────────────────────────────────────
+   Rustig bord: egale lichte achtergrond, witte widgets met zachte schaduw,
+   kop zonder lijn, knoppen pas zichtbaar bij aanwijzen, vlakke knoppen. */
+:root {
+  --radius: 0.875rem;
+  --sb-fris: oklch(0.95 0.012 245);
+  --sb-shadow: 0 1px 2px oklch(0.25 0.04 255 / 0.06), 0 14px 34px -18px oklch(0.25 0.05 255 / 0.32);
+}
+.sb-bg-fris { background: var(--sb-fris); }
+.sb-bg-donkerblauw { background: linear-gradient(180deg, oklch(0.34 0.085 253), oklch(0.27 0.072 255)); }
+
+.sb-widget.bg-card.border-border { border-color: color-mix(in oklab, var(--border) 55%, transparent); }
+.sb-widget-pil { border-bottom-color: transparent; }
+.sb-widget-title { font-weight: 500; color: var(--muted-foreground); }
+.sb-head-actions { transition: opacity .18s; }
+@media (hover:hover) and (pointer:fine) {
+  .sb-widget:not([data-sb-actief]):not(:hover):not(:focus-within) .sb-head-actions { opacity: 0; }
+}
+
+.sb-key { box-shadow: none; border: 1px solid color-mix(in oklab, var(--foreground) 8%, transparent); transition: transform .1s, background .2s, filter .2s; }
+.sb-key:hover:not(:disabled) { filter: brightness(.98); }
+.sb-key:active:not(:disabled) { transform: scale(.98); box-shadow: none; }
+.sb-key-good, .sb-key-bad { transform: none; }
+
+.sb-tegel { background: color-mix(in oklab, var(--tegel) 13%, var(--card)); color: color-mix(in oklab, var(--tegel) 80%, black); border-color: transparent; }
+.sb-tegel:hover:not(:disabled) { background: color-mix(in oklab, var(--tegel) 20%, var(--card)); filter: none; }

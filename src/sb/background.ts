@@ -1,5 +1,5 @@
 import type { BackgroundSettings } from './types';
-export const DEFAULT_BACKGROUND:BackgroundSettings={id:'donkerblauw',fit:'contain',dim:0,locked:true,zoom:1,x:0,y:0};
+export const DEFAULT_BACKGROUND:BackgroundSettings={id:'fris',fit:'contain',dim:0,locked:true,zoom:1,x:0,y:0};
 export function validateBackground(value:unknown):BackgroundSettings|undefined {
  if(!value||typeof value!=='object') return undefined;
  const b=value as Partial<BackgroundSettings>;

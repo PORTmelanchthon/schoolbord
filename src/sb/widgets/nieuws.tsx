@@ -44,7 +44,7 @@ export function Nieuws({ data, update }: WidgetProps) {
         <div className="flex shrink-0 items-center gap-2 bg-card px-3 py-2 text-card-foreground">
           <span className="text-xl">{k?.emoji ?? "🎬"}</span>
           <div className="min-w-0 flex-1 leading-tight">
-            <div className="truncate text-sm font-black">Nu: {k?.naam ?? "Eigen video"}</div>
+            <div className="truncate text-sm font-semibold">Nu: {k?.naam ?? "Eigen video"}</div>
             <div className="truncate text-xs text-muted-foreground">{k ? "Hele uitzendingen, zonder Shorts" : "Ingesloten link"}</div>
           </div>
           <button aria-label="Schermvullend" title="Schermvullend" onClick={(e) => (e.currentTarget.closest("div.flex-col")?.querySelector("iframe") as HTMLIFrameElement | null)?.requestFullscreen?.()} className="rounded-md p-1.5 hover:bg-muted"><Maximize2 className="h-4 w-4" /></button>
@@ -63,11 +63,13 @@ export function Nieuws({ data, update }: WidgetProps) {
       <div className="grid min-h-0 flex-1 grid-cols-2 gap-2">
         {KANALEN.map((k) => (
           <button key={k.id} onClick={() => update({ embed: kanaalEmbed(k.kanaal) })}
-            className="sb-key group relative flex flex-col items-start justify-end overflow-hidden rounded-2xl p-3 text-left text-primary-foreground"
-            style={{ background: `linear-gradient(145deg, ${k.kleur}, ${k.kleur}cc)` }}>
-            <span className="absolute -right-2 -top-3 text-[clamp(2.5rem,16cqmin,9rem)] opacity-90 transition group-hover:scale-110">{k.emoji}</span>
-            <span className="text-[clamp(0.95rem,6cqmin,2.6rem)] font-black leading-tight">{k.naam}</span>
-            <span className="flex items-center gap-1 text-[clamp(0.75rem,3cqmin,1.2rem)] opacity-90"><Play className="h-3 w-3" /> {k.sub}</span>
+            className="sb-key sb-tegel group relative flex flex-col items-start justify-between overflow-hidden rounded-2xl p-3 text-left"
+            style={{ "--tegel": k.kleur } as React.CSSProperties}>
+            <span aria-hidden className="flex h-[clamp(2rem,9cqmin,3.5rem)] w-[clamp(2rem,9cqmin,3.5rem)] items-center justify-center rounded-full bg-card text-[clamp(1rem,5cqmin,1.9rem)] transition group-hover:scale-105">{k.emoji}</span>
+            <span className="min-w-0">
+              <span className="block text-[clamp(0.95rem,6cqmin,2.6rem)] font-semibold leading-tight">{k.naam}</span>
+              <span className="flex items-center gap-1 text-[clamp(0.75rem,3cqmin,1.2rem)] opacity-80"><Play className="h-3 w-3" /> {k.sub}</span>
+            </span>
           </button>
         ))}
       </div>
