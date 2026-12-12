@@ -121,6 +121,9 @@ export function dockReserve() {
   return Math.max(DOCK_RESERVE, Math.ceil(h - top + 8));
 }
 
+/** Leeg bord, of een bord dat de leraar heeft laten rangschikken (en niet daarna zelf heeft verschoven). */
+const t0 = (t: Tab) => t.widgets.length === 0 || t.arranged === true;
+
 export function boardSize() {
   if (typeof window === "undefined") return { w: 1280, h: 700, mobile: false };
   return {
@@ -270,7 +273,9 @@ export const useBoard = create<Store>((set, get) => ({
       );
       const all = [...tab.widgets,widget];
       const collision = tab.widgets.some(o => o.x < widget.x + widget.w && o.x + o.w * o.scale > widget.x && o.y < widget.y + widget.h && o.y + o.h * o.scale > widget.y);
-      return mapActive(s, (t) => ({ ...t, viewport:{w:b.w,h:b.h}, arranged: collision || t.arranged, widgets: collision ? arrange(all,b.w,b.h,b.mobile,t.arrangeVariant ?? 0) : all }));
+      // Leeg bord of al gerangschikt: alles opnieuw verdelen, zodat ook één widget het hele bord benut.
+      const verdeel = collision || t0(tab);
+      return mapActive(s, (t) => ({ ...t, viewport:{w:b.w,h:b.h}, arranged: verdeel || t.arranged, widgets: verdeel ? arrange(all,b.w,b.h,b.mobile,t.arrangeVariant ?? 0) : all }));
     }),
   updateWidget: (id, patch) => set((s) => {const b=boardSize();return mapActive(s,t=>({...t,viewport:{w:b.w,h:b.h},widgets:t.widgets.map(w=>w.id===id?{...w,...patch}:w)}));}),
   updateGeometry: (widgets) => set(s => {
@@ -286,7 +291,13 @@ export const useBoard = create<Store>((set, get) => ({
   restoreWidget: (w) =>
     set((s) => mapActive(s, (t) => ({ ...t, widgets: t.widgets.some((x) => x.id === w.id) ? t.widgets : [...t.widgets, w] }))),
   removeWidget: (id) =>
-    set((s) => mapActive(s, (t) => ({ ...t, widgets: t.widgets.filter((w) => w.id !== id) }))),
+    set((s) => mapActive(s, (t) => {
+      const rest = t.widgets.filter((w) => w.id !== id);
+      if (!t.arranged || !rest.length) return { ...t, widgets: rest };
+      // gerangschikt bord: de overgebleven widgets nemen de vrijgekomen ruimte over
+      const b = boardSize();
+      return { ...t, viewport: { w: b.w, h: b.h }, widgets: arrange(rest, b.w, b.h, b.mobile, t.arrangeVariant ?? 0) };
+    })),
   bringToFront: (id) =>
     set((s) => {
       const tab = s.tabs.find((t) => t.id === s.activeTabId)!;
