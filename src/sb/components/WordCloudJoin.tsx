@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useServerFn } from "@tanstack/react-start";
 import { Check, Cloud, Download, Send, ShieldCheck, Square, ThumbsUp, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,16 +23,16 @@ function saveToken(code: string, token: string) {
 
 export function WordCloudJoin() {
   const now = useNow(1000);
-  const infoFn = useServerFn(getWordcloudJoinInfo);
+  const infoFn = getWordcloudJoinInfo;
   const [info, setInfo] = useState<{ anonymous: boolean; admissionOpen: boolean } | null>(null);
   const questionRef = useRef(0);
   const joinRef = useRef<HTMLDivElement>(null);
-  const joinFn = useServerFn(joinWordcloudRound);
-  const studentPollFn = useServerFn(getStudentRound);
-  const submitFn = useServerFn(submitWordcloudWord);
-  const voteFn = useServerFn(voteWordcloudWord);
-  const overviewFn = useServerFn(getTeacherOverview);
-  const manageFn = useServerFn(manageWordcloudRound);
+  const joinFn = joinWordcloudRound;
+  const studentPollFn = getStudentRound;
+  const submitFn = submitWordcloudWord;
+  const voteFn = voteWordcloudWord;
+  const overviewFn = getTeacherOverview;
+  const manageFn = manageWordcloudRound;
 
   const [code, setCode] = useState("");
   const [teacherToken, setTeacherToken] = useState("");

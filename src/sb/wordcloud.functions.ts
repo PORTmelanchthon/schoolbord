@@ -1,87 +1,37 @@
-import { createServerFn } from "@tanstack/react-start";
-import { z } from "zod";
+import type { z } from "zod";
+import type { wordcloudSchemas, WordcloudFn } from "./wordcloud.schemas";
+import type {
+  createRoundServer, getBoardRoundServer, getStudentRoundServer, getTeacherOverviewServer,
+  joinInfoServer, joinRoundServer, manageRoundServer, submitWordServer, voteWordServer,
+} from "./wordcloud.server";
 
-const pinSchema = z.string().regex(/^\d{4}$/);
-const tokenSchema = z.string().regex(/^[a-f0-9]{48}$/);
+/**
+ * Woordwolk-aanroepen gaan naar de Supabase Edge Function "wordcloud" in de EU (Frankfurt).
+ * Browsers praten nooit rechtstreeks met de tabellen; alleen de functie (service role) doet dat.
+ */
+const BASE = (import.meta.env['VITE_SUPABASE_URL'] ?? "").replace(/\/+$/, "");
+const KEY = import.meta.env['VITE_SUPABASE_PUBLISHABLE_KEY'] ?? "";
 
-export const createWordcloudRound = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) =>
-    z.object({ question: z.string().min(1).max(160), limit: z.number().int().min(1).max(3), filter: z.boolean(), minutes: z.number().int().min(1).max(60), anonymous: z.boolean().default(false), shareWords: z.boolean().default(false) }).parse(data),
-  )
-  .handler(async ({ data }) => {
-    const { createRoundServer } = await import("./wordcloud.server");
-    return createRoundServer(data);
-  });
+type Out<F extends (...args: never[]) => unknown> = Awaited<ReturnType<F>>;
 
-export const getBoardRound = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) => z.object({ code: pinSchema, hostToken: tokenSchema }).parse(data))
-  .handler(async ({ data }) => {
-    const { getBoardRoundServer } = await import("./wordcloud.server");
-    return getBoardRoundServer(data);
-  });
-
-export const getTeacherOverview = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) => z.object({ code: pinSchema, hostToken: tokenSchema }).parse(data))
-  .handler(async ({ data }) => {
-    const { getTeacherOverviewServer } = await import("./wordcloud.server");
-    return getTeacherOverviewServer(data);
-  });
-
-export const manageWordcloudRound = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) =>
-    z.object({
-      code: pinSchema,
-      hostToken: tokenSchema,
-      action: z.enum(["close", "clear", "remove_word", "remove_participant", "start", "close_admission", "hide_word", "restore_word", "spotlight", "merge_words", "next_question"]),
-      word: z.string().max(48).optional(),
-      participantId: z.string().uuid().optional(),
-      target: z.string().max(48).optional(), question: z.string().min(1).max(160).optional(), minutes: z.number().int().min(1).max(60).optional(),
-    }).parse(data),
-  )
-  .handler(async ({ data }) => {
-    const { manageRoundServer } = await import("./wordcloud.server");
-    return manageRoundServer({
-      code: data.code,
-      hostToken: data.hostToken,
-      action: data.action,
-      ...(data.word !== undefined ? { word: data.word } : {}),
-      ...(data.participantId !== undefined ? { participantId: data.participantId } : {}),
-      ...(data.target !== undefined ? { target: data.target } : {}),
-      ...(data.question !== undefined ? { question: data.question } : {}),
-      ...(data.minutes !== undefined ? { minutes: data.minutes } : {}),
+function remote<N extends WordcloudFn, R>(fn: N) {
+  return async ({ data }: { data: z.input<(typeof wordcloudSchemas)[N]> }): Promise<R> => {
+    const res = await fetch(`${BASE}/functions/v1/wordcloud`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: KEY, "x-region": "eu-central-1" },
+      body: JSON.stringify({ fn, data }),
     });
-  });
+    if (!res.ok) throw new Error(`Woordwolk niet bereikbaar (${res.status})`);
+    return (await res.json()) as R;
+  };
+}
 
-export const joinWordcloudRound = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) => z.object({ code: pinSchema, name: z.string().max(32) }).parse(data))
-  .handler(async ({ data }) => {
-    const { joinRoundServer } = await import("./wordcloud.server");
-    return joinRoundServer(data);
-  });
-
-export const getStudentRound = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) => z.object({ code: pinSchema, participantToken: tokenSchema }).parse(data))
-  .handler(async ({ data }) => {
-    const { getStudentRoundServer } = await import("./wordcloud.server");
-    return getStudentRoundServer(data);
-  });
-
-export const submitWordcloudWord = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) => z.object({ code: pinSchema, participantToken: tokenSchema, text: z.string().min(1).max(48) }).parse(data))
-  .handler(async ({ data }) => {
-    const { submitWordServer } = await import("./wordcloud.server");
-    return submitWordServer(data);
-  });
-
-export const voteWordcloudWord = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) => z.object({ code: pinSchema, participantToken: tokenSchema, word: z.string().min(1).max(48) }).parse(data))
-  .handler(async ({ data }) => {
-    const { voteWordServer } = await import("./wordcloud.server");
-    return voteWordServer(data);
-  });
-export const getWordcloudJoinInfo = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) => z.object({ code: pinSchema }).parse(data))
-  .handler(async ({ data }) => {
-    const { joinInfoServer } = await import("./wordcloud.server");
-    return joinInfoServer(data.code);
-  });
+export const createWordcloudRound = remote<"createRound", Out<typeof createRoundServer>>("createRound");
+export const getBoardRound = remote<"getBoardRound", Out<typeof getBoardRoundServer>>("getBoardRound");
+export const getTeacherOverview = remote<"getTeacherOverview", Out<typeof getTeacherOverviewServer>>("getTeacherOverview");
+export const manageWordcloudRound = remote<"manageRound", Out<typeof manageRoundServer>>("manageRound");
+export const joinWordcloudRound = remote<"joinRound", Out<typeof joinRoundServer>>("joinRound");
+export const getStudentRound = remote<"getStudentRound", Out<typeof getStudentRoundServer>>("getStudentRound");
+export const submitWordcloudWord = remote<"submitWord", Out<typeof submitWordServer>>("submitWord");
+export const voteWordcloudWord = remote<"voteWord", Out<typeof voteWordServer>>("voteWord");
+export const getWordcloudJoinInfo = remote<"joinInfo", Out<typeof joinInfoServer>>("joinInfo");

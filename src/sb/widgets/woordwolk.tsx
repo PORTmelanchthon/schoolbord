@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
-import { useServerFn } from "@tanstack/react-start";
 import { Check, Cloud, Copy, Download, Eye, EyeOff, ImageDown, Play, QrCode, Square, Star, Trash2, Users, X, Merge } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { WidgetProps } from "../registry";
@@ -12,7 +11,7 @@ import { useNow } from "../hooks";
 interface ActiveSession { code: string; hostToken: string }
 type Action = "close" | "start" | "close_admission" | "remove_participant" | "hide_word" | "restore_word" | "spotlight" | "merge_words" | "next_question";
 export function Woordwolk({ data, update }: WidgetProps) {
-  const createFn = useServerFn(createWordcloudRound), pollFn = useServerFn(getBoardRound), manageFn = useServerFn(manageWordcloudRound), overviewFn = useServerFn(getTeacherOverview);
+  const createFn = createWordcloudRound, pollFn = getBoardRound, manageFn = manageWordcloudRound, overviewFn = getTeacherOverview;
   const [session, setSession] = useState<ActiveSession | null>(null), [board, setBoard] = useState<BoardRoundState | null>(null);
   const [busy, setBusy] = useState(false), [error, setError] = useState(""), [qr, setQr] = useState(""), [showQr, setShowQr] = useState(true);
   const [selected, setSelected] = useState(""), [showHidden, setShowHidden] = useState(false), [overview, setOverview] = useState<TeacherOverviewState | null>(null), [mergeTarget, setMergeTarget] = useState("");
