@@ -2,15 +2,14 @@ import { uiZoom, viewW } from "../uiscale";
 import { confirmDialog } from "./ConfirmDialog";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, Copy, Download, Eye, Info, Maximize, Minimize, Paintbrush, Pencil, Plus, Upload, X, Trash2 } from "lucide-react";
+import { Check, ChevronDown, Copy, Download, Eye, EyeOff, Info, School, Maximize, Minimize, Paintbrush, Pencil, Plus, Upload, X, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { MAX_TABS, useBoard, validateTab, validateState } from "../store";
 import { useNow } from "../hooks";
 import { StyleMenu } from "./StyleMenu";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { DEFAULT_SCHOOL, findSchool } from "../scholen";
-import { readableOn } from "../theme";
+import { DEFAULT_SCHOOL, SCHOLEN, findSchool } from "../scholen";
 
 function Popover({ anchor, onClose, children, align = "left" }: { anchor: HTMLElement | null; onClose: () => void; children: React.ReactNode; align?: "left" | "right" }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -38,8 +37,8 @@ function Clock() {
   const datum = new Intl.DateTimeFormat("nl-NL", { weekday: "long", day: "numeric", month: "long" }).format(now);
   const tijd = new Intl.DateTimeFormat("nl-NL", { hour: "2-digit", minute: "2-digit" }).format(now);
   return (
-    <div className="hidden whitespace-nowrap px-1 sm:block sm:px-3 text-center font-semibold text-foreground">
-      <span className="hidden text-lg md:inline">{datum.charAt(0).toUpperCase() + datum.slice(1)} <span className="text-accent">•</span> </span>
+    <div className="sb-chip hidden whitespace-nowrap px-4 py-2 sm:block text-center font-semibold text-foreground">
+      <span className="hidden text-lg md:inline">{datum.charAt(0).toUpperCase() + datum.slice(1)} <span className="text-muted-foreground/60">·</span> </span>
       <span className="text-lg tabular-nums">{tijd}</span>
     </div>
   );
@@ -62,13 +61,11 @@ function ClassPicker() {
   const [editing, setEditing] = useState<string | null>(null);
   const btn = useRef<HTMLButtonElement>(null);
   const active = tabs.find((t) => t.id === activeTabId) ?? tabs[0];
-  const balk = findSchool(settings.school ?? (settings.logo ? "eigen" : DEFAULT_SCHOOL))?.balk;
-  const balkStijl = balk ? { background: "rgba(255,255,255,.18)", color: readableOn(balk), boxShadow: "none" } : undefined;
   if (!active) return null;
   return (
     <>
-      <Button ref={btn} onClick={() => setOpen((o) => !o)} aria-label="Klas kiezen" style={balkStijl}
-        className={cn("sb-class-picker flex min-w-[4.75rem] shrink items-center gap-1 rounded-lg px-2 py-1.5 sm:px-3 text-sm font-semibold shadow", !balk && "bg-primary text-primary-foreground")}>
+      <Button ref={btn} variant="ghost" onClick={() => setOpen((o) => !o)} aria-label="Klas kiezen"
+        className="sb-chip sb-class-picker flex h-11 min-w-[4.75rem] shrink items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-foreground">
         <span className="truncate">{active.naam}</span><ChevronDown className="h-4 w-4 shrink-0" />
       </Button>
       {open && (
@@ -179,37 +176,53 @@ export function Header() {
   const schoolId = settings.school ?? (settings.logo ? "eigen" : DEFAULT_SCHOOL);
   const school = findSchool(schoolId);
   const logoSrc = school ? school.logo : schoolId === "eigen" ? settings.logo : null;
-  const balk = school?.balk;
-  const fg = balk ? readableOn(balk) : undefined;
-  const balkStyle = balk ? { background: balk, borderColor: "transparent" } : undefined;
-  const varStyle = balk && fg ? ({ color: fg, "--foreground": fg, "--muted-foreground": fg, "--accent": "rgba(255,255,255,.18)", "--accent-foreground": fg, "--muted": "rgba(255,255,255,.18)" } as React.CSSProperties) : undefined;
+  const [logoOpen, setLogoOpen] = useState(false);
+  const logoBtn = useRef<HTMLButtonElement>(null);
 
   return (
-    <header style={balkStyle} className="sb-header fixed inset-x-0 top-0 z-50 grid h-16 grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-border/60 bg-card/85 px-3 backdrop-blur-xl">
-      <div style={varStyle} className="contents">
+    <header className="sb-header pointer-events-none fixed inset-x-0 top-0 z-50 grid h-16 grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-3 [&>*]:pointer-events-auto">
       <div className="flex min-w-0 items-center gap-2">
-        {settings.logoZichtbaar && logoSrc ? (
-          <Button variant="ghost" onClick={() => setSettings({ logoZichtbaar: false })} title="Logo verbergen" className="sb-logo-btn h-12 min-w-0 shrink">
-            <img src={logoSrc} alt="Schoollogo" className="h-7 w-auto max-w-[140px] object-contain object-left sm:h-[44px] sm:max-w-[240px]" />
-          </Button>
-        ) : (
-          <Button variant="ghost" onClick={() => setSettings({ logoZichtbaar: true })} title="Logo tonen" className="sb-logo-btn shrink-0 rounded-md p-1.5 text-muted-foreground hover:bg-muted"><Eye className="h-4 w-4" /></Button>
-        )}
+        <Button ref={logoBtn} variant="ghost" onClick={() => setLogoOpen((o) => !o)} aria-label="School en logo" aria-haspopup="menu" aria-expanded={logoOpen}
+          className="sb-chip sb-logo-btn flex h-11 min-w-0 shrink items-center gap-1.5 rounded-xl p-1 pr-2">
+          {settings.logoZichtbaar && logoSrc ? (
+            <span className="flex h-9 min-w-0 items-center overflow-hidden rounded-lg" style={{ background: school?.balk }}>
+              <img src={logoSrc} alt="Schoollogo" className="h-full w-auto max-w-[150px] object-contain sm:max-w-[200px]" />
+            </span>
+          ) : (
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-muted text-muted-foreground"><School className="h-5 w-5" /></span>
+          )}
+          <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+        </Button>
         <ClassPicker />
       </div>
 
       <Clock />
 
-      <div className="flex items-center justify-end gap-0.5">
+      <div className="flex items-center justify-end"><div className="sb-chip flex items-center gap-0.5 p-0.5">
         <HBtn ref={styleBtn} label="Bordstijl en achtergrond" onClick={() => setStyleOpen((o) => !o)} active={styleOpen}><Paintbrush className="h-5 w-5" /></HBtn>
         <HBtn ref={exportBtn} label="Exporteren" onClick={() => setExportOpen(v => !v)} className="hidden sm:flex"><Download className="h-5 w-5" /></HBtn>
         <HBtn label="Importeren" onClick={() => file.current?.click()} className="hidden sm:flex"><Upload className="h-5 w-5" /></HBtn>
         <HBtn label={fs ? "Volledig scherm verlaten" : "Volledig scherm"} onClick={toggleFs}>{fs ? <Minimize className="h-5 w-5" /> : <Maximize className="h-5 w-5" />}</HBtn>
         <HBtn ref={infoBtn} label="Info" onClick={() => setInfo((i) => !i)}><Info className="h-5 w-5" /></HBtn>
         <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => onImport(e.target.files?.[0])} />
-      </div>
-      </div>
+      </div></div>
 
+      {logoOpen && <Popover anchor={logoBtn.current} onClose={() => setLogoOpen(false)}>
+        <div className="flex w-72 flex-col gap-0.5 text-sm" role="menu">
+          <p className="px-2 pb-1 pt-0.5 text-xs font-medium text-muted-foreground">School</p>
+          {SCHOLEN.map((sc) => (
+            <button key={sc.id} role="menuitemradio" aria-checked={schoolId === sc.id} onClick={() => { useBoard.getState().setSchool(sc.id); setLogoOpen(false); }}
+              className={cn("flex items-center gap-2 rounded-lg p-1.5 text-left hover:bg-muted", schoolId === sc.id && "bg-primary/10")}>
+              <span className="flex h-8 w-24 shrink-0 items-center overflow-hidden rounded-md" style={{ background: sc.balk }}><img src={sc.logo} alt="" className="h-full w-full object-contain" /></span>
+              <span className="min-w-0 flex-1 truncate font-medium">{sc.naam}</span>
+              {schoolId === sc.id && <Check className="h-4 w-4 text-primary" />}
+            </button>
+          ))}
+          <div className="my-1 h-px bg-border" />
+          <MenuItem icon={settings.logoZichtbaar ? EyeOff : Eye} onClick={() => { setSettings({ logoZichtbaar: !settings.logoZichtbaar }); setLogoOpen(false); }}>{settings.logoZichtbaar ? "Logo verbergen" : "Logo tonen"}</MenuItem>
+          <MenuItem icon={Paintbrush} onClick={() => { setLogoOpen(false); setStyleOpen(true); }}>Eigen logo en bordstijl…</MenuItem>
+        </div>
+      </Popover>}
       {exportOpen && <Popover anchor={exportBtn.current} align="right" onClose={() => setExportOpen(false)}>
         <MenuItem icon={Download} onClick={() => { exportTab(); setExportOpen(false); }}>Deze klas exporteren</MenuItem>
         <MenuItem icon={Download} onClick={exportAll}>Alle klassen exporteren</MenuItem>
@@ -229,7 +242,7 @@ import { forwardRef } from "react";
 const HBtn = forwardRef<HTMLButtonElement, { label: string; onClick: () => void; children: React.ReactNode; active?: boolean; className?: string }>(
   ({ label, onClick, children, active, className }, ref) => (
     <Button variant="ghost" size="icon" ref={ref} aria-label={label} title={label} onClick={onClick}
-      className={cn("flex h-11 w-11 items-center justify-center rounded-lg text-foreground transition hover:bg-muted", active && "bg-primary text-primary-foreground hover:bg-primary", className)}>
+      className={cn("flex h-11 w-11 items-center justify-center rounded-lg text-foreground transition hover:bg-muted", active && "bg-muted text-primary", className)}>
       {children}
     </Button>
   ),

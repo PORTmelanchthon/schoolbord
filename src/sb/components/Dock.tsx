@@ -69,43 +69,37 @@ export function Dock() {
       </div>
       {menu && createPortal(
         <WidgetPicker menuRef={menuRef} onClose={() => setMenu(false)}>
-          <div className="mb-3 flex flex-wrap items-center gap-1.5">
-            <label className="relative mr-1 flex-1 basis-40">
-              <Search className="pointer-events-none absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <input value={zoek} onChange={(e) => setZoek(e.target.value)} placeholder="Zoek widget…" aria-label="Zoek widget"
-                className="sb-selectable w-full rounded-full border bg-background py-1.5 pl-8 pr-3 text-base outline-none sm:text-sm focus:ring-2 focus:ring-ring" />
+          <div className="sticky -top-3 z-10 -mx-4 -mt-3 mb-3 space-y-2 bg-popover px-4 pb-2 pt-3">
+            <label className="relative block">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <input value={zoek} onChange={(e) => setZoek(e.target.value)} placeholder="Zoek een widget" aria-label="Zoek widget"
+                className="sb-selectable w-full rounded-xl border-0 bg-muted py-2.5 pl-9 pr-3 text-base outline-none sm:text-sm focus:ring-2 focus:ring-ring" />
             </label>
-            {([{ id: "alles", naam: "Alles" }, ...CATEGORIEEN] as const).map((c) => (
-              <Button key={c.id} onClick={() => setCat(c.id)}
-                className={cn("rounded-full px-3 py-1.5 text-xs font-semibold transition", cat === c.id ? "bg-primary text-primary-foreground" : "bg-muted text-foreground hover:bg-muted/70")}>{c.naam}</Button>
-            ))}
+            <div className="sb-picker-filters flex gap-1 overflow-x-auto" role="tablist" aria-label="Categorie">
+              {([{ id: "alles", naam: "Alles" }, ...CATEGORIEEN] as const).map((c) => (
+                <button key={c.id} role="tab" aria-selected={cat === c.id} onClick={() => setCat(c.id)}
+                  className={cn("shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition", cat === c.id ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>{c.naam}</button>
+              ))}
+            </div>
           </div>
           {CATEGORIEEN.filter((c) => cat === "alles" || cat === c.id).map((c) => {
             const items = WIDGET_LIST.filter((d) => !d.verborgen && d.categorie === c.id && d.naam.toLowerCase().includes(zoek.trim().toLowerCase()));
             if (!items.length) return null;
             return (
-          <section key={c.id} className="mb-3 last:mb-0">
-          <h3 className="mb-2 flex items-center gap-3 text-[11px] font-bold uppercase tracking-wider text-muted-foreground"><span className="h-px flex-1 bg-border" />{c.naam}<span className="h-px flex-1 bg-border" /></h3>
-          <div className={cn("sb-widget-menu-grid grid grid-cols-2 gap-1.5", items.length >= 3 && "sm:grid-cols-3")}>
+          <section key={c.id} className="mb-4 last:mb-0">
+          {cat === "alles" && <h3 className="mb-1.5 px-1 text-xs font-medium text-muted-foreground">{c.naam}</h3>}
+          <div className="sb-widget-menu-grid grid grid-cols-3 gap-1 sm:grid-cols-5">
             {items.map((d) => {
               const n = counts[d.type] ?? 0;
               return (
-                <div key={d.type} className="relative">
-                  <Button variant="ghost" onClick={() => add(d.type)}
-                    className="flex h-auto w-full items-center gap-1.5 rounded-xl border bg-card p-1.5 pr-9 text-left !h-[52px] transition hover:border-primary hover:shadow-md">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg" style={{ background: `${d.kleur}1f`, color: d.kleur }}>
-                      <d.icoon className="h-4 w-4" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[13px] font-semibold leading-tight sm:text-sm">{d.naam}</span>
-                      {n > 0 && <span className="block truncate text-[11px] leading-tight text-muted-foreground">{n}x open</span>}
-                    </span>
-                  </Button>
-                  <Button variant="ghost" onClick={() => add(d.type)} aria-label={`Nog een ${d.naam} toevoegen`}
-                    className="absolute right-1.5 top-1/2 flex !h-7 !min-h-0 !w-7 !min-w-0 -translate-y-1/2 items-center justify-center rounded-md p-0 bg-success text-success-foreground shadow transition hover:scale-110 active:scale-95">
-                    <Plus className="h-4 w-4" />
-                  </Button>
-                </div>
+                <button key={d.type} onClick={() => add(d.type)} title={n > 0 ? `${d.naam} toevoegen (${n}x open)` : `${d.naam} toevoegen`}
+                  className="sb-picker-tile group relative flex min-w-0 flex-col items-center gap-1.5 rounded-xl px-1 py-2.5 text-center transition hover:bg-muted active:scale-[.97]">
+                  <span className="relative flex h-12 w-12 items-center justify-center rounded-2xl transition group-hover:scale-105" style={{ background: `color-mix(in oklab, ${d.kleur} 13%, var(--card))`, color: d.kleur }}>
+                    <d.icoon className="h-6 w-6" />
+                    {n > 0 && <span aria-label={`${n}x open`} className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-popover bg-foreground px-1 text-[10px] font-semibold text-background">{n}</span>}
+                  </span>
+                  <span className="w-full truncate text-[13px] font-medium leading-tight text-foreground">{d.naam}</span>
+                </button>
               );
             })}
           </div>
@@ -143,12 +137,12 @@ import { forwardRef } from "react";
 const DockBtn = forwardRef<HTMLButtonElement, { active?: boolean; onClick: () => void; icon: typeof Plus; label: string; badge?: number }>(
   ({ active, onClick, icon: Icon, label, badge }, ref) => (
     <Button variant="ghost" aria-label={label} ref={ref} onClick={onClick} aria-pressed={active}
-      className={cn("relative flex h-12 min-w-16 flex-col items-center justify-center gap-0.5 rounded-xl px-3 text-foreground transition",
-        active ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>
-      <Icon className="h-5 w-5" />
-      <span className="text-[11px] font-semibold">{label}</span>
+      className={cn("relative flex h-14 min-w-16 flex-col items-center justify-center gap-0.5 rounded-xl px-3 text-foreground transition",
+        active ? "bg-primary/10 text-primary" : "hover:bg-muted")}>
+      <Icon className="!h-6 !w-6" strokeWidth={1.75} />
+      <span className="text-[11px] font-medium">{label}</span>
       {badge !== undefined && badge > 0 && (
-        <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-accent-foreground">{badge}</span>
+        <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground px-1 text-[10px] font-semibold text-background">{badge}</span>
       )}
     </Button>
   ),
