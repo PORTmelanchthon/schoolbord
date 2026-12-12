@@ -31,7 +31,7 @@ describe("Klassen opruimen en herstellen", () => {
     store.setSchool("schiebroek");
     let state = useBoard.getState();
     expect(state.settings.achtergrond).toBe("fris");
-    expect(state.settings.themakleur).toBe("#61256B");
+    expect(state.settings.themakleur).toBe("#62256C");
     expect(state.tabs[0]?.background).toBeUndefined();
     store.setBackground({ id: "wandkaart" });
     store.setSchool("melanchthon");

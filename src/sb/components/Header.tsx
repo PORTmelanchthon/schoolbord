@@ -65,8 +65,8 @@ function ClassPicker() {
   return (
     <>
       <Button ref={btn} variant="ghost" onClick={() => setOpen((o) => !o)} aria-label="Klas kiezen"
-        className="sb-chip sb-class-picker flex h-11 min-w-[4.75rem] shrink items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-foreground">
-        <span className="truncate">{active.naam}</span><ChevronDown className="h-4 w-4 shrink-0" />
+        className="sb-chip sb-class-picker flex h-11 min-w-[4.75rem] max-w-[min(16rem,30vw)] shrink items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-foreground">
+        <span className="min-w-0 truncate" title={active.naam}>{active.naam}</span><ChevronDown className="h-4 w-4 shrink-0" />
       </Button>
       {open && (
         <Popover anchor={btn.current} onClose={() => { setOpen(false); setEditing(null); }}>
@@ -190,13 +190,14 @@ export function Header() {
     <header className="sb-header pointer-events-none fixed inset-x-0 top-0 z-50 grid h-16 grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-3 [&>*]:pointer-events-auto">
       <div className="flex min-w-0 items-center gap-2">
         <button ref={logoBtn} type="button" onClick={() => setLogoOpen((o) => !o)} aria-label="School wisselen" title="School wisselen" aria-haspopup="dialog" aria-expanded={logoOpen}
-          className={cn("sb-chip sb-logo-btn flex h-11 min-w-0 shrink items-center overflow-hidden rounded-xl p-1 transition hover:shadow-md focus-visible:outline-2 focus-visible:outline-primary", logoOpen && "ring-2 ring-primary/40")}>
+          className={cn("sb-logo-btn flex h-11 min-w-0 shrink items-center overflow-hidden rounded-xl shadow-[var(--sb-shadow)] transition hover:-translate-y-px hover:shadow-md focus-visible:outline-2 focus-visible:outline-primary", logoOpen && "ring-2 ring-primary/40 ring-offset-2")}
+          style={{ background: settings.logoZichtbaar && logoSrc ? school?.balk ?? "var(--card)" : "var(--card)" }}>
           {settings.logoZichtbaar && logoSrc ? (
-            <span className="flex h-9 min-w-0 items-center overflow-hidden rounded-lg" style={{ background: school?.balk }}>
-              <img src={logoSrc} alt="Schoollogo" className="h-full w-auto max-w-[150px] object-contain sm:max-w-[200px]" />
+            <span className="flex h-11 min-w-0 items-center overflow-hidden px-1.5 py-1">
+              <img src={logoSrc} alt="Schoollogo" className="h-full w-auto max-w-[160px] object-contain sm:max-w-[210px]" />
             </span>
           ) : (
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-muted text-muted-foreground"><School className="h-5 w-5" /></span>
+            <span className="flex h-11 w-11 items-center justify-center text-muted-foreground"><School className="h-5 w-5" /></span>
           )}
         </button>
         <ClassPicker />

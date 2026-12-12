@@ -3,7 +3,7 @@ import type { Rect, Widget } from "./types";
 export const HEADER_H = 64;
 export const DOCK_RESERVE = 88;
 /** Extra marge onder het dock (badge / safe-area). */
-export const SAFE_BOTTOM = 16;
+export const SAFE_BOTTOM = 4;
 export const TITLE_H = 44;
 export const GAP = 16;
 export const MOBILE_BP = 768;

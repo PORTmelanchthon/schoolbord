@@ -360,7 +360,7 @@ html {font-size:16px;letter-spacing:0}
 @media(prefers-reduced-motion:reduce){.ak-current,.ak-convection,.sb-nieuw,.sb-pop,.sb-float,.sb-confetti{animation:none!important}}
 .sb-widget-body {font-size:clamp(14px,2cqi,28px)}
 .sb-widget-body :is(.text-xs,.text-sm,.text-base) {font-size:clamp(14px,2cqi,26px)}
-.sb-widget-body button:not(.sb-traffic-lamp) {font-size:clamp(14px,2cqi,26px)}
+.sb-widget-body button:not(.sb-traffic-lamp):not(.sb-wh-knop) {font-size:clamp(14px,2cqi,26px)}
 .sb-widget-body input,.sb-widget-body textarea {font-size:clamp(16px,2cqi,28px)}
 .ak-widget>p{font-size:12px}
 .ak-layer-panel {left:12px;top:12px;width:min(320px,calc(100% - 24px));max-height:calc(100% - 24px);overflow-x:hidden;scrollbar-width:thin;font-size:14px}

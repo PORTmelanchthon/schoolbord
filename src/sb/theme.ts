@@ -1,8 +1,8 @@
 /** Browser-safe huisstijl helpers: één globale themakleur afgeleid naar primary/accent met leesbaar contrast. */
 export const THEMES = [
   { id: "#1F4673", naam: "Melanchthon", accent: "#5FA3DB" },
-  { id: "#61256B", naam: "Mavo Schiebroek", accent: "#F7941F" },
-  { id: "#B9442A", naam: "Bergschenhoek", accent: "#E6A72F" },
+  { id: "#62256C", naam: "Mavo Schiebroek", accent: "#F69320" },
+  { id: "#B9442A", naam: "Bergschenhoek", accent: "#E9593A" },
   { id: "#A85A0C", naam: "PORT", accent: "#E69735" },
   { id: "#1F5F3F", naam: "Bosgroen", accent: "#F2A93B" },
   { id: "#2E3440", naam: "Antraciet", accent: "#5FA3DB" },
