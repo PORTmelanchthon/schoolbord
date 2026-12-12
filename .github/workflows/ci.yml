@@ -8,11 +8,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - run: npm install --no-audit --no-fund --registry=https://registry.npmjs.org
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
       - name: Edge Function in sync met src/sb
-        run: npm run check:edge
-      - run: npx tsc --noEmit -p .
-      - run: npx vitest run
-      - run: npm run build:pages
+        run: bun run check:edge
+      - run: bunx tsc --noEmit -p .
+      - run: bunx vitest run
+      - run: bun run build:pages
