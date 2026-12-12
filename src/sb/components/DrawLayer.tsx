@@ -9,6 +9,8 @@ import type { DrawTool, ShapeTool, Stroke } from "../types";
 import { SHAPES, drawShape, isShape } from "./shapes";
 import { HEADER_H } from "../geometry";
 import { cn } from "@/lib/utils";
+import { MeetOverlay } from "./MeetOverlay";
+import { projecteer, snapRand, type MeetStand, type MeetVorm } from "../meet";
 
 const COLORS = ["#111111", "#ffffff", "#00447C", "#EE257D", "#16a34a", "#dc2626"];
 const SIZES = [3, 7, 14];
@@ -48,6 +50,11 @@ export function DrawLayer() {
   const [size, setSize] = useState<number>(SIZES[1] ?? 7);
   const [toolsHost, setToolsHost] = useState<HTMLElement | null>(null);
   const [interact, setInteract] = useState(false);
+  const [meet, setMeet] = useState<MeetStand | null>(null);
+  const rand = useRef<[[number, number], [number, number]] | null>(null);
+  const toggleMeet = (vorm: MeetVorm) => setMeet((m) => m?.vorm === vorm ? null : {
+    vorm, rot: 0, arm: 60, x: viewW() / 2, y: Math.min(viewH() - HEADER_H - 90, (viewH() - HEADER_H) * 0.58),
+  });
   useEffect(() => { setToolsHost(document.getElementById("sb-draw-tools")); if (!drawing) setInteract(false); }, [drawing]);
 
   const redraw = useCallback(() => {
@@ -77,11 +84,25 @@ export function DrawLayer() {
       <canvas ref={canvas}
         className={cn("fixed inset-x-0 bottom-0 z-40", drawing && !interact ? "touch-none cursor-crosshair" : "pointer-events-none")}
         style={{ top: HEADER_H, width: "calc(100vw/var(--sb-zoom,1))", height: `calc((100vh/var(--sb-zoom,1)) - ${HEADER_H}px)` }}
-        onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); current.current = { tool, color, size, points: [pt(e)] }; redraw(); }}
-        onPointerMove={(e) => { const c = current.current; if (!c) return; if (isShape(c.tool)) c.points = [c.points[0] ?? pt(e), pt(e)]; else c.points.push(pt(e)); redraw(); }}
-        onPointerUp={() => { if (current.current) { setStrokes([...tab.strokes, current.current]); current.current = null; } }}
-        onPointerCancel={() => { current.current = null; redraw(); }}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          const p = pt(e);
+          // pen of markeerstift die vlak naast de liniaalrand begint, tekent recht langs die rand
+          rand.current = meet && (tool === "pen" || tool === "marker") ? snapRand(meet, p) : null;
+          current.current = { tool, color, size, points: [rand.current ? langs(p, rand.current) : p] };
+          redraw();
+        }}
+        onPointerMove={(e) => {
+          const c = current.current; if (!c) return;
+          const p = pt(e);
+          if (rand.current) c.points = [c.points[0] ?? p, langs(p, rand.current)];
+          else if (isShape(c.tool)) c.points = [c.points[0] ?? p, p]; else c.points.push(p);
+          redraw();
+        }}
+        onPointerUp={() => { if (current.current) { setStrokes([...tab.strokes, current.current]); current.current = null; rand.current = null; } }}
+        onPointerCancel={() => { current.current = null; rand.current = null; redraw(); }}
       />
+      {drawing && meet && <MeetOverlay stand={meet} zet={setMeet} sluit={() => setMeet(null)} />}
       {drawing && toolsHost && createPortal(
         <div className="flex flex-wrap items-center justify-center gap-1 border-t p-2 text-foreground">
           <TB active={interact} label="Widgets bedienen" onClick={() => setInteract(v => !v)}><MousePointer2 className="h-5 w-5" /></TB>
@@ -89,6 +110,9 @@ export function DrawLayer() {
             <TB key={t} active={tool === t} label={l} onClick={() => { setTool(t); setInteract(false); }}><I className="h-5 w-5" /></TB>
           ))}
           <ShapePicker tool={tool} setTool={(t) => { setTool(t); setInteract(false); }} />
+          <span className="mx-1 h-6 w-px bg-border" />
+          <TB active={meet?.vorm === "geo"} label="Geodriehoek" onClick={() => toggleMeet("geo")}><GeoIcoon /></TB>
+          <TB active={meet?.vorm === "boog"} label="Gradenboog" onClick={() => toggleMeet("boog")}><BoogIcoon /></TB>
           <span className="mx-1 h-6 w-px bg-border" />
           {SIZES.map((s) => (
             <TB key={s} active={size === s} label={`Dikte ${s}`} onClick={() => setSize(s)}>
@@ -107,6 +131,28 @@ export function DrawLayer() {
         </div>, toolsHost
       )}
     </>
+  );
+}
+
+/** Punt p op de rand gelegd, niet verder dan net voorbij de uiteinden. */
+function langs(p: [number, number], [a, b]: [[number, number], [number, number]]): [number, number] {
+  const { t } = projecteer(p, a, b), k = Math.max(-0.02, Math.min(1.02, t));
+  return [Math.round((a[0] + (b[0] - a[0]) * k) * 10) / 10, Math.round((a[1] + (b[1] - a[1]) * k) * 10) / 10];
+}
+
+function GeoIcoon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" aria-hidden>
+      <path d="M2 18h20L12 8z" /><path d="M8.5 18a3.5 3.5 0 0 1 7 0" />
+    </svg>
+  );
+}
+
+function BoogIcoon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden>
+      <path d="M2 17h20M3 17a9 9 0 0 1 18 0M12 17l5-6" />
+    </svg>
   );
 }
 

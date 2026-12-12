@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, ChevronUp, LayoutGrid, LayoutDashboard, PenTool, Plus, Search, GripVertical, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, LayoutGrid, WandSparkles, PenTool, Plus, Search, GripVertical, X } from "lucide-react";
 import { useActiveTab, useBoard } from "../store";
+import { HEADER_H, MOBILE_BP } from "../geometry";
+import { viewW } from "../uiscale";
 import { CATEGORIEEN, WIDGET_LIST, type Categorie } from "../registry";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -16,6 +18,11 @@ export function Dock() {
   const [cat, setCat] = useState<Categorie | "alles">("alles");
   const [zoek, setZoek] = useState("");
   const floating = useFloatingPosition();
+  const tekenPos = useFloatingPosition();
+  const dockPlek = useBoard((s) => s.settings.dockPlek ?? "links");
+  const [smal, setSmal] = useState(false);
+  useEffect(() => { const r = () => setSmal(viewW() < MOBILE_BP); r(); window.addEventListener("resize", r); return () => window.removeEventListener("resize", r); }, []);
+  const opzij = !smal && dockPlek !== "onder" ? dockPlek : null;
   const menuRef = useRef<HTMLDivElement>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
 
@@ -42,6 +49,18 @@ export function Dock() {
     });
   };
 
+  if (collapsed && opzij) {
+    // ingeklapt aan de zijkant: het lipje blijft aan dezelfde rand
+    const Uit = opzij === "links" ? ChevronRight : ChevronLeft;
+    return (
+      <Button onClick={() => setUI({ dockCollapsed: false })} aria-label="Menubalk tonen" title="Menubalk tonen"
+        className={cn("fixed z-[60] h-16 w-7 border bg-card/90 p-0 text-foreground shadow-lg backdrop-blur hover:bg-card", opzij === "links" ? "left-0 rounded-r-xl border-l-0" : "right-0 rounded-l-xl border-r-0")}
+        style={{ top: HEADER_H + 4 }}>
+        <Uit className="h-5 w-5" />
+      </Button>
+    );
+  }
+
   if (collapsed) {
     return (
       <Button onClick={() => { floating.reset(); setUI({ dockCollapsed: false }); }} aria-label="Dock tonen"
@@ -52,30 +71,15 @@ export function Dock() {
     );
   }
 
-  return (
-    <>
-      <div ref={floating.ref} className="sb-dock fixed left-1/2 z-[60] -translate-x-1/2 rounded-2xl border bg-card/95 shadow-[var(--sb-shadow)] backdrop-blur-xl"
-        style={{ bottom: "calc(env(safe-area-inset-bottom) + 12px)", width: drawing ? "min(680px, calc((100vw/var(--sb-zoom,1)) - 16px))" : undefined, ...floating.style }}>
-      <nav className="flex items-center justify-center gap-1 p-1.5">
-        <Button variant="ghost" size="icon" aria-label="Menubalk verplaatsen" title="Menubalk verplaatsen" className="h-12 w-11 shrink-0 touch-none cursor-grab text-muted-foreground" {...floating.handle}><GripVertical className="h-5 w-5" /></Button>
-        <DockBtn ref={btnRef} active={menu} onClick={() => setMenu((m) => !m)} icon={LayoutGrid} label="Widgets" badge={tab.widgets.length} />
-        <DockBtn active={drawing} onClick={() => setUI({ drawing: !drawing })} icon={PenTool} label="Tekenen" />
-        <DockBtn onClick={arrangeAll} icon={LayoutDashboard} label="Rangschikken" />
-        <Button variant="ghost" onClick={() => { setMenu(false); setUI({ dockCollapsed: true, drawing: false }); }} aria-label="Dock inklappen" className="flex h-12 w-9 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted">
-          <ChevronDown className="h-5 w-5" />
-        </Button>
-      </nav>
-      <div id="sb-draw-tools" />
-      </div>
-      {menu && createPortal(
-        <WidgetPicker menuRef={menuRef} onClose={() => setMenu(false)}>
+  function pickerInhoud() {
+    return (<>
           <div className="sticky -top-3 z-10 -mx-4 -mt-3 mb-3 space-y-2 bg-popover px-4 pb-2 pt-3">
             <label className="relative block">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <input value={zoek} onChange={(e) => setZoek(e.target.value)} placeholder="Zoek een widget" aria-label="Zoek widget"
                 className="sb-selectable w-full rounded-xl border-0 bg-muted py-2.5 pl-9 pr-3 text-base outline-none sm:text-sm focus:ring-2 focus:ring-ring" />
             </label>
-            <div className="sb-picker-filters flex gap-1 overflow-x-auto" role="tablist" aria-label="Categorie">
+            <div className="sb-picker-filters flex flex-wrap gap-1" role="tablist" aria-label="Categorie">
               {([{ id: "alles", naam: "Alles" }, ...CATEGORIEEN] as const).map((c) => (
                 <button key={c.id} role="tab" aria-selected={cat === c.id} onClick={() => setCat(c.id)}
                   className={cn("shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition", cat === c.id ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>{c.naam}</button>
@@ -106,9 +110,53 @@ export function Dock() {
           </section>
             );
           })}
-        </WidgetPicker>,
-        document.body,
-      )}
+        </>);
+  }
+
+  const picker = menu && createPortal(
+        <WidgetPicker menuRef={menuRef} onClose={() => setMenu(false)}>{pickerInhoud()}</WidgetPicker>, document.body);
+
+  if (opzij) {
+    const Inklap = opzij === "links" ? ChevronLeft : ChevronRight;
+    return (
+      <>
+        {/* Verticale menubalk tegen de rand: het bord houdt de volle hoogte. */}
+        <nav aria-label="Menubalk" className={cn("sb-dock sb-dock-opzij fixed z-[60] sb-dock-kolom flex w-[84px] flex-col items-center gap-1 rounded-2xl border bg-card/95 p-1.5 shadow-[var(--sb-shadow)] backdrop-blur-xl", opzij === "links" ? "left-2" : "right-2")}
+          style={{ top: HEADER_H + 4 }}>
+          <DockBtn ref={btnRef} active={menu} onClick={() => setMenu((m) => !m)} icon={LayoutGrid} label="Widgets" badge={tab.widgets.length} />
+          <DockBtn active={drawing} onClick={() => setUI({ drawing: !drawing })} icon={PenTool} label="Tekenen" />
+          <DockBtn onClick={arrangeAll} icon={WandSparkles} label="Rangschikken" />
+          <Button variant="ghost" onClick={() => { setMenu(false); setUI({ dockCollapsed: true, drawing: false }); }} aria-label="Menubalk inklappen" title="Menubalk inklappen" className="h-11 w-full rounded-xl text-muted-foreground hover:bg-muted">
+            <Inklap className="h-5 w-5" />
+          </Button>
+        </nav>
+        {/* Tekenbalk: los en verschuifbaar met de greep, zodat hij niet over je werk blijft liggen. */}
+        <div ref={tekenPos.ref} className={cn("sb-dock-teken fixed bottom-3 left-1/2 z-[60] flex -translate-x-1/2 items-stretch rounded-2xl border bg-card/95 shadow-[var(--sb-shadow)] backdrop-blur-xl", !drawing && "hidden")}
+          style={{ width: "min(720px, calc((100vw/var(--sb-zoom,1)) - 200px))", ...tekenPos.style }}>
+          <Button variant="ghost" aria-label="Tekenbalk verplaatsen" title="Tekenbalk verplaatsen" className="h-auto w-9 shrink-0 touch-none cursor-grab rounded-l-2xl rounded-r-none px-0 text-muted-foreground" {...tekenPos.handle}><GripVertical className="h-5 w-5" /></Button>
+          <div id="sb-draw-tools" className="min-w-0 flex-1" />
+        </div>
+        {picker}
+      </>
+    );
+  }
+
+  return (
+    <>
+      <div ref={floating.ref} className="sb-dock fixed left-1/2 z-[60] -translate-x-1/2 rounded-2xl border bg-card/95 shadow-[var(--sb-shadow)] backdrop-blur-xl"
+        style={{ bottom: "calc(env(safe-area-inset-bottom) + 12px)", width: drawing ? "min(680px, calc((100vw/var(--sb-zoom,1)) - 16px))" : undefined, ...floating.style }}>
+      <nav className="flex items-center justify-center gap-1 p-1.5">
+        <Button variant="ghost" size="icon" aria-label="Menubalk verplaatsen" title="Menubalk verplaatsen" className="h-12 w-11 shrink-0 touch-none cursor-grab text-muted-foreground" {...floating.handle}><GripVertical className="h-5 w-5" /></Button>
+        <DockBtn ref={btnRef} active={menu} onClick={() => setMenu((m) => !m)} icon={LayoutGrid} label="Widgets" badge={tab.widgets.length} />
+        <DockBtn active={drawing} onClick={() => setUI({ drawing: !drawing })} icon={PenTool} label="Tekenen" />
+        <DockBtn onClick={arrangeAll} icon={WandSparkles} label="Rangschikken" />
+        <Button variant="ghost" onClick={() => { setMenu(false); setUI({ dockCollapsed: true, drawing: false }); }} aria-label="Dock inklappen" className="flex h-12 w-9 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted">
+          <ChevronDown className="h-5 w-5" />
+        </Button>
+      </nav>
+      <div id="sb-draw-tools" />
+      </div>
+      {picker}
     </>
   );
 }

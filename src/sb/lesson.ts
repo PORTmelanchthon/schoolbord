@@ -87,6 +87,15 @@ export function insertActivity(rows: LessonRow[], startTime: string, index: numb
   items.splice(Math.max(0, index + 1), 0, item);
   return rowsFromMinutes(startTime, items);
 }
+/** Verplaats een activiteit (slepen); duur per activiteit blijft gelijk, eindtijden schuiven mee. */
+export function moveActivity(rows: LessonRow[], startTime: string, from: number, to: number): LessonRow[] {
+  if (from === to || from < 0 || to < 0 || from >= rows.length || to >= rows.length) return rows;
+  const mins = activityMinutes(rows, startTime);
+  const items = rows.map((r, i) => ({ id: r.id, icon: r.icon, text: r.text, minutes: mins[i] ?? 5 }));
+  const [moved] = items.splice(from, 1);
+  items.splice(to, 0, moved!);
+  return rowsFromMinutes(startTime, items);
+}
 /** Verwijder een activiteit; latere activiteiten schuiven naar voren. */
 export function removeActivity(rows: LessonRow[], startTime: string, rowId: string): LessonRow[] {
   const mins = activityMinutes(rows, startTime);

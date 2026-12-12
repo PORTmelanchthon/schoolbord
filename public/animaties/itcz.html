@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>De ITCZ en de regengordel</title>
+<style>
+  @font-face{font-family:"Lexend";font-weight:400 700;font-display:swap;src:url("lexend-latin.woff2") format("woff2")}
+  :root{--bg:#f4f7fb;--card:#ffffff;--tekst:#1e2a3a;--zacht:#5b6b80;--lijn:#d8e0ea;--acc:#00447C;--zee:#d6e8f7;--land:#eadcbc;--regen:#3b82c4;--zon:#f2a900;--wind:#334155}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--tekst);font-family:"Lexend",system-ui,sans-serif;overflow:hidden}
+  /* alles schaalt met het venster: --u is 1% van de kleinste zijde, met ondergrenzen voor leesbaarheid */
+  body{--fs:clamp(13px,min(2.2vw,3.2vh),30px)}
+  .wrap{position:fixed;inset:0;display:flex;flex-direction:column;gap:6px;padding:8px}
+  .balk{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:var(--fs)}
+  .maand{display:flex;align-items:center;gap:8px;flex:1 1 13em;min-width:11em;background:var(--card);border-radius:12px;padding:4px 10px;box-shadow:0 1px 3px rgba(15,30,60,.08)}
+  .maand b{min-width:6.2em;font-weight:700}
+  input[type=range]{flex:1;accent-color:var(--acc);height:44px;min-width:6em}
+  button,.chip{font:inherit;font-size:calc(var(--fs)*.78);border:0;border-radius:10px;min-height:44px;padding:0 .6em;cursor:pointer;background:var(--card);color:var(--tekst);box-shadow:0 1px 3px rgba(15,30,60,.08);display:inline-flex;align-items:center;gap:.45em;font-weight:600;user-select:none}
+  button.hoofd{background:var(--acc);color:#fff}
+  .chip input{position:absolute;opacity:0;pointer-events:none}
+  .chip{position:relative}
+  .chip .dot{width:.8em;height:.8em;border-radius:50%;border:2px solid currentColor;flex:none}
+  .chip.aan{background:color-mix(in oklab,var(--acc) 12%,white);color:var(--acc)}
+  .chip.aan .dot{background:currentColor}
+  .chip:focus-within{outline:3px solid color-mix(in oklab,var(--acc) 40%,white)}
+  .uitleg{background:var(--card);border-radius:12px;padding:6px 12px;box-shadow:0 1px 3px rgba(15,30,60,.08);font-size:var(--fs);line-height:1.3}
+  .uitleg b{display:block}
+  .uitleg span{display:block;color:var(--zacht);font-size:.82em;margin-top:2px}
+  @media (max-height:430px){.uitleg span{display:none}}
+  @media (max-height:300px){.uitleg{display:none}}
+  .stage{position:relative;flex:1;min-height:120px;border-radius:12px;overflow:hidden;background:var(--card)}
+  canvas{position:absolute;inset:0;width:100%;height:100%}
+  .modal{position:fixed;inset:0;background:rgba(15,30,60,.45);display:none;align-items:center;justify-content:center;z-index:10;padding:12px}
+  .modal.on{display:flex}
+  .box{background:var(--card);border-radius:16px;padding:20px 24px;width:min(900px,100%);max-height:100%;overflow:auto;font-size:var(--fs);box-shadow:0 10px 30px rgba(15,30,60,.2)}
+  .box h3{margin:0 0 .5em;font-size:1em;color:var(--zacht);font-weight:600}
+  .vraag{font-size:1.25em;font-weight:700;margin:0 0 .8em}
+  .antw{display:none;background:#e7f6ee;color:#14532d;padding:.6em .8em;border-radius:10px;margin-bottom:.8em}.antw.on{display:block}
+  .rij{display:flex;gap:8px;flex-wrap:wrap}
+  .box a{color:var(--acc)} .box li{margin-bottom:.4em} .klein{font-size:.8em;color:var(--zacht)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="balk">
+    <button class="hoofd" id="b_p" aria-label="Pauze">❚❚</button>
+    <label class="maand"><b id="mnd">januari</b><input type="range" id="r_m" min="0" max="11.99" step="0.01" value="0" aria-label="Maand"></label>
+    <label class="chip aan"><input type="checkbox" id="o_sun" checked><span class="dot" style="color:var(--zon)"></span>Zon loodrecht</label>
+    <label class="chip aan"><input type="checkbox" id="o_itcz" checked><span class="dot" style="color:var(--regen)"></span>Regengordel</label>
+    <label class="chip"><input type="checkbox" id="o_wind"><span class="dot" style="color:var(--wind)"></span>Passaten</label>
+    <label class="chip"><input type="checkbox" id="o_cel"><span class="dot" style="color:#7c5cff"></span>Hadleycel</label>
+    <button id="b_q">Vraag</button>
+    <button id="b_src">Bronnen</button>
+  </div>
+  <div class="uitleg" id="cap"></div>
+  <div class="stage"><canvas id="c"></canvas></div>
+</div>
+
+<div class="modal" id="m_q"><div class="box">
+  <h3 id="q_nr"></h3><div class="vraag" id="q_txt"></div><div class="antw" id="q_ans"></div>
+  <div class="rij"><button class="hoofd" id="q_show">Toon antwoord</button><button id="q_next">Volgende vraag</button><button class="close">Sluiten</button></div>
+</div></div>
+
+<div class="modal" id="m_src"><div class="box">
+  <h3>Bronnen</h3>
+  <ul>
+    <li>Met Office, <a href="https://weather.metoffice.gov.uk/learn-about/weather/atmosphere/intertropical-convergence-zone" target="_blank" rel="noopener">Intertropical Convergence Zone</a>: passaten komen samen, de ITCZ volgt de zon met 1 à 2 maanden vertraging en schuift boven land verder op dan boven zee.</li>
+    <li>Met Office, <a href="https://www.metoffice.gov.uk/blog/2025/what-are-convergence-zones" target="_blank" rel="noopener">What are convergence zones</a>.</li>
+    <li>KNMI, <a href="https://www.knmi.nl/kennis-en-datacentrum/uitleg/moesson" target="_blank" rel="noopener">Moesson</a>: land warmt sneller op dan zee.</li>
+  </ul>
+  <p class="klein">Schematisch: boven land ligt de regengordel rond januari bij ongeveer 15° Z (zuidelijk Afrika, Noord-Australië) en rond juli bij ongeveer 15 à 20° N (Sahel, India). Boven zee blijft hij het hele jaar net ten noorden van de evenaar. De zonnestand (loodrecht tussen 23,4° N en 23,4° S) is berekend.</p>
+  <div class="rij"><button class="close hoofd">Sluiten</button></div>
+</div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const MAANDEN=["januari","februari","maart","april","mei","juni","juli","augustus","september","oktober","november","december"];
+const O={sun:$("o_sun"),itcz:$("o_itcz"),wind:$("o_wind"),cel:$("o_cel")};
+const KLEUR={zee:"#d6e8f7",land:"#eadcbc",tekst:"#1e2a3a",zacht:"#5b6b80",regen:"#3b82c4",zon:"#f2a900",wind:"#334155",cel:"#7c5cff"};
+let m=0, play=true, last=performance.now();
+
+/* m = maand als kommagetal: 0 = begin januari. Zon loodrecht: 23,44° · sin, nul rond 21 maart (m ≈ 2,67). */
+const zonLat = mm => 23.44*Math.sin(2*Math.PI*(mm-2.67)/12);
+/* Regengordel, schematisch: volgt de zon ongeveer 1 maand later.
+   Boven land: grote uitslag, ±15° Z eind januari tot ±18° N eind juli. Boven zee: klein, steeds net ten noorden van de evenaar. */
+const itczLand = mm => 1.5 + 16.5*Math.sin(2*Math.PI*(mm-3.67)/12);
+const itczZee  = mm => 5 + 3*Math.sin(2*Math.PI*(mm-4.17)/12);
+
+const c=$("c"), x=c.getContext("2d");
+function size(){const r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);x.setTransform(d,0,0,d,0,0)}
+new ResizeObserver(size).observe(c);
+
+function tekst(t,px,py,sz,col,al="left",vet=600){x.font=`${vet} ${sz}px Lexend,system-ui,sans-serif`;x.textAlign=al;x.lineWidth=Math.max(3,sz/4);x.strokeStyle="rgba(255,255,255,.9)";x.lineJoin="round";x.strokeText(t,px,py);x.fillStyle=col;x.fillText(t,px,py)}
+function pijl(x0,y0,x1,y1,kop,col,dikte){const a=Math.atan2(y1-y0,x1-x0);x.strokeStyle=col;x.fillStyle=col;x.lineWidth=dikte;x.lineCap="round";x.beginPath();x.moveTo(x0,y0);x.lineTo(x1,y1);x.stroke();x.beginPath();x.moveTo(x1+Math.cos(a)*kop*.4,y1+Math.sin(a)*kop*.4);x.lineTo(x1-Math.cos(a-0.5)*kop,y1-Math.sin(a-0.5)*kop);x.lineTo(x1-Math.cos(a+0.5)*kop,y1-Math.sin(a+0.5)*kop);x.closePath();x.fill()}
+
+/* Passaat-deeltje: van de subtropen (zc ± 28°) naar de regengordel. Corioliseffect: boven de evenaar afbuigen naar rechts,
+   eronder naar links. Op weg naar de evenaar is dat in beide gevallen naar het westen; wie de evenaar oversteekt, buigt naar het oosten af. */
+function passaatPunt(s,zc,ph,px0,dxMax){
+  const S=40,n=ph*S;let lat=zc+s*28,px=px0;const start=lat,eind=zc+s*4,dl=(eind-start)/S;
+  for(let i=0;i<n;i++){const f=Math.min(1,n-i);const rechts=lat>=0?1:-1;const oost=dl<0?-rechts:rechts; // naar het zuiden: rechts = west
+    px+=f*oost*dxMax/S;lat+=f*dl}
+  return [px,lat];
+}
+
+function draw(t){
+  const W=c.clientWidth,H=c.clientHeight, cel=O.cel.checked; if(!W||!H)return;
+  const u=Math.min(W,H*1.6)/100, fs=Math.max(12,u*2.4);
+  x.clearRect(0,0,W,H);
+  const top=fs*0.6, bot=cel?H*0.6:H-fs*0.6, mapH=bot-top, L=fs*1.2, R=W-fs*0.6;
+  const y=lat=>top+mapH*(0.5-lat/80);           // kaart van 40° N tot 40° S
+  const lx0=L+(R-L)*0.36,lx1=L+(R-L)*0.7;
+  x.fillStyle=KLEUR.zee;x.fillRect(L,top,R-L,mapH);
+  x.fillStyle=KLEUR.land;x.beginPath();x.roundRect(lx0,top,lx1-lx0,mapH,6);x.fill();
+  tekst("zee",L+(lx0-L)/2,top+fs*1.3,fs,KLEUR.zacht,"center");tekst("land",(lx0+lx1)/2,top+fs*1.3,fs,"#8a6d3b","center");tekst("zee",(lx1+R)/2,top+fs*1.3,fs,KLEUR.zacht,"center");
+  const lijnen=[[0,"evenaar"],[23.44,"Kreeftskeerkring 23,4° N"],[-23.44,"Steenbokskeerkring 23,4° S"]];
+  x.lineWidth=1.5;for(const [la] of lijnen){x.setLineDash(la?[6,6]:[]);x.strokeStyle=la?"rgba(30,42,58,.35)":"rgba(30,42,58,.6)";x.beginPath();x.moveTo(L,y(la));x.lineTo(R,y(la));x.stroke()}
+  x.setLineDash([]);
+  // regengordel
+  const zl=itczLand(m), zz=itczZee(m), band=Math.max(8,mapH*0.055);
+  const lat=px=>{const f=Math.max(0,Math.min(1,1.15-Math.abs((px-lx0)/(lx1-lx0)-0.5)*2.6));return zz+(zl-zz)*f*f*(3-2*f)};
+  if(O.itcz.checked){
+    const ys=[];for(let i=0;i<=120;i++){const px=L+(R-L)*i/120;ys.push([px,y(lat(px))])}
+    x.fillStyle="rgba(59,130,196,.22)";x.beginPath();ys.forEach(([px,py],i)=>i?x.lineTo(px,py-band):x.moveTo(px,py-band));for(let i=ys.length-1;i>=0;i--)x.lineTo(ys[i][0],ys[i][1]+band);x.fill();
+    for(let i=3;i<ys.length;i+=8){const [px,py]=ys[i];const r=band*0.5;x.fillStyle="#ffffff";x.beginPath();x.arc(px,py-band*0.35,r,0,7);x.arc(px+r*0.85,py-band*0.2,r*0.75,0,7);x.arc(px-r*0.8,py-band*0.2,r*0.7,0,7);x.fill();
+      x.strokeStyle=KLEUR.regen;x.lineWidth=2;for(let k=0;k<3;k++){const o=((t/14+k*11+i*7)%(band*1.1));x.beginPath();x.moveTo(px-r*0.6+k*r*0.6,py+o-band*0.05);x.lineTo(px-r*0.7+k*r*0.6,py+o+band*0.25);x.stroke()}}
+    tekst("regengordel (ITCZ)",(lx0+lx1)/2,y(zl)-band-fs*0.5,fs,KLEUR.regen,"center",700);
+  }
+  // passaten
+  if(O.wind.checked){
+    const k=Math.max(6,fs*0.6), dxM=(R-L)*0.06;
+    for(let i=0;i<7;i++){const px0=L+(R-L)*(i+0.55)/7;const zc=lat(px0);
+      for(const s of [1,-1]){for(const off of [0,0.5]){const ph=((t/3200+i*0.17+off)%1);
+        // pijl = spoor van het deeltje, met de punt in de richting waarin het beweegt
+        const staart=Math.max(0,ph-0.28),pts=[];for(let q=0;q<=6;q++){const [a,la]=passaatPunt(s,zc,staart+(ph-staart)*q/6,px0,dxM);pts.push([a,y(la)])}
+        if(ph<0.06)continue;x.globalAlpha=Math.min(1,(1-ph)*5,ph*8);
+        x.strokeStyle=KLEUR.wind;x.lineWidth=Math.max(2,fs*0.14);x.lineCap="round";x.beginPath();pts.forEach(([a,b],q)=>q?x.lineTo(a,b):x.moveTo(a,b));x.stroke();
+        const [p0,p1]=[pts[pts.length-2],pts[pts.length-1]];pijl(p0[0],p0[1],p1[0],p1[1],k,KLEUR.wind,Math.max(2,fs*0.14));x.globalAlpha=1}}}
+    tekst("noordoostpassaat",R-fs*0.4,y(Math.min(36,zz+22)),fs*0.9,KLEUR.wind,"right");tekst("zuidoostpassaat",R-fs*0.4,y(Math.max(-36,zz-22)),fs*0.9,KLEUR.wind,"right");
+  }
+  for(const [la,n] of lijnen)tekst(n,L+fs*1.6,y(la)-fs*0.35,fs*0.8,KLEUR.zacht,"left",500);
+  // zon loodrecht
+  if(O.sun.checked){const zy=y(zonLat(m)),r=Math.max(7,fs*0.55);x.strokeStyle="rgba(242,169,0,.7)";x.lineWidth=2;x.setLineDash([3,6]);x.beginPath();x.moveTo(L,zy);x.lineTo(R,zy);x.stroke();x.setLineDash([]);
+    x.fillStyle=KLEUR.zon;x.beginPath();x.arc(L-r*0.2,zy,r,0,7);x.fill();tekst("zon loodrecht",lx0-fs*0.5,zy+fs*1.05,fs*0.85,"#a46f00","right")}
+  // Hadleycel (zijaanzicht)
+  if(cel){
+    const t0=H*0.64,t1=H-fs*0.4,cx=W*0.5,span=Math.min(W*0.36,(t1-t0)*2.2);
+    x.fillStyle="#eef2f8";x.beginPath();x.roundRect(L,t0,R-L,t1-t0,8);x.fill();
+    x.fillStyle="#b9c7a0";x.fillRect(L,t1-6,R-L,6);
+    tekst("Zijaanzicht: de Hadleycel",L+fs*0.4,t0+fs*1.1,fs*0.9,KLEUR.zacht,"left",600);
+    const ry=(t1-t0)/2-fs*0.9, cy=(t0+t1)/2+fs*0.3;
+    x.strokeStyle="rgba(124,92,255,.55)";x.lineWidth=2.5;
+    for(const s of [-1,1]){x.beginPath();x.ellipse(cx+s*span/2,cy,span/2,ry,0,0,7);x.stroke();
+      // deeltje: stijgt in het midden (ITCZ), daalt buiten (subtropen)
+      const a=-(t/1100)*s+(s<0?Math.PI:0);const px=cx+s*span/2+Math.cos(a)*span/2,py=cy+Math.sin(a)*ry;x.fillStyle=KLEUR.cel;x.beginPath();x.arc(px,py,Math.max(4,fs*0.3),0,7);x.fill()}
+    pijl(cx,cy+ry*0.6,cx,cy-ry*0.6,fs*0.6,KLEUR.cel,2.5);
+    pijl(cx-span,cy-ry*0.6,cx-span,cy+ry*0.6,fs*0.6,"#c2410c",2.5);pijl(cx+span,cy-ry*0.6,cx+span,cy+ry*0.6,fs*0.6,"#c2410c",2.5);
+    tekst("stijgt: wolken en regen",cx,t0+fs*1.1,fs*0.85,KLEUR.regen,"center",600);
+    tekst("daalt: droog",cx-span,t1-fs*0.6,fs*0.85,"#c2410c","center",600);tekst("daalt: droog",cx+span,t1-fs*0.6,fs*0.85,"#c2410c","center",600);
+  }
+  zetUitleg();
+}
+
+/* Uitleg per maand (niet per breedtegraad), zodat de regentijden kloppen.
+   Sahel en India: regentijd ongeveer juni t/m september. Zuidelijk Afrika en Noord-Australië: ongeveer december t/m maart. */
+let vorige="";
+function zetUitleg(){
+  const mi=Math.floor(m)%12;$("mnd").textContent=MAANDEN[mi];
+  let kop,sub;
+  if(!O.itcz.checked){kop="De ITCZ is de regengordel rond de evenaar.";sub="Zet de regengordel aan om te zien hoe hij met de seizoenen meeschuift."}
+  else if(mi===11||mi<=2){kop="De regengordel ligt boven land ten zuiden van de evenaar.";sub="De zon staat loodrecht boven het zuidelijk halfrond. In zuidelijk Afrika en Noord-Australië is het nu regentijd. In de Sahel is het droog. Boven zee blijft de gordel net ten noorden van de evenaar."}
+  else if(mi<=4){kop="De regengordel schuift naar het noorden.";sub="De zon staat inmiddels loodrecht boven het noordelijk halfrond. De gordel volgt de zon met 1 à 2 maanden vertraging, boven land verder dan boven zee."}
+  else if(mi<=8){kop="De regengordel ligt boven land ver ten noorden van de evenaar.";sub="Land warmt sneller op dan zee, dus boven land schuift de gordel het verst op. De Sahel en India hebben nu hun regentijd (in India: de moesson)."}
+  else {kop="De regengordel schuift terug naar het zuiden.";sub="In de Sahel is de regentijd voorbij. Boven zee blijft de gordel ook nu net ten noorden van de evenaar."}
+  const html=`<b>${kop}</b><span>${sub}</span>`;if(html!==vorige){$("cap").innerHTML=html;vorige=html}
+}
+
+function loop(now){const dt=Math.min(100,now-last);last=now;if(play){m=(m+dt/3000)%12;$("r_m").value=m}draw(now);requestAnimationFrame(loop)}
+$("r_m").addEventListener("input",e=>{m=+e.target.value;if(play)$("b_p").click()});
+$("b_p").onclick=()=>{play=!play;$("b_p").textContent=play?"❚❚":"▶";$("b_p").setAttribute("aria-label",play?"Pauze":"Afspelen")};
+for(const k in O)O[k].addEventListener("change",()=>{O[k].parentElement.classList.toggle("aan",O[k].checked)});
+addEventListener("keydown",e=>{if(e.target.type==="range")return;const k=e.key.toLowerCase();const map={"1":"sun","2":"itcz","3":"wind","4":"cel"};
+  if(map[k]){O[map[k]].click()}else if(k==="p"||k===" "){e.preventDefault();$("b_p").click()}else if(k==="arrowright"){m=(Math.floor(m)+1)%12;$("r_m").value=m}else if(k==="arrowleft"){m=(Math.floor(m)+11)%12;$("r_m").value=m}else if(k==="escape")document.querySelectorAll(".modal.on").forEach(d=>d.classList.remove("on"))});
+const Q=[
+ ["Waarom ligt de regengordel in juli boven land ten noorden van de evenaar?","De zon staat dan loodrecht boven het noordelijk halfrond. De ITCZ volgt de zon, met 1 à 2 maanden vertraging."],
+ ["Waarom schuift de regengordel boven land verder op dan boven zee?","Land warmt sneller op dan zee. Boven warm land stijgt de lucht sneller op."],
+ ["Welke winden komen in de ITCZ samen?","De noordoostpassaat en de zuidoostpassaat."],
+ ["Waarom regent het veel in de ITCZ?","Warme, vochtige lucht stijgt op, koelt af en de waterdamp condenseert tot wolken en buien."],
+ ["In welke maanden is het regentijd in de Sahel, en waarom?","Ongeveer juni tot en met september. Dan ligt de regengordel boven West-Afrika het verst naar het noorden."],
+ ["Waarom liggen er woestijnen rond 20 à 30° noorder- en zuiderbreedte?","Daar daalt de lucht van de Hadleycel. Dalende lucht warmt op en wordt droger, dus er ontstaan weinig wolken."],
+];
+let qi=0;const showQ=()=>{$("q_nr").textContent=`Vraag ${qi+1} van ${Q.length}`;$("q_txt").textContent=Q[qi][0];$("q_ans").textContent=Q[qi][1];$("q_ans").classList.remove("on")};
+$("b_q").onclick=()=>{showQ();$("m_q").classList.add("on")};$("q_show").onclick=()=>$("q_ans").classList.add("on");$("q_next").onclick=()=>{qi=(qi+1)%Q.length;showQ()};
+$("b_src").onclick=()=>$("m_src").classList.add("on");
+document.querySelectorAll(".close").forEach(b=>b.onclick=()=>b.closest(".modal").classList.remove("on"));
+size();requestAnimationFrame(loop);
+</script>
+</body>
+</html>

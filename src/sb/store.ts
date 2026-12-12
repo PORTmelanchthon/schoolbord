@@ -1,7 +1,7 @@
-import { viewW, viewH } from "./uiscale";
+import { uiZoom, viewW, viewH } from "./uiscale";
 import { create } from "zustand";
 import type { BackgroundSettings, BoardState, Settings, Stroke, Tab, Widget } from "./types";
-import { DOCK_RESERVE, HEADER_H, MOBILE_BP, SAFE_BOTTOM, arrange, clampWidget, findFreeSpot } from "./geometry";
+import { DOCK_RESERVE, HEADER_H, MOBILE_BP, SAFE_BOTTOM, SIDE_W, arrange, clampWidget, findFreeSpot } from "./geometry";
 
 import { DEFAULT_BACKGROUND, validateBackground } from "./background";
 import { findSchool } from "./scholen";
@@ -87,6 +87,7 @@ export function validateState(x: unknown): BoardState | null {
       logo: typeof s.logo === "string" ? s.logo : null,
       school: typeof s.school === "string" ? s.school : undefined,
       leegBordVerborgen: s.leegBordVerborgen === true,
+      dockPlek: s.dockPlek === "rechts" || s.dockPlek === "onder" ? s.dockPlek : "links",
       themakleur: typeof s.themakleur === "string" && /^#[0-9a-f]{6}$/i.test(s.themakleur) ? s.themakleur : undefined,
     },
     tabs,
@@ -109,11 +110,36 @@ export function nextTabName(tabs: Tab[]) {
   return `Klas ${n}`;
 }
 
+/** Ruimte die de onderbalk onderaan inneemt (gemeten, zonder de tekenknoppen), minimaal DOCK_RESERVE. */
+export function dockReserve() {
+  const dock = typeof document !== "undefined" ? document.querySelector<HTMLElement>(".sb-dock") : null;
+  if (!dock) return DOCK_RESERVE;
+  const k = uiZoom(), r = dock.getBoundingClientRect(), h = viewH();
+  const extra = document.getElementById("sb-draw-tools")?.getBoundingClientRect().height ?? 0;
+  const top = (r.top + extra) / k;
+  // alleen als de balk in de onderste helft staat; elders verplaatst telt hij niet als verboden zone onderaan
+  if (top < h * 0.55) return DOCK_RESERVE;
+  return Math.max(DOCK_RESERVE, Math.ceil(h - top + 8));
+}
+
+/** Leeg bord, of een bord dat de leraar heeft laten rangschikken (en niet daarna zelf heeft verschoven). */
+const t0 = (t: Tab) => t.widgets.length === 0 || t.arranged === true;
+
+/** Menubalk aan de zijkant (niet op mobiel en niet als hij is ingeklapt). */
+export function dockOpzij(): "links" | "rechts" | null {
+  if (typeof window === "undefined" || viewW() < MOBILE_BP) return null;
+  const s = useBoard.getState();
+  if (s.dockCollapsed) return null;
+  const plek = s.settings.dockPlek ?? "links";
+  return plek === "onder" ? null : plek;
+}
+
 export function boardSize() {
   if (typeof window === "undefined") return { w: 1280, h: 700, mobile: false };
+  const opzij = dockOpzij();
   return {
-    w: viewW(),
-    h: viewH() - HEADER_H - DOCK_RESERVE - SAFE_BOTTOM,
+    w: viewW() - (opzij ? SIDE_W : 0),
+    h: viewH() - HEADER_H - (opzij ? 0 : dockReserve()) - SAFE_BOTTOM - (opzij ? 6 : 0),
     mobile: viewW() < MOBILE_BP,
   };
 }
@@ -258,7 +284,9 @@ export const useBoard = create<Store>((set, get) => ({
       );
       const all = [...tab.widgets,widget];
       const collision = tab.widgets.some(o => o.x < widget.x + widget.w && o.x + o.w * o.scale > widget.x && o.y < widget.y + widget.h && o.y + o.h * o.scale > widget.y);
-      return mapActive(s, (t) => ({ ...t, viewport:{w:b.w,h:b.h}, arranged: collision || t.arranged, widgets: collision ? arrange(all,b.w,b.h,b.mobile,t.arrangeVariant ?? 0) : all }));
+      // Leeg bord of al gerangschikt: alles opnieuw verdelen, zodat ook één widget het hele bord benut.
+      const verdeel = collision || t0(tab);
+      return mapActive(s, (t) => ({ ...t, viewport:{w:b.w,h:b.h}, arranged: verdeel || t.arranged, widgets: verdeel ? arrange(all,b.w,b.h,b.mobile,t.arrangeVariant ?? 0) : all }));
     }),
   updateWidget: (id, patch) => set((s) => {const b=boardSize();return mapActive(s,t=>({...t,viewport:{w:b.w,h:b.h},widgets:t.widgets.map(w=>w.id===id?{...w,...patch}:w)}));}),
   updateGeometry: (widgets) => set(s => {
@@ -274,7 +302,13 @@ export const useBoard = create<Store>((set, get) => ({
   restoreWidget: (w) =>
     set((s) => mapActive(s, (t) => ({ ...t, widgets: t.widgets.some((x) => x.id === w.id) ? t.widgets : [...t.widgets, w] }))),
   removeWidget: (id) =>
-    set((s) => mapActive(s, (t) => ({ ...t, widgets: t.widgets.filter((w) => w.id !== id) }))),
+    set((s) => mapActive(s, (t) => {
+      const rest = t.widgets.filter((w) => w.id !== id);
+      if (!t.arranged || !rest.length) return { ...t, widgets: rest };
+      // gerangschikt bord: de overgebleven widgets nemen de vrijgekomen ruimte over
+      const b = boardSize();
+      return { ...t, viewport: { w: b.w, h: b.h }, widgets: arrange(rest, b.w, b.h, b.mobile, t.arrangeVariant ?? 0) };
+    })),
   bringToFront: (id) =>
     set((s) => {
       const tab = s.tabs.find((t) => t.id === s.activeTabId)!;

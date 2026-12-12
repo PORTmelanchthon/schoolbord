@@ -37,7 +37,7 @@ export function Timer({ data, update }: WidgetProps) {
   const ss = String(totalS % 60).padStart(2, "0");
   const digits = [mm[0], mm[1], ss[0], ss[1]];
   const steps = [600000, 60000, 10000, 1000];
-  const step = "sb-timer-step w-full rounded-lg bg-muted py-0 text-base font-bold leading-none hover:bg-muted/70 active:scale-95";
+  const step = "sb-timer-step w-full rounded-lg bg-muted py-0 font-bold leading-none hover:bg-muted/70 active:scale-95";
 
   const total = Math.max(data.laatst || 0, left, 1);
   const frac = Math.min(1, left / total);
@@ -73,20 +73,23 @@ export function Timer({ data, update }: WidgetProps) {
   }
 
   return (
-    <div tabIndex={0} onKeyDown={spatie} className={cn("flex h-full flex-col items-center justify-center-safe gap-1.5 p-2 text-center outline-none", pulse && "animate-pulse", data.done && "sb-flash rounded-b-xl")}>
-      <div className="flex items-center gap-1" style={{ color: tone }}>
-        {digits.map((d, i) => (
-          <div key={i} className="flex items-center gap-1">
-            {i === 2 && <span className={cn("font-mono text-[clamp(2rem,min(17cqw,16cqh),20rem)] font-bold leading-none", "")}>:</span>}
-            <div className="flex w-[clamp(2rem,min(15cqw,14cqh),18rem)] flex-col items-center gap-1">
-              <button className={cn(step, busy && "invisible")} aria-hidden={busy} tabIndex={busy ? -1 : 0} aria-label="Plus" onClick={() => add(steps[i]!)}>+</button>
-              <span className={cn("font-mono text-[clamp(2rem,min(17cqw,16cqh),20rem)] font-bold leading-none tabular-nums")}>{d}</span>
-              <button className={cn(step, busy && "invisible")} aria-hidden={busy} tabIndex={busy ? -1 : 0} aria-label="Min" onClick={() => add(-steps[i]!)}>−</button>
+    <div tabIndex={0} onKeyDown={spatie} className={cn("flex h-full flex-col items-center gap-1.5 p-2 text-center outline-none", pulse && "animate-pulse", data.done && "sb-flash rounded-b-xl")}>
+      {/* Cijfervlak is zijn eigen container: de cijfers vullen wat over is, de knoppen eronder blijven altijd zichtbaar. */}
+      <div className="sb-timer-vlak flex min-h-0 w-full flex-1 items-center justify-center [container-type:size]" style={{ color: tone }}>
+        <div className="flex items-center" style={{ ["--d" as string]: "min(58cqh, 21cqw)", gap: "calc(var(--d) * 0.04)" }}>
+          {digits.map((d, i) => (
+            <div key={i} className="flex items-center" style={{ gap: "calc(var(--d) * 0.04)" }}>
+              {i === 2 && <span className="font-mono font-bold leading-none" style={{ fontSize: "var(--d)", marginInline: "calc(var(--d) * -0.08)" }}>:</span>}
+              <div className="flex flex-col items-center" style={{ width: "calc(var(--d) * 0.62)", gap: "calc(var(--d) * 0.05)" }}>
+                <button className={cn(step, busy && "invisible")} style={{ height: "calc(var(--d) * 0.3)", fontSize: "calc(var(--d) * 0.24)" }} aria-hidden={busy} tabIndex={busy ? -1 : 0} aria-label="Plus" onClick={() => add(steps[i]!)}>+</button>
+                <span className="font-mono font-bold leading-none tabular-nums" style={{ fontSize: "var(--d)" }}>{d}</span>
+                <button className={cn(step, busy && "invisible")} style={{ height: "calc(var(--d) * 0.3)", fontSize: "calc(var(--d) * 0.24)" }} aria-hidden={busy} tabIndex={busy ? -1 : 0} aria-label="Min" onClick={() => add(-steps[i]!)}>−</button>
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
-      <div className="h-2 w-full max-w-sm overflow-hidden rounded-full bg-muted">
+      <div className="h-2 w-full max-w-sm shrink-0 overflow-hidden rounded-full bg-muted">
         <div className="h-full rounded-full transition-all duration-200" style={{ width: `${frac * 100}%`, background: tone }} />
       </div>
       <TimerControls data={data} update={update} presets={presets} add={add} />
@@ -97,7 +100,7 @@ export function Timer({ data, update }: WidgetProps) {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function TimerControls({ data, update, presets }: { data: any; update: WidgetProps["update"]; presets: number[]; add: (ms: number) => void }) {
   return (
-    <div className="flex flex-col items-center gap-2">
+    <div className="flex shrink-0 flex-col items-center gap-2">
       {!data.running && !data.paused && (
         <div className="sb-timer-presets flex flex-nowrap justify-center gap-1">
           {presets.map((m) => (
@@ -390,7 +393,7 @@ export function Tijd(props: WidgetProps) {
   const sw: WidgetProps = { ...props, data: d, update: (p) => props.update({ sw: { ...d, ...p } }) };
   return (
     <div className="flex h-full flex-col">
-      <div className="mx-auto mt-2 flex shrink-0 rounded-full bg-muted p-0.5 text-xs font-semibold">
+      <div className="sb-wissel mx-auto mt-2 flex shrink-0 rounded-full bg-muted p-0.5 text-xs font-semibold">
         {([["timer", "Timer"], ["stopwatch", "Stopwatch"]] as const).map(([k, l]) => (
           <button key={k} onClick={() => props.update({ modus: k })} className={cn("rounded-full px-3 py-1 transition", modus === k ? "bg-card text-foreground shadow" : "text-muted-foreground")}>{l}</button>
         ))}
