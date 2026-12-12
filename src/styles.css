@@ -532,3 +532,6 @@ button.sb-chip:hover { background: color-mix(in oklab, var(--muted) 70%, var(--c
 @container (max-width: 16rem) { .sb-wh-dot { display: none; } .sb-wh-knop { padding-inline: 2px; } }
 .sb-wh-label { hyphens: auto; overflow-wrap: anywhere; }
 @container (max-width: 12rem) { .sb-wh-knop { font-size: 0.7rem !important; } }
+.sb-dock-kolom > button { width: 100%; min-width: 0; padding-inline: 2px; }
+.sb-dock-kolom > button span { font-size: 10.5px; }
+.sb-dock-teken #sb-draw-tools > div { border-top: 0; }

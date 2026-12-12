@@ -1,7 +1,7 @@
 import { uiZoom, viewW, viewH } from "./uiscale";
 import { create } from "zustand";
 import type { BackgroundSettings, BoardState, Settings, Stroke, Tab, Widget } from "./types";
-import { DOCK_RESERVE, HEADER_H, MOBILE_BP, SAFE_BOTTOM, arrange, clampWidget, findFreeSpot } from "./geometry";
+import { DOCK_RESERVE, HEADER_H, MOBILE_BP, SAFE_BOTTOM, SIDE_W, arrange, clampWidget, findFreeSpot } from "./geometry";
 
 import { DEFAULT_BACKGROUND, validateBackground } from "./background";
 import { findSchool } from "./scholen";
@@ -87,6 +87,7 @@ export function validateState(x: unknown): BoardState | null {
       logo: typeof s.logo === "string" ? s.logo : null,
       school: typeof s.school === "string" ? s.school : undefined,
       leegBordVerborgen: s.leegBordVerborgen === true,
+      dockPlek: s.dockPlek === "rechts" || s.dockPlek === "onder" ? s.dockPlek : "links",
       themakleur: typeof s.themakleur === "string" && /^#[0-9a-f]{6}$/i.test(s.themakleur) ? s.themakleur : undefined,
     },
     tabs,
@@ -124,11 +125,21 @@ export function dockReserve() {
 /** Leeg bord, of een bord dat de leraar heeft laten rangschikken (en niet daarna zelf heeft verschoven). */
 const t0 = (t: Tab) => t.widgets.length === 0 || t.arranged === true;
 
+/** Menubalk aan de zijkant (niet op mobiel en niet als hij is ingeklapt). */
+export function dockOpzij(): "links" | "rechts" | null {
+  if (typeof window === "undefined" || viewW() < MOBILE_BP) return null;
+  const s = useBoard.getState();
+  if (s.dockCollapsed) return null;
+  const plek = s.settings.dockPlek ?? "links";
+  return plek === "onder" ? null : plek;
+}
+
 export function boardSize() {
   if (typeof window === "undefined") return { w: 1280, h: 700, mobile: false };
+  const opzij = dockOpzij();
   return {
-    w: viewW(),
-    h: viewH() - HEADER_H - dockReserve() - SAFE_BOTTOM,
+    w: viewW() - (opzij ? SIDE_W : 0),
+    h: viewH() - HEADER_H - (opzij ? 0 : dockReserve()) - SAFE_BOTTOM - (opzij ? 6 : 0),
     mobile: viewW() < MOBILE_BP,
   };
 }

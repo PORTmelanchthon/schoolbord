@@ -2,6 +2,8 @@ import type { Rect, Widget } from "./types";
 
 export const HEADER_H = 64;
 export const DOCK_RESERVE = 88;
+/** Breedte die de menubalk aan de zijkant inneemt (balk 84 px + marge). */
+export const SIDE_W = 96;
 /** Extra marge onder het dock (badge / safe-area). */
 export const SAFE_BOTTOM = 4;
 export const TITLE_H = 44;

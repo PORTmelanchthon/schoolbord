@@ -46,6 +46,14 @@ export function StyleMenu() {
   return (
     <div className="sb-style-menu w-[min(520px,calc((100vw/var(--sb-zoom,1))-40px))] max-h-[calc(75dvh/var(--sb-zoom,1))] overflow-y-auto space-y-4 p-2">
       <section>
+        <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Menubalk</h3>
+        <div className="flex gap-1 rounded-xl bg-muted p-1" role="radiogroup" aria-label="Plek van de menubalk">
+          {([["links", "Links"], ["onder", "Onder"], ["rechts", "Rechts"]] as const).map(([id, naam]) => { const on = (settings.dockPlek ?? "links") === id; return (
+            <button key={id} type="button" role="radio" aria-checked={on} onClick={() => setSettings({ dockPlek: id })}
+              className={cn("h-11 flex-1 rounded-lg text-sm font-medium transition", on ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>{naam}</button>); })}
+        </div>
+      </section>
+      <section>
         <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Huisstijl</h3>
         <p className="mb-2 text-xs text-muted-foreground">Geldt voor alle klassen.</p>
         <div className="flex flex-wrap items-center gap-2">
