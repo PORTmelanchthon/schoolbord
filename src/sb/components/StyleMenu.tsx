@@ -50,7 +50,7 @@ export function StyleMenu({ onExport, onImport }: { onExport: () => void; onImpo
   };
 
   return (
-    <div className="sb-style-menu w-[min(520px,calc(100vw-40px))] max-h-[75dvh] overflow-y-auto space-y-4 p-2">
+    <div className="sb-style-menu w-[min(520px,calc((100vw/var(--sb-zoom,1))-40px))] max-h-[calc(75dvh/var(--sb-zoom,1))] overflow-y-auto space-y-4 p-2">
       <section>
         <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Huisstijl</h3>
         <p className="mb-2 text-xs text-muted-foreground">Geldt voor alle klassen.</p>

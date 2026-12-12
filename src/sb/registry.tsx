@@ -68,7 +68,7 @@ const defs: WidgetDef[] = [
   {type:"aardrijkskunde",categorie:"ak",naam:"Aardrijkskunde",icoon:Globe2,kleur:"var(--primary)",size:{w:900,h:620},min:{w:288,h:420},component:Aardrijkskunde,defaults:()=>({layers:{stromen:true,gebergten:true,zeeen:true,breedte:true},blind:false})},
   { type: "vandaag", categorie: "tijd", naam: "Vandaag", icoon: CalendarClock, kleur: "var(--primary)", size: { w: 620, h: 520 }, min: { w: 340, h: 300 }, component: Vandaag,
     defaults: () => ({ lesdoel: "", programma: "", huiswerk: "" }) },
-  { type: "timer", categorie: "tijd", naam: "Timer & stopwatch", icoon: TimerIcon, kleur: "#F08A24", size: { w: 380, h: 320 }, min: { w: 280, h: 260 }, component: Tijd, settings: TijdSettings,
+  { type: "timer", categorie: "tijd", naam: "Timer & stopwatch", icoon: TimerIcon, kleur: "#F08A24", size: { w: 400, h: 400 }, min: { w: 280, h: 260 }, component: Tijd, settings: TijdSettings,
     defaults: () => ({ remaining: 300000, endAt: null, running: false, laatst: 300000, done: false }) },
   { type: "notities", categorie: "hulp", naam: "Tekst", icoon: StickyNote, kleur: "#E5B800", size: { w: 320, h: 260 }, min: { w: 200, h: 160 }, component: Notities,
     defaults: () => ({ text: "", color: "geel", fontSize: 24 }) },

@@ -1,3 +1,4 @@
+import { uiZoom } from "../uiscale";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent } from "react";
 
@@ -33,6 +34,8 @@ export function useFloatingPosition() {
     onPointerUp: () => { drag.current = null; },
     onPointerCancel: () => { drag.current = null; },
   };
-  const style: CSSProperties = position ? { left: position.x, top: position.y, bottom: "auto", transform: "none", translate: "none" } : {};
+  // Positie in schermpixels; bij UI-zoom omrekenen naar CSS-pixels.
+  const z = uiZoom();
+  const style: CSSProperties = position ? { left: position.x / z, top: position.y / z, bottom: "auto", transform: "none", translate: "none" } : {};
   return { ref, handle, style, reset: () => setPosition(null) };
 }

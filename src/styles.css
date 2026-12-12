@@ -340,7 +340,7 @@ html {font-size:16px;letter-spacing:0}
 .sb-style-menu {overflow-x:hidden;scrollbar-width:thin}
 .sb-style-menu input[type=checkbox] {flex-shrink:0}
 .sb-widget-menu-grid button {white-space:nowrap}.sb-widget-menu-grid button>span {min-width:0}
-.sb-dock {max-width:calc(100vw - 16px)}.sb-dock button {min-height:44px}
+.sb-dock {max-width:calc((100vw/var(--sb-zoom,1)) - 16px)}.sb-dock button {min-height:44px}
 .sb-calc {min-height:380px;justify-content:center}.sb-calc>div {width:100%;max-width:800px;margin-inline:auto}.sb-calc-screen>div:last-child{font-size:clamp(28px,5cqi,80px)}.sb-calc button{font-size:clamp(14px,3cqi,36px)}
 .sb-score-grid {min-height:260px}.sb-score-multi {min-height:480px}.sb-score-step,.sb-score-multi .sb-score-step {min-height:44px;height:clamp(44px,8cqh,80px);min-width:44px}.sb-score-team {gap:4px}.sb-score-number{font-size:clamp(44px,min(17cqw,27cqh),240px)}
 .sb-rule-name,.sb-rule-status {overflow-wrap:normal;word-break:normal}
@@ -382,7 +382,7 @@ html {font-size:16px;letter-spacing:0}
 :is(.sb-tool-scroll,.sb-widget-body,.sb-style-menu)::-webkit-scrollbar-thumb { background: var(--border); border-radius: 8px; }
 :is(.sb-tool-scroll,.sb-widget-body,.sb-style-menu)::-webkit-scrollbar-button { display: none; }
 .sb-widget[data-wid] { isolation: isolate; }
-.sb-dock { max-height: calc(100dvh - 16px); }
+.sb-dock { max-height: calc((100dvh/var(--sb-zoom,1)) - 16px); }
 .sb-widget:has(.sb-cover-revealed) { background: transparent; backdrop-filter: none; pointer-events: none; }
 .sb-widget:has(.sb-cover-revealed) .sb-widget-body { background: transparent; }
 .sb-widget:has(.sb-cover-revealed) .sb-widget-head, .sb-cover-revealed button { pointer-events: auto; }
@@ -502,3 +502,5 @@ body:has(.sb-wolk-join) #lovable-badge { display:none !important; }
 
 .sb-tegel { background: color-mix(in oklab, var(--tegel) 13%, var(--card)); color: color-mix(in oklab, var(--tegel) 80%, black); border-color: transparent; }
 .sb-tegel:hover:not(:disabled) { background: color-mix(in oklab, var(--tegel) 20%, var(--card)); filter: none; }
+/* Werkhouding: in een lage widget eerst de ondertitel laten vallen, knoppen blijven zichtbaar. */
+@container (max-height: 260px) { .sb-wh-sub { display: none; } }

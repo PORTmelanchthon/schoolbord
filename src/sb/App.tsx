@@ -11,6 +11,7 @@ import { DOCK_RESERVE, HEADER_H, visualSize } from "./geometry";
 import { REGISTRY } from "./registry";
 import { cn } from "@/lib/utils";
 import { applyTheme, DEFAULT_THEME } from "./theme";
+import { applyUiZoom, viewW } from "./uiscale";
 import { ConfirmHost } from "./components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { Shortcuts } from "./components/Shortcuts";
@@ -35,7 +36,7 @@ function Board() {
   const [activeWidget, setActiveWidget] = useState("");
   const prevCount = useRef(tab.widgets.length);
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
-  useEffect(() => { const resize = () => setMobile(window.innerWidth < 768); resize(); window.addEventListener("resize", resize); return () => window.removeEventListener("resize", resize); }, []);
+  useEffect(() => { const resize = () => setMobile(viewW() < 768); resize(); window.addEventListener("resize", resize); return () => window.removeEventListener("resize", resize); }, []);
   useEffect(() => {
     if (tab.widgets.length > prevCount.current) { const last = tab.widgets.at(-1); if (last) setActiveWidget(last.id); }
     prevCount.current = tab.widgets.length;
@@ -85,6 +86,7 @@ function Board() {
 export function SchoolbordApp() {
   const hydrated = useBoard((s) => s.hydrated);
   const themakleur = useBoard((s) => s.settings.themakleur);
+  useEffect(() => { applyUiZoom(); const r = () => applyUiZoom(); window.addEventListener("resize", r); return () => window.removeEventListener("resize", r); }, []);
   useEffect(() => { applyTheme(themakleur ?? DEFAULT_THEME); }, [themakleur]);
 
   useWakeLock();

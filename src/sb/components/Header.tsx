@@ -1,3 +1,4 @@
+import { uiZoom, viewW } from "../uiscale";
 import { confirmDialog } from "./ConfirmDialog";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -22,11 +23,12 @@ function Popover({ anchor, onClose, children, align = "left" }: { anchor: HTMLEl
   }, [anchor, onClose]);
   if (!anchor) return null;
   const r = anchor.getBoundingClientRect();
-  const style: React.CSSProperties = { top: r.bottom + 8 };
-  if (align === "right") style.right = Math.max(8, window.innerWidth - r.right);
-  else style.left = Math.max(8, r.left);
+  const z = uiZoom();
+  const style: React.CSSProperties = { top: r.bottom / z + 8 };
+  if (align === "right") style.right = Math.max(8, viewW() - r.right / z);
+  else style.left = Math.max(8, r.left / z);
   return createPortal(
-    <div ref={ref} style={style} className="fixed z-[150] max-w-[calc(100vw-16px)] rounded-xl border bg-popover p-2 text-popover-foreground shadow-xl">{children}</div>,
+    <div ref={ref} style={style} className="fixed z-[150] max-w-[calc((100vw/var(--sb-zoom,1))-16px)] rounded-xl border bg-popover p-2 text-popover-foreground shadow-xl">{children}</div>,
     document.body,
   );
 }
