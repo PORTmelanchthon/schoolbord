@@ -66,7 +66,7 @@ function Board() {
       {mobile && tab.widgets.length > 1 && <nav aria-label="Widgets wisselen" className="sb-mobile-tabs pointer-events-auto fixed inset-x-0 z-30 flex gap-1 overflow-x-auto border-b bg-card p-1" style={{ top: "calc(64px + env(safe-area-inset-top))" }}>{tab.widgets.map(w => <Button key={w.id} variant={current === w.id ? "secondary" : "ghost"} className="h-10 shrink-0" aria-pressed={current === w.id} onClick={() => setActiveWidget(w.id)}>{REGISTRY[w.type]?.naam ?? w.type}</Button>)}</nav>}
       <div className="relative w-full" style={{ height: Math.max(contentH, 100) }}>
         {tab.widgets.filter((w) => REGISTRY[w.type]).map((w) => <WidgetFrame key={w.id} widget={w} mobileView={mobile} mobileActive={current === w.id} mobileTabs={tab.widgets.length > 1} />)}
-        {tab.widgets.length === 0 && !leegVerborgen && (
+        {tab.widgets.length === 0 && !leegVerborgen && !drawing && (
           <div className="pointer-events-none fixed inset-x-0 flex items-center justify-center p-6" style={{ top: HEADER_H, bottom: DOCK_RESERVE }}>
             <div className="relative max-w-sm rounded-2xl bg-card/85 p-6 text-center shadow-[var(--sb-shadow)] backdrop-blur pointer-events-auto">
               <button type="button" aria-label="Melding sluiten" onClick={() => useBoard.getState().setSettings({ leegBordVerborgen: true })}
