@@ -13,7 +13,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "sync:edge": "node scripts/sync-edge-function.mjs",
-    "check:edge": "node scripts/sync-edge-function.mjs --check"
+    "check:edge": "node scripts/sync-edge-function.mjs --check",
+    "build:pages": "vite build && cp dist/client/index.html dist/client/404.html"
   },
   "overrides": {
     "rolldown": "1.2.1"

@@ -7,7 +7,7 @@ import tailwindcss from "@tailwindcss/vite";
 import tsConfigPaths from "vite-tsconfig-paths";
 
 export default defineConfig({
-  base: process.env.BASE_PATH ?? "/",
+  base: process.env['BASE_PATH'] ?? "/",
   plugins: [
     tsConfigPaths({ projects: ["./tsconfig.json"] }),
     tailwindcss(),

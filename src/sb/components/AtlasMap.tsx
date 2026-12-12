@@ -3,7 +3,7 @@ import {feature} from 'topojson-client';
 import {geoPath,geoMercator} from 'd3-geo';
 import type {FeatureCollection,Geometry} from 'geojson';
 import {atlasPaths,loadAtlas,type AtlasLand} from '../atlas';
-import relief from '@/assets/atlas-relief.webp.asset.json';
+import relief from '@/assets/atlas-relief.webp';
 import rivers from '@/data/ak/rivers.json';
 export function AtlasMap({id='wereld-staatkundig'}:{id?:string}) {
  const [lands,setLands]=useState<AtlasLand[]>([]);
@@ -17,7 +17,7 @@ export function AtlasMap({id='wereld-staatkundig'}:{id?:string}) {
  <path d={sphere??'M0 0H1600V850H0Z'} fill="var(--sb-map-zee)"/>
  <g clipPath={`url(#atlas-${id})`}>
  {model.lands.map((l,i)=><path key={`${l.id}-${i}`} d={l.d} fill={physical?'var(--sb-map-land)':blind?'var(--sb-map-stom)':l.color} stroke="var(--sb-map-grens)" strokeWidth="0.6" strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>)}
- {physical&&<><image href={relief.url} width="1600" height="850" className="ak-relief"/><path d={model.path(rivers as never)??''} stroke="var(--ak-cold)" strokeWidth="0.6" fill="none"/></>}
+ {physical&&<><image href={relief} width="1600" height="850" className="ak-relief"/><path d={model.path(rivers as never)??''} stroke="var(--ak-cold)" strokeWidth="0.6" fill="none"/></>}
  {!blind&&model.lands.map((l,i)=>{if(!l.center)return null;const area=model.path.area(l.f);if(area<400)return null;return <text key={`lbl-${l.id}-${i}`} x={l.center[0]} y={l.center[1]} className="ak-map-label" textAnchor="middle" fontSize="12">{l.naam}</text>})}
  </g></svg>
 }
