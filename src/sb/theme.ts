@@ -1,13 +1,13 @@
 /** Browser-safe huisstijl helpers: één globale themakleur afgeleid naar primary/accent met leesbaar contrast. */
 export const THEMES = [
-  { id: "#00447C", naam: "Marineblauw", accent: "#EE257D" },
-  { id: "#8B1E3F", naam: "Bordeaux", accent: "#E0A526" },
+  { id: "#1F4673", naam: "Melanchthon", accent: "#5FA3DB" },
+  { id: "#61256B", naam: "Mavo Schiebroek", accent: "#F7941F" },
+  { id: "#B9442A", naam: "Bergschenhoek", accent: "#E6A72F" },
+  { id: "#A85A0C", naam: "PORT", accent: "#E69735" },
   { id: "#1F5F3F", naam: "Bosgroen", accent: "#F2A93B" },
-  { id: "#0E6E7A", naam: "Petrol", accent: "#F06449" },
-  { id: "#2E3440", naam: "Antraciet", accent: "#EE257D" },
-  { id: "#B4451F", naam: "Steenrood", accent: "#1B6CA8" },
+  { id: "#2E3440", naam: "Antraciet", accent: "#5FA3DB" },
 ] as const;
-export const DEFAULT_THEME = "#00447C";
+export const DEFAULT_THEME = "#1F4673";
 
 export const isHex = (v: unknown): v is string => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v);
 

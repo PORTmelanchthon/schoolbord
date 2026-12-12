@@ -51,7 +51,7 @@ export function WerkhoudingStoplicht(props: WidgetProps) {
     <div className="flex h-full flex-col">
       <div className="mx-auto mt-2 flex shrink-0 rounded-full bg-muted p-0.5 text-xs font-semibold">
         {([["licht", "Stoplicht"], ["beide", "Beide"], ["kaart", "Instructie"]] as const).map(([k, l]) => (
-          <button key={k} onClick={() => props.update({ weergave: k })} className={cn("rounded-full px-3 py-1 transition", weergave === k ? "bg-card text-foreground shadow" : "text-muted-foreground")}>{l}</button>
+          <button key={k} onClick={() => props.update({ weergave: k })} className={cn("rounded-full px-3 py-1 transition", weergave === k ? "bg-card text-foreground shadow-sm" : "text-muted-foreground")}>{l}</button>
         ))}
       </div>
       <div className={cn("sb-wh-samen min-h-0 flex-1", weergave !== "beide" && "!grid-cols-1")}>

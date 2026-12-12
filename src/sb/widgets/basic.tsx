@@ -210,9 +210,9 @@ const LIGHTS = [
   { key: "groen", cls: "sb-light-groen" },
 ] as const;
 const LAMP_SVG = {
-  rood: { on: "#FF3B30", off: "#3A1214" },
-  oranje: { on: "#FFB020", off: "#3A2A0C" },
-  groen: { on: "#22C55E", off: "#0E2A18" },
+  rood: { on: "#F0453A", off: "#3A2A30" },
+  oranje: { on: "#F5A623", off: "#3A3428" },
+  groen: { on: "#2DBE6C", off: "#263A30" },
 } as const;
 export function Stoplicht({ data, update }: WidgetProps) {
   const labels = { rood: "Stil werken", oranje: "Fluisteren", groen: "Overleggen", ...data.labels };
@@ -222,23 +222,18 @@ export function Stoplicht({ data, update }: WidgetProps) {
     <div className="flex h-full min-h-0 w-full flex-col items-center justify-center gap-2 p-2">
       <svg viewBox="0 0 160 400" preserveAspectRatio="xMidYMid meet" className="min-h-0 w-full flex-1" role="group" aria-label="Stoplicht">
         <defs>
-          <linearGradient id="sbBody" x1="0" x2="1"><stop offset="0" stopColor="#1F2933" /><stop offset=".5" stopColor="#374151" /><stop offset="1" stopColor="#111827" /></linearGradient>
-          <radialGradient id="sbGlass" cx=".35" cy=".3" r=".8"><stop offset="0" stopColor="#fff" stopOpacity=".55" /><stop offset=".35" stopColor="#fff" stopOpacity="0" /></radialGradient>
-          <filter id="sbGlow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="10" /></filter>
+          <filter id="sbGlow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="9" /></filter>
         </defs>
-        <rect x="70" y="372" width="20" height="28" fill="#1F2933" />
+        {/* Strak, vlak stoplicht: één afgeronde behuizing, drie lampen. */}
+        <rect x="22" y="6" width="116" height="388" rx="58" fill="#1E2530" />
         {keys.map((k, i) => {
-          const y = 8 + i * 122; const cy = y + 62; const on = active === k; const c = LAMP_SVG[k];
+          const cy = 70 + i * 130; const on = active === k; const c = LAMP_SVG[k];
           return (
             <g key={k} role="button" tabIndex={0} aria-label={labels[k]} aria-pressed={on} style={{ cursor: "pointer" }}
               onClick={() => update({ active: k })} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") update({ active: k }); }}>
-              <rect x="14" y={y} width="132" height="116" rx="18" fill="url(#sbBody)" stroke="#0B1015" strokeWidth="3" />
-              {[[24, y + 10], [136, y + 10], [24, y + 106], [136, y + 106]].map(([bx, by]) => <circle key={`${bx}-${by}`} cx={bx} cy={by} r="2.5" fill="#6B7280" />)}
-              {on && <circle cx="80" cy={cy} r="44" fill={c.on} filter="url(#sbGlow)" opacity=".85" />}
-              <circle cx="80" cy={cy} r="40" fill="#05080B" />
-              <circle cx="80" cy={cy} r="35" fill={on ? c.on : c.off} />
-              <circle cx="80" cy={cy} r="35" fill="url(#sbGlass)" opacity={on ? 1 : 0.35} />
-              <path d={`M38 ${cy - 6} Q40 ${cy - 50} 80 ${cy - 50} Q120 ${cy - 50} 122 ${cy - 6} L130 ${cy - 4} Q128 ${cy - 58} 80 ${cy - 58} Q32 ${cy - 58} 30 ${cy - 4} Z`} fill="#0B1015" />
+              {on && <circle cx="80" cy={cy} r="46" fill={c.on} filter="url(#sbGlow)" opacity=".7" />}
+              <circle cx="80" cy={cy} r="42" fill={on ? c.on : c.off} />
+              {on && <circle cx="66" cy={cy - 14} r="10" fill="#fff" opacity=".25" />}
             </g>
           );
         })}

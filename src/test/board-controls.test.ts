@@ -30,12 +30,14 @@ describe("Klassen opruimen en herstellen", () => {
     const store = useBoard.getState();
     store.setSchool("schiebroek");
     let state = useBoard.getState();
-    expect(state.settings.achtergrond).toBe("whiteboard");
+    expect(state.settings.achtergrond).toBe("fris");
+    expect(state.settings.themakleur).toBe("#61256B");
     expect(state.tabs[0]?.background).toBeUndefined();
     store.setBackground({ id: "wandkaart" });
     store.setSchool("melanchthon");
     state = useBoard.getState();
     expect(state.settings.achtergrond).toBe("fris");
+    expect(state.settings.themakleur).toBe("#1F4673");
     expect(state.tabs[0]?.background?.id).toBe("wandkaart");
   });
   it("herstelt alle klassen met actieve klas en instellingen uit een gevalideerde back-up", () => {

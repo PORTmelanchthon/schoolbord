@@ -208,16 +208,21 @@ export function Header() {
       </div></div>
 
       {logoOpen && <Popover anchor={logoBtn.current} onClose={() => setLogoOpen(false)}>
-        <div className="flex w-72 flex-col gap-0.5 text-sm" role="menu">
-          <p className="px-2 pb-1 pt-0.5 text-xs font-medium text-muted-foreground">School</p>
-          {SCHOLEN.map((sc) => (
-            <button key={sc.id} role="menuitemradio" aria-checked={schoolId === sc.id} onClick={() => { useBoard.getState().setSchool(sc.id); setLogoOpen(false); }}
-              className={cn("flex items-center gap-2 rounded-lg p-1.5 text-left hover:bg-muted", schoolId === sc.id && "bg-primary/10")}>
-              <span className="flex h-8 w-24 shrink-0 items-center overflow-hidden rounded-md" style={{ background: sc.balk }}><img src={sc.logo} alt="" className="h-full w-full object-contain" /></span>
-              <span className="min-w-0 flex-1 truncate font-medium">{sc.naam}</span>
-              {schoolId === sc.id && <Check className="h-4 w-4 text-primary" />}
-            </button>
-          ))}
+        <div className="flex w-[22rem] max-w-full flex-col gap-1 text-sm" role="menu">
+          <p className="px-1 pb-1 text-xs font-medium text-muted-foreground">Kies je school: logo en huisstijl passen zich aan</p>
+          <div className="grid grid-cols-2 gap-2">
+            {SCHOLEN.map((sc) => { const on = schoolId === sc.id; return (
+              <button key={sc.id} role="menuitemradio" aria-checked={on} onClick={() => { useBoard.getState().setSchool(sc.id); setLogoOpen(false); }}
+                className={cn("group flex flex-col overflow-hidden rounded-xl border-2 text-left transition hover:-translate-y-0.5 hover:shadow-md", on ? "border-[color:var(--tint)]" : "border-transparent bg-muted/50")}
+                style={{ "--tint": sc.thema } as React.CSSProperties}>
+                <span className="flex h-16 items-center justify-center overflow-hidden" style={{ background: sc.balk }}><img src={sc.logo} alt="" className="h-full w-full object-contain" /></span>
+                <span className="flex items-center gap-1.5 px-2 py-1.5">
+                  <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: sc.thema }} />
+                  <span className="min-w-0 flex-1 truncate font-medium">{sc.naam}</span>
+                  {on && <Check className="h-4 w-4 shrink-0" style={{ color: sc.thema }} />}
+                </span>
+              </button>); })}
+          </div>
           <div className="my-1 h-px bg-border" />
           <MenuItem icon={settings.logoZichtbaar ? EyeOff : Eye} onClick={() => { setSettings({ logoZichtbaar: !settings.logoZichtbaar }); setLogoOpen(false); }}>{settings.logoZichtbaar ? "Logo verbergen" : "Logo tonen"}</MenuItem>
           <MenuItem icon={Paintbrush} onClick={() => { setLogoOpen(false); setStyleOpen(true); }}>Eigen logo en bordstijl…</MenuItem>

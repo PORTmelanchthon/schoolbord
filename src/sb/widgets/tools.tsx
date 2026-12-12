@@ -197,7 +197,7 @@ export function Calculator({ data, update }: WidgetProps) {
       )}
       <div className="grid flex-1 grid-cols-4 gap-1.5">
         {basic.map((k) => (
-          <button key={k} onClick={() => press(k)} className={cn("rounded-md text-lg font-semibold active:scale-95", k === "=" ? "bg-accent text-accent-foreground" : "÷×−+".includes(k) ? "sb-calc-key-op" : k === "C" ? "sb-calc-key-c" : "sb-calc-key")}>{k}</button>
+          <button key={k} onClick={() => press(k)} className={cn("rounded-md text-lg font-semibold active:scale-95", k === "=" ? "bg-primary text-primary-foreground" : "÷×−+".includes(k) ? "sb-calc-key-op" : k === "C" ? "sb-calc-key-c" : "sb-calc-key")}>{k}</button>
         ))}
       </div>
     </div>

@@ -172,10 +172,12 @@ export const useBoard = create<Store>((set, get) => ({
   setUI: (p) => set(p),
   setSettings: (p) => set((s) => ({ settings: { ...s.settings, ...p } })),
   setSchool: (id) => set((s) => {
-    const bg = findSchool(id)?.bg ?? "fris";
+    const school = findSchool(id);
+    const bg = school?.bg ?? "fris";
     const isStandaard = (b?: BackgroundSettings) => !b || b.id === "fris" || b.id === "donkerblauw" || b.id === "whiteboard";
     return {
-      settings: { ...s.settings, school: id, achtergrond: bg, logoZichtbaar: true },
+      // Schoolkeuze = huisstijl: logo, achtergrond én themakleur van die school.
+      settings: { ...s.settings, school: id, achtergrond: bg, logoZichtbaar: true, ...(school ? { themakleur: school.thema } : {}) },
       tabs: s.tabs.map((t) => (isStandaard(t.background) ? { ...t, background: undefined } : t)),
     };
   }),
