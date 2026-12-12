@@ -526,3 +526,6 @@ button.sb-chip:hover { background: color-mix(in oklab, var(--muted) 70%, var(--c
 /* Timer: +/− pas tonen bij aanwijzen of aantikken, zodat de cijfers groot en rustig blijven. */
 .sb-widget:not([data-sb-actief]):not(:hover) .sb-timer-step { opacity: 0; }
 .sb-timer-step { transition: opacity .15s; }
+/* Lage widgets (laptop met zoom 150%): wisselknop en emoji wijken voor de hoofdinhoud. */
+@container (max-height: 250px) { .sb-wissel { display: none; } }
+@container (max-height: 230px) { .sb-wh-emoji { display: none; } }

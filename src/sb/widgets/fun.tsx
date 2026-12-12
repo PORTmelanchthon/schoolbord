@@ -17,7 +17,7 @@ export function Werkhouding({ data, update }: WidgetProps) {
     <div className="flex h-full flex-col gap-2 p-3">
       <div key={actief.id} className="sb-pop flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden rounded-2xl text-center"
         style={{ background: `color-mix(in oklab, ${actief.kleur} 12%, var(--card))` }}>
-        <span className="text-[clamp(1.5rem,min(22cqw,26cqh),14rem)] leading-none">{actief.emoji}</span>
+        <span className="sb-wh-emoji text-[clamp(1.5rem,min(22cqw,26cqh),14rem)] leading-none">{actief.emoji}</span>
         <span className="mt-1 text-[clamp(1rem,min(13cqw,13cqh),8rem)] font-bold" style={{ color: actief.kleur }}>{actief.label}</span>
         <span className="sb-wh-sub text-[clamp(0.8rem,5cqmin,2.6rem)] text-muted-foreground">{actief.sub}</span>
       </div>

@@ -390,7 +390,7 @@ export function Tijd(props: WidgetProps) {
   const sw: WidgetProps = { ...props, data: d, update: (p) => props.update({ sw: { ...d, ...p } }) };
   return (
     <div className="flex h-full flex-col">
-      <div className="mx-auto mt-2 flex shrink-0 rounded-full bg-muted p-0.5 text-xs font-semibold">
+      <div className="sb-wissel mx-auto mt-2 flex shrink-0 rounded-full bg-muted p-0.5 text-xs font-semibold">
         {([["timer", "Timer"], ["stopwatch", "Stopwatch"]] as const).map(([k, l]) => (
           <button key={k} onClick={() => props.update({ modus: k })} className={cn("rounded-full px-3 py-1 transition", modus === k ? "bg-card text-foreground shadow" : "text-muted-foreground")}>{l}</button>
         ))}
