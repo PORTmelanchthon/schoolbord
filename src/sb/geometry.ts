@@ -213,7 +213,7 @@ export function smartRects(types: string[], bw: number, bh: number, variant = 0)
   const n = types.length;
   const groot = types.map((t, i) => [t, i] as const).filter(([t]) => GROTE_WIDGETS.has(t)).map(([, i]) => i);
   const klein = types.map((_, i) => i).filter((i) => !groot.includes(i));
-  const gridCols = Math.max(1, Math.min(n <= 4 ? Math.min(n, n === 4 ? 2 : n) : Math.ceil(Math.sqrt(n * bw / bh)), Math.floor((bw - ARRANGE_GAP) / (280 + ARRANGE_GAP))));
+  const gridCols = Math.max(1, Math.min(n <= 4 ? Math.min(n, n === 4 ? 2 : n) : Math.ceil(Math.sqrt(n * bw / bh)), Math.floor((bw - ARRANGE_GAP) / (340 + ARRANGE_GAP)))); // minstens ~340 px per kolom: smaller wordt onleesbaar
   if (variant % 3 === 2 || !groot.length || !klein.length || bw < 700) return fitGrid(n, 0, bw, bh, gridCols);
   const toolCols = klein.length >= 3 ? 2 : 1;
   const inner = bw - ARRANGE_GAP;

@@ -18,6 +18,7 @@ export function Dock() {
   const [cat, setCat] = useState<Categorie | "alles">("alles");
   const [zoek, setZoek] = useState("");
   const floating = useFloatingPosition();
+  const tekenPos = useFloatingPosition();
   const dockPlek = useBoard((s) => s.settings.dockPlek ?? "links");
   const [smal, setSmal] = useState(false);
   useEffect(() => { const r = () => setSmal(viewW() < MOBILE_BP); r(); window.addEventListener("resize", r); return () => window.removeEventListener("resize", r); }, []);
@@ -47,6 +48,18 @@ export function Dock() {
       setTimeout(() => el?.classList.remove("sb-nieuw"), 1600);
     });
   };
+
+  if (collapsed && opzij) {
+    // ingeklapt aan de zijkant: het lipje blijft aan dezelfde rand
+    const Uit = opzij === "links" ? ChevronRight : ChevronLeft;
+    return (
+      <Button onClick={() => setUI({ dockCollapsed: false })} aria-label="Menubalk tonen" title="Menubalk tonen"
+        className={cn("fixed z-[60] h-16 w-7 border bg-card/90 p-0 text-foreground shadow-lg backdrop-blur hover:bg-card", opzij === "links" ? "left-0 rounded-r-xl border-l-0" : "right-0 rounded-l-xl border-r-0")}
+        style={{ top: HEADER_H + 4 }}>
+        <Uit className="h-5 w-5" />
+      </Button>
+    );
+  }
 
   if (collapsed) {
     return (
@@ -117,9 +130,11 @@ export function Dock() {
             <Inklap className="h-5 w-5" />
           </Button>
         </nav>
-        <div className={cn("sb-dock-teken fixed bottom-3 left-1/2 z-[60] -translate-x-1/2 rounded-2xl border bg-card/95 shadow-[var(--sb-shadow)] backdrop-blur-xl", !drawing && "hidden")}
-          style={{ width: "min(680px, calc((100vw/var(--sb-zoom,1)) - 200px))" }}>
-          <div id="sb-draw-tools" />
+        {/* Tekenbalk: los en verschuifbaar met de greep, zodat hij niet over je werk blijft liggen. */}
+        <div ref={tekenPos.ref} className={cn("sb-dock-teken fixed bottom-3 left-1/2 z-[60] flex -translate-x-1/2 items-stretch rounded-2xl border bg-card/95 shadow-[var(--sb-shadow)] backdrop-blur-xl", !drawing && "hidden")}
+          style={{ width: "min(720px, calc((100vw/var(--sb-zoom,1)) - 200px))", ...tekenPos.style }}>
+          <Button variant="ghost" aria-label="Tekenbalk verplaatsen" title="Tekenbalk verplaatsen" className="h-auto w-9 shrink-0 touch-none cursor-grab rounded-l-2xl rounded-r-none px-0 text-muted-foreground" {...tekenPos.handle}><GripVertical className="h-5 w-5" /></Button>
+          <div id="sb-draw-tools" className="min-w-0 flex-1" />
         </div>
         {picker}
       </>
