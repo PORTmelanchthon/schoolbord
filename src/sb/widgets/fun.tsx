@@ -26,7 +26,7 @@ export function Werkhouding({ data, update }: WidgetProps) {
           <button key={w.id} onClick={() => update({ stand: w.id })} aria-pressed={w.id === actief.id} title={w.label}
             className={cn("sb-wh-knop flex min-w-0 items-center justify-center gap-1.5 rounded-xl px-1 py-[clamp(0.5rem,2.2cqh,1.4rem)] text-[clamp(0.75rem,3cqmin,1.6rem)] font-semibold transition active:scale-[.98]", w.id === actief.id ? "text-primary-foreground" : "text-foreground")}
             style={{ background: w.id === actief.id ? w.kleur : `color-mix(in oklab, ${w.kleur} 12%, var(--card))` }}>
-            <span aria-hidden className="sb-wh-dot h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: w.id === actief.id ? "currentColor" : w.kleur }} /><span className="truncate">{w.label}</span>
+            <span aria-hidden className="sb-wh-dot h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: w.id === actief.id ? "currentColor" : w.kleur }} /><span className="sb-wh-label min-w-0 leading-tight">{w.label}</span>
           </button>
         ))}
       </div>

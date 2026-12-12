@@ -81,9 +81,9 @@ export function Timer({ data, update }: WidgetProps) {
             <div key={i} className="flex items-center" style={{ gap: "calc(var(--d) * 0.04)" }}>
               {i === 2 && <span className="font-mono font-bold leading-none" style={{ fontSize: "var(--d)", marginInline: "calc(var(--d) * -0.08)" }}>:</span>}
               <div className="flex flex-col items-center" style={{ width: "calc(var(--d) * 0.62)", gap: "calc(var(--d) * 0.05)" }}>
-                <button className={cn(step, busy && "invisible")} style={{ height: "calc(var(--d) * 0.3)" }} aria-hidden={busy} tabIndex={busy ? -1 : 0} aria-label="Plus" onClick={() => add(steps[i]!)}>+</button>
+                <button className={cn(step, busy && "invisible")} style={{ height: "calc(var(--d) * 0.3)", fontSize: "calc(var(--d) * 0.24)" }} aria-hidden={busy} tabIndex={busy ? -1 : 0} aria-label="Plus" onClick={() => add(steps[i]!)}>+</button>
                 <span className="font-mono font-bold leading-none tabular-nums" style={{ fontSize: "var(--d)" }}>{d}</span>
-                <button className={cn(step, busy && "invisible")} style={{ height: "calc(var(--d) * 0.3)" }} aria-hidden={busy} tabIndex={busy ? -1 : 0} aria-label="Min" onClick={() => add(-steps[i]!)}>−</button>
+                <button className={cn(step, busy && "invisible")} style={{ height: "calc(var(--d) * 0.3)", fontSize: "calc(var(--d) * 0.24)" }} aria-hidden={busy} tabIndex={busy ? -1 : 0} aria-label="Min" onClick={() => add(-steps[i]!)}>−</button>
               </div>
             </div>
           ))}

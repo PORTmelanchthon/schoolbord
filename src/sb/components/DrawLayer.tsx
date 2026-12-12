@@ -53,7 +53,7 @@ export function DrawLayer() {
   const [meet, setMeet] = useState<MeetStand | null>(null);
   const rand = useRef<[[number, number], [number, number]] | null>(null);
   const toggleMeet = (vorm: MeetVorm) => setMeet((m) => m?.vorm === vorm ? null : {
-    vorm, rot: 0, arm: 60, x: viewW() / 2, y: Math.min(viewH() - HEADER_H - 90, (viewH() - HEADER_H) * 0.62),
+    vorm, rot: 0, arm: 60, x: viewW() / 2, y: Math.min(viewH() - HEADER_H - 90, (viewH() - HEADER_H) * 0.58),
   });
   useEffect(() => { setToolsHost(document.getElementById("sb-draw-tools")); if (!drawing) setInteract(false); }, [drawing]);
 

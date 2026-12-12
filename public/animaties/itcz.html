@@ -138,7 +138,7 @@ function draw(t){
         const [p0,p1]=[pts[pts.length-2],pts[pts.length-1]];pijl(p0[0],p0[1],p1[0],p1[1],k,KLEUR.wind,Math.max(2,fs*0.14));x.globalAlpha=1}}}
     tekst("noordoostpassaat",R-fs*0.4,y(Math.min(36,zz+22)),fs*0.9,KLEUR.wind,"right");tekst("zuidoostpassaat",R-fs*0.4,y(Math.max(-36,zz-22)),fs*0.9,KLEUR.wind,"right");
   }
-  for(const [la,n] of lijnen)tekst(n,L+fs*0.4,y(la)-fs*0.35,fs*0.8,KLEUR.zacht,"left",500);
+  for(const [la,n] of lijnen)tekst(n,L+fs*1.6,y(la)-fs*0.35,fs*0.8,KLEUR.zacht,"left",500);
   // zon loodrecht
   if(O.sun.checked){const zy=y(zonLat(m)),r=Math.max(7,fs*0.55);x.strokeStyle="rgba(242,169,0,.7)";x.lineWidth=2;x.setLineDash([3,6]);x.beginPath();x.moveTo(L,zy);x.lineTo(R,zy);x.stroke();x.setLineDash([]);
     x.fillStyle=KLEUR.zon;x.beginPath();x.arc(L-r*0.2,zy,r,0,7);x.fill();tekst("zon loodrecht",lx0-fs*0.5,zy+fs*1.05,fs*0.85,"#a46f00","right")}

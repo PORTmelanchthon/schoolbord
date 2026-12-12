@@ -1,5 +1,5 @@
-import { useRef } from "react";
-import { RotateCw, X } from "lucide-react";
+import { useRef, useState } from "react";
+import { Move, RotateCw, X } from "lucide-react";
 import { uiZoom, viewH, viewW } from "../uiscale";
 import { HEADER_H } from "../geometry";
 import { BOOG_R, EENHEID, HALF, armPunt, draaiHoek, naarLokaal, naarWereld, rondDraai, type MeetStand } from "../meet";
@@ -8,12 +8,14 @@ type P = [number, number];
 const RAND = "#1e3a5f";
 const VULLING = "rgba(214,232,255,0.42)";
 
-/** Geodriehoek of gradenboog over het bord: slepen = verschuiven, hendel of twee vingers = draaien. */
+/** Geodriehoek of gradenboog over het bord. Verplaatsen en draaien gaat via grepen; binnenin kun je gewoon tekenen,
+ *  zoals op een doorzichtige geodriehoek. touch-action staat op de <svg> zelf: Chrome negeert het op SVG-onderdelen. */
 export function MeetOverlay({ stand, zet, sluit }: { stand: MeetStand; zet: (s: MeetStand) => void; sluit: () => void }) {
   const svg = useRef<SVGSVGElement>(null);
   const vingers = useRef(new Map<number, P>());
   const modus = useRef<"schuif" | "draai" | "arm" | null>(null);
   const laatst = useRef(stand);
+  const [draaiend, setDraaiend] = useState(false);
   laatst.current = stand;
 
   const pt = (e: React.PointerEvent): P => {
@@ -24,6 +26,7 @@ export function MeetOverlay({ stand, zet, sluit }: { stand: MeetStand; zet: (s: 
     e.stopPropagation();
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
     modus.current = m;
+    if (m === "draai") setDraaiend(true);
     vingers.current.set(e.pointerId, pt(e));
   };
   const beweeg = (e: React.PointerEvent) => {
@@ -55,6 +58,7 @@ export function MeetOverlay({ stand, zet, sluit }: { stand: MeetStand; zet: (s: 
     if (!vingers.current.size) {
       if (modus.current === "schuif") zet({ ...laatst.current, rot: rondDraai(laatst.current.rot) });
       modus.current = null;
+      setDraaiend(false);
     }
   };
   const toets = (e: React.KeyboardEvent) => {
@@ -71,39 +75,42 @@ export function MeetOverlay({ stand, zet, sluit }: { stand: MeetStand; zet: (s: 
   const eindX = geo ? HALF : BOOG_R + 10;
   const draaiP = naarWereld(stand, [eindX + 30, 0]);
   const sluitP = naarWereld(stand, [-eindX - 30, 0]);
-  const leesP = naarWereld(stand, geo ? [0, -HALF * 0.7] : [0, -BOOG_R * 0.42]);
-  const lees = geo ? `${draaiHoek(stand.rot)}°` : `${stand.arm}°`;
+  const greepP = naarWereld(stand, geo ? [0, -HALF * 0.8] : [0, -BOOG_R * 0.24]);
+  // tijdens het draaien raak je de greep niet aan: daar staat dan de draaihoek
+  const leesP = geo ? greepP : naarWereld(stand, [0, -BOOG_R * 0.5]);
+  // bij de geodriehoek is de draaiing geen meetwaarde: alleen tonen tijdens het draaien
+  const lees = geo ? (draaiend ? `gedraaid ${draaiHoek(stand.rot)}°` : null) : `${stand.arm}°`;
   const hendel = "pointer-events-auto cursor-grab touch-none";
+  const lw = lees ? Math.max(68, lees.length * 11 + 20) : 0;
 
   return (
     <svg ref={svg} className="pointer-events-none fixed left-0 z-[41] select-none"
-      style={{ top: HEADER_H, width: "calc(100vw/var(--sb-zoom,1))", height: `calc((100vh/var(--sb-zoom,1)) - ${HEADER_H}px)` }}
+      style={{ touchAction: "none", top: HEADER_H, width: "calc(100vw/var(--sb-zoom,1))", height: `calc((100vh/var(--sb-zoom,1)) - ${HEADER_H}px)` }}
       viewBox={`0 0 ${viewW()} ${viewH() - HEADER_H}`} aria-label={geo ? "Geodriehoek" : "Gradenboog"}>
       <g transform={`translate(${stand.x} ${stand.y}) rotate(${stand.rot})`}>
-        <g className={hendel} role="slider" tabIndex={0} aria-label={`${geo ? "Geodriehoek" : "Gradenboog"} verschuiven, pijltjes verschuiven, [ en ] draaien`}
-          aria-valuenow={geo ? draaiHoek(stand.rot) : stand.arm} onKeyDown={toets}
-          onPointerDown={start("schuif")} onPointerMove={beweeg} onPointerUp={eind} onPointerCancel={eind}>
-          {geo ? <Geodriehoek /> : <Gradenboog />}
-        </g>
+        <g className="pointer-events-none">{geo ? <Geodriehoek /> : <Gradenboog />}</g>
         {!geo && (
           <g className={hendel} onPointerDown={start("arm")} onPointerMove={beweeg} onPointerUp={eind} onPointerCancel={eind}>
             <Arm graden={stand.arm} />
           </g>
         )}
       </g>
-      <g className="pointer-events-none">
-        <rect x={leesP[0] - 34} y={leesP[1] - 17} width={68} height={34} rx={17} fill="white" stroke={RAND} strokeOpacity={0.25} />
-        <text x={leesP[0]} y={leesP[1] + 7} textAnchor="middle" fontSize={20} fontWeight={700} fill={RAND}>{lees}</text>
-      </g>
-      <Knop p={draaiP} label="Draaien" onPointerDown={start("draai")} onPointerMove={beweeg} onPointerUp={eind}><RotateCw x={-10} y={-10} width={20} height={20} /></Knop>
+      <Knop p={greepP} label={`${geo ? "Geodriehoek" : "Gradenboog"} verplaatsen (pijltjes; [ en ] draaien)`} role="slider" tabIndex={0}
+        aria-valuenow={geo ? draaiHoek(stand.rot) : stand.arm} onKeyDown={toets} className="cursor-grab"
+        onPointerDown={start("schuif")} onPointerMove={beweeg} onPointerUp={eind} onPointerCancel={eind}><Move x={-10} y={-10} width={20} height={20} /></Knop>
+      <Knop p={draaiP} label="Draaien" onPointerDown={start("draai")} onPointerMove={beweeg} onPointerUp={eind} onPointerCancel={eind}><RotateCw x={-10} y={-10} width={20} height={20} /></Knop>
       <Knop p={sluitP} label="Weghalen" onClick={sluit}><X x={-10} y={-10} width={20} height={20} /></Knop>
+      {lees && <g className="pointer-events-none">
+        <rect x={leesP[0] - lw / 2} y={leesP[1] - 17} width={lw} height={34} rx={17} fill="white" stroke={RAND} strokeOpacity={0.25} />
+        <text x={leesP[0]} y={leesP[1] + 7} textAnchor="middle" fontSize={20} fontWeight={700} fill={RAND}>{lees}</text>
+      </g>}
     </svg>
   );
 }
 
-function Knop({ p, label, children, ...rest }: { p: P; label: string; children: React.ReactNode } & React.SVGProps<SVGGElement>) {
+function Knop({ p, label, children, className, ...rest }: { p: P; label: string; children: React.ReactNode } & React.SVGProps<SVGGElement>) {
   return (
-    <g transform={`translate(${p[0]} ${p[1]})`} className="pointer-events-auto cursor-pointer touch-none" role="button" aria-label={label} {...rest}>
+    <g transform={`translate(${p[0]} ${p[1]})`} className={`pointer-events-auto touch-none ${className ?? "cursor-pointer"}`} role="button" aria-label={label} {...rest}>
       <title>{label}</title>
       <circle r={24} fill="transparent" />
       <circle r={18} fill="white" stroke={RAND} strokeOpacity={0.35} />
@@ -115,15 +122,16 @@ function Knop({ p, label, children, ...rest }: { p: P; label: string; children: 
 const pol = (r: number, g: number): P => armPunt(g, r);
 
 /** Schaalstreepjes en graden van 0 tot 180, om de oorsprong. */
-function Gradenschaal({ r, buiten, binnen, klein, binnenStap = 30 }: { r: number; buiten: number; binnen: number | null; klein: number; binnenStap?: number }) {
+function Gradenschaal({ r, buiten, binnen, klein, binnenStap = 30, rand = 0 }: { r: number; buiten: number; binnen: number | null; klein: number; binnenStap?: number; rand?: number }) {
   const strepen = [];
-  for (let g = 0; g <= 180; g += klein) {
+  for (let g = rand; g <= 180 - rand; g += klein) {
     const l = g % 10 === 0 ? 14 : g % 5 === 0 ? 9 : 5;
     const [x1, y1] = pol(r, g), [x2, y2] = pol(r - l, g);
     strepen.push(<line key={g} x1={x1} y1={y1} x2={x2} y2={y2} stroke={RAND} strokeWidth={g % 10 === 0 ? 1.4 : 0.9} />);
   }
   const labels = [];
   for (let g = 0; g <= 180; g += 10) {
+    if (rand && (g <= rand + 5 || g >= 175 - rand)) continue; // bij de rand zouden ze over de cm-cijfers vallen
     const [x, y] = pol(buiten, g), op = g === 0 || g === 180 ? -8 : 4;
     labels.push(<text key={`b${g}`} x={x} y={y + op} textAnchor="middle" fontSize={11} fill={RAND}>{g}</text>);
     if (binnen !== null && g % binnenStap === 0 && g !== 0 && g !== 180) {
@@ -139,13 +147,13 @@ function Geodriehoek() {
   for (let i = -20; i <= 20; i++) {
     const x = (i * EENHEID) / 2, heel = i % 2 === 0;
     strepen.push(<line key={i} x1={x} y1={0} x2={x} y2={heel ? -14 : -8} stroke={RAND} strokeWidth={heel ? 1.4 : 0.9} />);
-    if (heel && Math.abs(i) < 20 && Math.abs(i) !== 12) strepen.push(<text key={`t${i}`} x={x} y={-19} textAnchor="middle" fontSize={11} fill={RAND}>{Math.abs(i / 2)}</text>);
+    if (heel && Math.abs(i) < 20) strepen.push(<text key={`t${i}`} x={x} y={-19} textAnchor="middle" fontSize={11} fill={RAND}>{Math.abs(i / 2)}</text>);
   }
   return (
     <>
       <path d={`M ${-HALF} 0 L ${HALF} 0 L 0 ${-HALF} Z`} fill={VULLING} stroke={RAND} strokeWidth={1.5} strokeLinejoin="round" />
       {strepen}
-      <Gradenschaal r={160} buiten={137} binnen={118} klein={5} />
+      <Gradenschaal r={160} buiten={137} binnen={118} klein={5} rand={10} />
       <line x1={0} y1={0} x2={0} y2={-HALF + 30} stroke={RAND} strokeOpacity={0.35} strokeDasharray="4 4" />
       <circle r={4} fill="none" stroke={RAND} />
     </>

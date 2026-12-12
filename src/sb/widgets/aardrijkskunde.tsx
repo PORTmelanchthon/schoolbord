@@ -76,7 +76,7 @@ function GeoAnimaties() {
  if(!keuze)return null;
  return <AnimationScreen title={keuze.naam}><div className="flex flex-wrap justify-center gap-1 border-b p-1.5">{ANIMATIES.map(a=><Button key={a.id} variant={keuze.id===a.id?'default':'secondary'} className="rounded-full" onClick={()=>{setKeuze(a);setLaden(true)}}>{a.naam}</Button>)}</div>
  <div ref={setWrapRef} className="relative min-h-64 min-w-0 w-full flex-1 overflow-hidden bg-background">{laden&&<div className="absolute inset-0 z-10 flex items-center justify-center">Animatie laden…</div>}<iframe key={keuze.id} src={keuze.url} title={keuze.naam} className={keuze.responsief?"absolute inset-0 h-full w-full border-0":"absolute left-1/2 top-1/2 border-0"} style={keuze.responsief?undefined:{width:keuze.w,height:keuze.h,transform:`translate(-50%, -50%) scale(${fit})`}} onLoad={()=>setLaden(false)} allowFullScreen/>
- <Bron tekst={keuze.bron??"De Geobronnen"} lang={keuze.bron?`Bronnen: ${keuze.bron}.`:"Animatie: De Geobronnen (geobronnen.com)."} href={keuze.bronUrl??keuze.url}/></div></AnimationScreen>
+ {!keuze.responsief&&<Bron tekst={keuze.bron??"De Geobronnen"} lang={keuze.bron?`Bronnen: ${keuze.bron}.`:"Animatie: De Geobronnen (geobronnen.com)."} href={keuze.bronUrl??keuze.url}/>}</div></AnimationScreen>
 }
 const EDUGIS='https://kaart.edugis.nl/v2/mapbox.html#configurl=maps/world.json';
 function EduGis() {
