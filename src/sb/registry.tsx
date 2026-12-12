@@ -88,7 +88,7 @@ const defs: WidgetDef[] = [
     defaults: () => ({ sci: false, deg: true }) },
   { type: "qr", categorie: "overig", naam: "QR-code", icoon: QrCode, kleur: "#111827", size: { w: 300, h: 380 }, min: { w: 220, h: 260 }, component: QrWidget,
     defaults: () => ({ url: "" }) },
-  { type: "planning", bewerkbaar: true, categorie: "tijd", naam: "Lesplanning", icoon: CalendarClock, kleur: "#00447C", size: { w: 420, h: 500 }, min: { w: 340, h: 300 }, component: Dagplanning,
+  { type: "planning", bewerkbaar: true, categorie: "tijd", naam: "Lesplanning", icoon: CalendarClock, kleur: "#00447C", size: { w: 540, h: 600 }, min: { w: 340, h: 300 }, component: Dagplanning,
     defaults: () => { const startTime = nextQuarter(); return { doel: "", rows: initialLessonRows(startTime), startTime, timingVersion: 2, startedAt: null }; } },
   { type: "krijtbord", categorie: "bord", naam: "Krijtbord", icoon: Presentation, kleur: "#2F6B45", size: { w: 480, h: 340 }, min: { w: 300, h: 220 }, component: Krijtbord,
     defaults: () => ({ bg: "groen", image: null, chalk: true }) },

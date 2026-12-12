@@ -43,3 +43,18 @@ describe("Lesplanning", () => {
     expect(lessonPhase([{ ...phases[0], id: "midnight", time: "00:05", icon: "boek", text: "Fase", done: false }], "23:55", 5).remaining).toBe(5);
   });
 });
+import { moveActivity as moveAct, rowsFromMinutes as rfm, activityMinutes as am } from "@/sb/lesson";
+describe("moveActivity", () => {
+  it("verplaatst en houdt de duur per activiteit", () => {
+    const rows = rfm("09:00", [{ icon: "a", text: "A", minutes: 10 }, { icon: "b", text: "B", minutes: 20 }, { icon: "c", text: "C", minutes: 5 }]);
+    const out = moveAct(rows, "09:00", 0, 2);
+    expect(out.map((r) => r.text)).toEqual(["B", "C", "A"]);
+    expect(am(out, "09:00")).toEqual([20, 5, 10]);
+    expect(out.at(-1)!.time).toBe("09:35");
+    expect(out.map((r) => r.id)).toEqual([rows[1]!.id, rows[2]!.id, rows[0]!.id]);
+  });
+  it("negeert ongeldige indexen", () => {
+    const rows = rfm("09:00", [{ icon: "a", text: "A", minutes: 10 }]);
+    expect(moveAct(rows, "09:00", 0, 3)).toBe(rows);
+  });
+});
