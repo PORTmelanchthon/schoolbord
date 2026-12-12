@@ -227,7 +227,7 @@ export function QrWidget({ data, update }: WidgetProps) {
       {src && <button className={cn(btn, "bg-primary text-primary-foreground")} onClick={() => setBig(true)}><Maximize2 className="mr-1 inline h-4 w-4" />Groot tonen</button>}
       {big && createPortal(
         <button className="fixed inset-0 z-[200] flex flex-col items-center justify-center gap-4 bg-card p-6" onClick={() => setBig(false)} aria-label="Sluiten">
-          <img src={src} alt="" className="max-h-[85vh] max-w-full object-contain" />
+          <img src={src} alt="" className="max-h-[calc(85vh/var(--sb-zoom,1))] max-w-full object-contain" />
           <span className="text-lg font-semibold text-foreground">{url}</span>
           <span className="text-sm text-muted-foreground">Tik om te sluiten</span>
         </button>, document.body)}

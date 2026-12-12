@@ -1,3 +1,4 @@
+import { viewW, viewH } from "./uiscale";
 import { create } from "zustand";
 import type { BackgroundSettings, BoardState, Settings, Stroke, Tab, Widget } from "./types";
 import { DOCK_RESERVE, HEADER_H, MOBILE_BP, SAFE_BOTTOM, arrange, clampWidget, findFreeSpot } from "./geometry";
@@ -111,9 +112,9 @@ export function nextTabName(tabs: Tab[]) {
 export function boardSize() {
   if (typeof window === "undefined") return { w: 1280, h: 700, mobile: false };
   return {
-    w: window.innerWidth,
-    h: window.innerHeight - HEADER_H - DOCK_RESERVE - SAFE_BOTTOM,
-    mobile: window.innerWidth < MOBILE_BP,
+    w: viewW(),
+    h: viewH() - HEADER_H - DOCK_RESERVE - SAFE_BOTTOM,
+    mobile: viewW() < MOBILE_BP,
   };
 }
 

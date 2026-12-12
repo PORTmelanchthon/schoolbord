@@ -1,3 +1,4 @@
+import { uiZoom, viewH, viewW } from "../uiscale";
 import { confirmDialog } from "./ConfirmDialog";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -53,7 +54,7 @@ export function DrawLayer() {
     const c = canvas.current;
     if (!c) return;
     const dpr = window.devicePixelRatio || 1;
-    const w = window.innerWidth, h = window.innerHeight - HEADER_H;
+    const w = viewW(), h = viewH() - HEADER_H;
     if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
     const ctx = c.getContext("2d");
     if (!ctx) return;
@@ -67,15 +68,15 @@ export function DrawLayer() {
   useEffect(() => { window.addEventListener("resize", redraw); return () => window.removeEventListener("resize", redraw); }, [redraw]);
 
   const pt = (e: React.PointerEvent): [number, number] => {
-    const r = e.currentTarget.getBoundingClientRect();
-    return [Math.round((e.clientX - r.left) * 10) / 10, Math.round((e.clientY - r.top) * 10) / 10];
+    const r = e.currentTarget.getBoundingClientRect(), k = uiZoom();
+    return [Math.round(((e.clientX - r.left) / k) * 10) / 10, Math.round(((e.clientY - r.top) / k) * 10) / 10];
   };
 
   return (
     <>
       <canvas ref={canvas}
         className={cn("fixed inset-x-0 bottom-0 z-40", drawing && !interact ? "touch-none cursor-crosshair" : "pointer-events-none")}
-        style={{ top: HEADER_H, width: "100vw", height: `calc(100vh - ${HEADER_H}px)` }}
+        style={{ top: HEADER_H, width: "calc(100vw/var(--sb-zoom,1))", height: `calc((100vh/var(--sb-zoom,1)) - ${HEADER_H}px)` }}
         onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); current.current = { tool, color, size, points: [pt(e)] }; redraw(); }}
         onPointerMove={(e) => { const c = current.current; if (!c) return; if (isShape(c.tool)) c.points = [c.points[0] ?? pt(e), pt(e)]; else c.points.push(pt(e)); redraw(); }}
         onPointerUp={() => { if (current.current) { setStrokes([...tab.strokes, current.current]); current.current = null; } }}

@@ -15,13 +15,13 @@ export function Werkhouding({ data, update }: WidgetProps) {
   const actief = WERKHOUDING.find((w) => w.id === data.stand) ?? WERKHOUDING[0];
   return (
     <div className="flex h-full flex-col gap-2 p-3">
-      <div key={actief.id} className="sb-pop flex flex-1 flex-col items-center justify-center rounded-2xl text-center"
+      <div key={actief.id} className="sb-pop flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden rounded-2xl text-center"
         style={{ background: `${actief.kleur}1f`, border: `3px solid ${actief.kleur}` }}>
-        <span className="text-[clamp(3rem,min(22cqw,30cqh),16rem)] leading-none">{actief.emoji}</span>
-        <span className="mt-1 text-[clamp(1.4rem,min(9cqw,12cqh),6rem)] font-black" style={{ color: actief.kleur }}>{actief.label}</span>
-        <span className="text-[clamp(0.8rem,3.5cqmin,2rem)] text-muted-foreground">{actief.sub}</span>
+        <span className="text-[clamp(1.5rem,min(22cqw,24cqh),16rem)] leading-none">{actief.emoji}</span>
+        <span className="mt-1 text-[clamp(1rem,min(9cqw,11cqh),6rem)] font-bold" style={{ color: actief.kleur }}>{actief.label}</span>
+        <span className="sb-wh-sub text-[clamp(0.8rem,3.5cqmin,2rem)] text-muted-foreground">{actief.sub}</span>
       </div>
-      <div className="grid grid-cols-2 gap-1.5 @[22rem]:grid-cols-4">
+      <div className="grid shrink-0 grid-cols-2 gap-1.5 @[22rem]:grid-cols-4">
         {WERKHOUDING.map((w) => (
           <button key={w.id} onClick={() => update({ stand: w.id })} aria-pressed={w.id === actief.id} title={w.label}
             className={cn("flex min-w-0 items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-xs font-semibold transition active:scale-[.98]", w.id === actief.id ? "text-primary-foreground" : "text-foreground")}

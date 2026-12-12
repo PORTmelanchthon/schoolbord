@@ -1,3 +1,4 @@
+import { uiZoom, viewH, viewW } from "../uiscale";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { MoreHorizontal, X, Maximize, Minimize, Lock, LockOpen } from "lucide-react";
@@ -23,8 +24,9 @@ function MoreMenu({ anchor, onClose, children }: { anchor: HTMLElement; onClose:
     return () => { document.removeEventListener("pointerdown", down); document.removeEventListener("keydown", key); };
   }, [anchor, onClose]);
   const r = anchor.getBoundingClientRect();
-  const top = Math.min(r.bottom + 4, window.innerHeight - 240);
-  const right = Math.max(8, window.innerWidth - r.right);
+  const z = uiZoom();
+  const top = Math.min((r.bottom + 4) / z, viewH() - 240);
+  const right = Math.max(8, viewW() - r.right / z);
   return createPortal(
     <div ref={ref} role="menu" style={{ top: Math.max(8, top), right }} className="fixed z-[1000100] flex min-w-48 flex-col rounded-xl border bg-popover p-1 text-base text-popover-foreground shadow-2xl">{children}</div>,
     document.body,
@@ -95,9 +97,10 @@ function WidgetFrameInner({ widget, mobileView = false, mobileActive = true, mob
   const onTitleMove = (e: React.PointerEvent) => {
     const d = drag.current;
     if (!d) return;
-    commit({ ...d.w, x: d.w.x + e.clientX - d.px, y: d.w.y + e.clientY - d.py });
+    const k = uiZoom();
+    commit({ ...d.w, x: d.w.x + (e.clientX - d.px) / k, y: d.w.y + (e.clientY - d.py) / k });
     const b = boardSize();
-    const z = snapZone(e.clientX, e.clientY - HEADER_H, b.w, b.h);
+    const z = snapZone(e.clientX / k, e.clientY / k - HEADER_H, b.w, b.h);
     setSnap((s) => (s?.x === z?.x && s?.y === z?.y && s?.h === z?.h ? s : z));
   };
   const end = () => {
@@ -119,7 +122,7 @@ function WidgetFrameInner({ widget, mobileView = false, mobileActive = true, mob
     const d = drag.current;
     const dir = (e.currentTarget as HTMLElement).dataset["dir"] as Dir | undefined;
     if (!d || !dir) return;
-    const dx = e.clientX - d.px, dy = e.clientY - d.py;
+    const k = uiZoom(), dx = (e.clientX - d.px) / k, dy = (e.clientY - d.py) / k;
     const b = boardSize();
     updateGeometry(resizeLinked(d.widgets ?? [d.w], widget.id, dir, dx, dy, b.w, b.h, type => REGISTRY[type]?.min ?? { w: 160, h: 160 }));
   };
@@ -155,7 +158,7 @@ function WidgetFrameInner({ widget, mobileView = false, mobileActive = true, mob
       data-sb-mobile-tabs={mobileTabs ? "" : undefined}
       data-sb-groot={mode === "groot" ? "" : undefined}
       style={{
-        left: maxed ? 0 : widget.x, top: mode === "groot" ? HEADER_H : maxed ? 0 : widget.y, width: maxed ? "100vw" : widget.w, height: mode === "groot" ? `calc(100dvh - ${HEADER_H}px)` : maxed ? "100dvh" : widget.collapsed ? TITLE_H : widget.h,
+        left: maxed ? 0 : widget.x, top: mode === "groot" ? HEADER_H : maxed ? 0 : widget.y, width: maxed ? "calc(100vw/var(--sb-zoom,1))" : widget.w, height: mode === "groot" ? `calc((100dvh/var(--sb-zoom,1)) - ${HEADER_H}px)` : maxed ? "calc(100dvh/var(--sb-zoom,1))" : widget.collapsed ? TITLE_H : widget.h,
         zIndex: mode === "vol" ? 1000000 : maxed ? 55 : widget.z,
         borderColor: tint ? def.kleur : undefined,
         containerType: "inline-size",
