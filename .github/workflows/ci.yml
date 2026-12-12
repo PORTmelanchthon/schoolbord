@@ -1,0 +1,17 @@
+name: Tests en build
+on:
+  push:
+    branches: [migratie/weg-van-lovable]
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: Edge Function in sync met src/sb
+        run: bun run check:edge
+      - run: bunx tsc --noEmit -p .
+      - run: bunx vitest run
+      - run: bun run build:pages

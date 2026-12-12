@@ -8,8 +8,8 @@ import type { Bordstijl } from "../types";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { DEFAULT_BACKGROUND, resizeUpload } from "../background";
-import wall from "@/assets/wandkaart-2048.webp.asset.json";
-import fys from "@/assets/wereld-fysisch.webp.asset.json";
+import wall from "@/assets/wandkaart-2048.webp";
+import fys from "@/assets/wereld-fysisch.webp";
 
 export const BACKGROUNDS = [
   { id: "fris", naam: "Fris (licht)" },
@@ -101,7 +101,7 @@ export function StyleMenu({ onExport, onImport }: { onExport: () => void; onImpo
       <Button variant="outline" className="h-11 w-full" onClick={()=>{backgroundToAll();toast.success('Achtergrond staat nu bij alle klassen.')}}><Copy/>Achtergrond voor alle klassen</Button>
       <section>
         <h3 className="mb-2 text-sm font-semibold text-muted-foreground">Wereldkaarten</h3>
-        <div className="grid grid-cols-2 gap-2">{maps.map(m=><Button aria-label={m.naam} key={m.id} variant="outline" className={cn("h-auto flex-col p-2 whitespace-normal",background.id===m.id&&"border-accent border-2")} onClick={()=>setBackground({id:m.id,image:undefined,zoom:1,x:0,y:0})}><span className="h-20 w-full overflow-hidden"><img src={m.id==='wandkaart'?wall.url:fys.url} alt="" className="h-full w-full object-contain"/></span>{m.naam}</Button>)}</div>
+        <div className="grid grid-cols-2 gap-2">{maps.map(m=><Button aria-label={m.naam} key={m.id} variant="outline" className={cn("h-auto flex-col p-2 whitespace-normal",background.id===m.id&&"border-accent border-2")} onClick={()=>setBackground({id:m.id,image:undefined,zoom:1,x:0,y:0})}><span className="h-20 w-full overflow-hidden"><img src={m.id==='wandkaart'?wall:fys} alt="" className="h-full w-full object-contain"/></span>{m.naam}</Button>)}</div>
         <Button variant="secondary" className="mt-3 w-full" onClick={()=>imageInput.current?.click()}><ImagePlus/>Eigen afbeelding</Button>
         <input ref={imageInput} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={async e=>{const f=e.target.files?.[0];if(!f)return;try{const image=await resizeUpload(f);setBackground({id:'eigen',image,zoom:1,x:0,y:0});toast.success('Afbeelding verkleind en opgeslagen.')}catch(err){toast.error(err instanceof Error?err.message:'Afbeelding kon niet laden.')}}}/>
       </section>

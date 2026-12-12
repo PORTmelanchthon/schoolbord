@@ -1,4 +1,9 @@
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+// Wordt gezet door de Supabase Edge Function (supabase/functions/wordcloud) met de service-role sleutel.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let supabaseAdmin: SupabaseClient<any, "public", any>;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function setAdminClient(client: SupabaseClient<any, "public", any>) { supabaseAdmin = client; }
 import { canonicalWord, moderatedWords, inappropriate, isValidPinCode, normalizeWord, validateStudentName, validateWordSubmission, type BoardRoundState, type CloudPhase, type StudentRoundState, type TeacherOverviewState } from "./wordcloud";
 
 interface RoundRow {

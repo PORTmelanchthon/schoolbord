@@ -11,7 +11,10 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "sync:edge": "node scripts/sync-edge-function.mjs",
+    "check:edge": "node scripts/sync-edge-function.mjs --check",
+    "build:pages": "vite build && cp dist/client/index.html dist/client/404.html && mkdir -p dist/client/meedoen && cp dist/client/index.html dist/client/meedoen/index.html"
   },
   "overrides": {
     "rolldown": "1.2.1"

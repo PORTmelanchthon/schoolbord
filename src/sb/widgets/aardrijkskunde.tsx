@@ -9,7 +9,7 @@ import {GEBERGTEN} from '@/data/ak/gebergten';
 import {ZEEEN} from '@/data/ak/zeeen';
 import plates from '@/data/ak/plates.json';
 import rivers from '@/data/ak/rivers.json';
-import relief from '@/assets/atlas-relief.webp.asset.json';
+import relief from '@/assets/atlas-relief.webp';
 import {volgendeVraag} from '../kaarten';
 import {playSound} from '../audio';
 import {AnimationScreen} from '../components/AnimationScreen';
@@ -49,7 +49,7 @@ export function Aardrijkskunde(props:WidgetProps) {
  <g transform={`translate(${view.x} ${view.y}) scale(${view.k})`} clipPath={`url(#${id}-clip)`}>
  <path d={model.path({type:'Sphere'})??''} fill="var(--sb-map-zee)"/>
  {model.lands.map((l,i)=><path key={`${l.id}-${i}`} d={l.d} fill="var(--sb-map-land)" stroke="var(--sb-map-grens)" strokeWidth=".6" strokeLinejoin="round" vectorEffect="non-scaling-stroke" onClick={()=>show({naam:l.naam,tekst:'Natural Earth · staatkundige landgrens'})}><title>{blind?'Gebied':l.naam}</title></path>)}
- <image href={relief.url} width="1600" height="850" className="ak-relief pointer-events-none"/>
+ <image href={relief} width="1600" height="850" className="ak-relief pointer-events-none"/>
  {layers['rivieren']&&<path d={riverPath} fill="none" stroke="var(--ak-cold)" strokeWidth="1" vectorEffect="non-scaling-stroke"/>}
  {layers['breedte']&&[0,23.4,-23.4,66.6,-66.6].map((lat,i)=>{const names=['Evenaar','Kreeftskeerkring','Steenbokskeerkring','Noordpoolcirkel','Zuidpoolcirkel'];const name=names[i]??'';const p=model.projection([-130,lat]);return <g key={lat}><path d={model.path({type:'LineString',coordinates:Array.from({length:73},(_,j)=>[-180+j*5,lat])})??''} fill="none" stroke="var(--ak-latitude)" strokeWidth="1" strokeDasharray="3 4"/>{p&&label(name)&&<text x={p[0]} y={p[1]-5} className="ak-map-label" fontSize="13">{name} · {Math.abs(lat)}°</text>}</g>})}
  {layers['platen']&&boundaries.map((b,i)=><g key={`grens-${i}`} onClick={()=>show({naam:b.name,tekst:b.sub?'Botsende grens · subductie: een plaat zakt onder een andere plaat.':'Plaatgrens · type niet gespecificeerd in PB2002. Geen type afgeleid uit de vorm.',grens:true})}><path d={b.d} fill="none" stroke={b.sub?'var(--ak-warm)':'var(--ak-boundary)'} strokeWidth="2" strokeDasharray={b.sub?'':'5 3'} vectorEffect="non-scaling-stroke"/><path d={b.d} fill="none" stroke="transparent" strokeWidth={24/view.k}/></g>)}
@@ -68,7 +68,7 @@ export function Aardrijkskunde(props:WidgetProps) {
  </div>
 }
 
-const ANIMATIES=[{id:'platen',naam:'Doorsnede aarde',url:'https://geobronnen.com/geoanimaties/platentektoniek_doorsnee_aarde.html',w:1280,h:1024},{id:'platenkaart',naam:'Platentektoniek',url:'https://geobronnen.com/geoanimaties/platentektoniek.html',w:1280,h:800},{id:'dtm',naam:'Demografische transitie',url:'https://geobronnen.com/geoanimaties/demografisch_transitiemodel.html',w:1280,h:800},{id:'itcz',naam:'ITCZ',url:'https://geobronnen.com/geoanimaties/itcz.html',w:1280,h:720},{id:'broeikas',naam:'Broeikaseffect',url:'/animaties/broeikaseffect.html',w:1600,h:900,bron:'KNMI & Milieu Centraal',bronUrl:'https://www.knmi.nl/kennis-en-datacentrum/uitleg/broeikaseffect'}] as {id:string;naam:string;url:string;w:number;h:number;bron?:string;bronUrl?:string}[];
+const ANIMATIES=[{id:'platen',naam:'Doorsnede aarde',url:'https://geobronnen.com/geoanimaties/platentektoniek_doorsnee_aarde.html',w:1280,h:1024},{id:'platenkaart',naam:'Platentektoniek',url:'https://geobronnen.com/geoanimaties/platentektoniek.html',w:1280,h:800},{id:'dtm',naam:'Demografische transitie',url:'https://geobronnen.com/geoanimaties/demografisch_transitiemodel.html',w:1280,h:800},{id:'itcz',naam:'ITCZ',url:'https://geobronnen.com/geoanimaties/itcz.html',w:1280,h:720},{id:'broeikas',naam:'Broeikaseffect',url:`${import.meta.env.BASE_URL}animaties/broeikaseffect.html`,w:1600,h:900,bron:'KNMI & Milieu Centraal',bronUrl:'https://www.knmi.nl/kennis-en-datacentrum/uitleg/broeikaseffect'}] as {id:string;naam:string;url:string;w:number;h:number;bron?:string;bronUrl?:string}[];
 function GeoAnimaties() {
  const [keuze,setKeuze]=useState(ANIMATIES[0]);const [laden,setLaden]=useState(true);
  const [wrapRef,setWrapRef]=useState<HTMLDivElement|null>(null);const [fit,setFit]=useState(1);

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
-import { useServerFn } from "@tanstack/react-start";
 import { Check, Cloud, Copy, Download, Eye, EyeOff, ImageDown, Play, QrCode, Square, Star, Trash2, Users, X, Merge } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { WidgetProps } from "../registry";
@@ -12,7 +11,7 @@ import { useNow } from "../hooks";
 interface ActiveSession { code: string; hostToken: string }
 type Action = "close" | "start" | "close_admission" | "remove_participant" | "hide_word" | "restore_word" | "spotlight" | "merge_words" | "next_question";
 export function Woordwolk({ data, update }: WidgetProps) {
-  const createFn = useServerFn(createWordcloudRound), pollFn = useServerFn(getBoardRound), manageFn = useServerFn(manageWordcloudRound), overviewFn = useServerFn(getTeacherOverview);
+  const createFn = createWordcloudRound, pollFn = getBoardRound, manageFn = manageWordcloudRound, overviewFn = getTeacherOverview;
   const [session, setSession] = useState<ActiveSession | null>(null), [board, setBoard] = useState<BoardRoundState | null>(null);
   const [busy, setBusy] = useState(false), [error, setError] = useState(""), [qr, setQr] = useState(""), [showQr, setShowQr] = useState(true);
   const [selected, setSelected] = useState(""), [showHidden, setShowHidden] = useState(false), [overview, setOverview] = useState<TeacherOverviewState | null>(null), [mergeTarget, setMergeTarget] = useState("");
@@ -21,7 +20,7 @@ export function Woordwolk({ data, update }: WidgetProps) {
   const now = useNow(1000);
   useEffect(() => { sessionRef.current = session; }, [session]);
   useEffect(() => () => { const active = sessionRef.current; if (active) void manageRef.current({ data: { ...active, action: "clear" } }).catch(() => {}); }, []);
-  useEffect(() => { if (!session) return; let cancelled = false; void QRCode.toDataURL(`${location.origin}/meedoen#${session.code}`, { margin: 2, width: 900 }).then(url => { if (!cancelled) setQr(url); }); return () => { cancelled = true; }; }, [session]);
+  useEffect(() => { if (!session) return; let cancelled = false; void QRCode.toDataURL(`${location.origin}${import.meta.env.BASE_URL}meedoen#${session.code}`, { margin: 2, width: 900 }).then(url => { if (!cancelled) setQr(url); }); return () => { cancelled = true; }; }, [session]);
   const refresh = useCallback(async (active: ActiveSession) => { try { const res = await pollFn({ data: active }); if (sessionRef.current?.code !== active.code) return; if (res.ok) { setBoard(res.board); setError(""); } else setError(res.error); } catch { setError("Tijdelijk geen contact. Opnieuw proberen…"); } }, [pollFn]);
   useEffect(() => { if (!session) return; let running = false; const poll = async () => { if (running) return; running = true; await refresh(session); running = false; }; const timer = setInterval(() => { void poll(); }, 2000); return () => clearInterval(timer); }, [session, refresh]);
   const open = async () => { if (busy) return; setBusy(true); setError(""); try { const res = await createFn({ data: { question: String(data.question ?? "").trim(), limit: Number(data.limit ?? 3), filter: data.filter !== false, minutes: Number(data.minutes ?? 5), anonymous: data.anonymous === true, shareWords: data.shareWords === true } }); const active = { code: res.board.code, hostToken: res.hostToken }; sessionRef.current = active; setSession(active); setBoard(res.board); setShowQr(true); } catch { setError("De ronde kon niet worden gestart. Probeer opnieuw."); } finally { setBusy(false); } };
@@ -31,7 +30,7 @@ export function Woordwolk({ data, update }: WidgetProps) {
   };
   const clear = async () => { if (!await confirmDialog("Woordwolk wissen?", { body: "Alle namen, antwoorden en stemmen verdwijnen.", ok: "Wis ronde" })) return; if (!session) return; try { const res = await manageFn({ data: { ...session, action: "clear" } }); if (!res.ok) { setError(res.error); return; } sessionRef.current = null; setSession(null); setBoard(null); setSelected(""); setOverview(null); } catch { setError("Wissen lukt niet. Probeer opnieuw."); } };
   const privateOverview = async () => { if (!session) return; try { const res = await overviewFn({ data: session }); if (res.ok) setOverview(res.overview); else setError(res.error); } catch { setError("Privéoverzicht niet bereikbaar."); } };
-  const copyTeacher = async () => { if (!session) return; try { await navigator.clipboard.writeText(`${location.origin}/meedoen#${session.code}/${session.hostToken}`); setCopied(true); setTimeout(() => setCopied(false), 3000); } catch { setError("Kopiëren lukt niet."); } };
+  const copyTeacher = async () => { if (!session) return; try { await navigator.clipboard.writeText(`${location.origin}${import.meta.env.BASE_URL}meedoen#${session.code}/${session.hostToken}`); setCopied(true); setTimeout(() => setCopied(false), 3000); } catch { setError("Kopiëren lukt niet."); } };
   const png = async () => { if (!cloudRef.current) return; try { await downloadCloudPng(cloudRef.current); } catch { setError("Afbeelding opslaan lukt niet. Probeer opnieuw."); } };
   const field = "w-full rounded-lg border border-input bg-background p-3 text-base outline-none focus:ring-2 focus:ring-ring";
   const icon = (label: string, child: React.ReactNode, fn: () => void, disabled = false) => <Button variant="ghost" size="icon" aria-label={label} title={label} disabled={busy || disabled} onClick={fn}>{child}</Button>;
@@ -47,7 +46,7 @@ export function Woordwolk({ data, update }: WidgetProps) {
     </div><footer className="shrink-0 border-t p-3"><Button className="min-h-14 w-full" disabled={busy || !String(data.question ?? "").trim()} onClick={() => { void open(); }}><Play />{busy ? "Starten…" : "Start woordwolk"}</Button></footer>
   </div>;
   const lobby = board.phase === "lobby", closed = board.phase === "closed", hasWords = board.words.length > 0;
-  const link = typeof location !== "undefined" ? `${location.host}/meedoen` : "schoolbord.melanchthon.xyz/meedoen";
+  const link = typeof location !== "undefined" ? `${location.host}${import.meta.env.BASE_URL}meedoen` : "schoolbord.melanchthon.xyz/meedoen";
   return <div className="sb-wolk flex h-full min-h-0 flex-col">
     <header className="shrink-0 border-b p-3"><h2 className="break-words text-xl font-bold text-primary">{lobby ? "Wachtkamer" : board.question}</h2><div className="mt-2 flex flex-wrap items-center gap-1"><span className="mr-auto text-sm text-muted-foreground">{board.participants} deelnemers{!lobby && ` · ${board.answered} ingestuurd`}</span>{!lobby && <span className="font-mono text-primary">{closed ? "Gesloten" : remainingTime(board.expiresAt, now)}</span>}
       {!lobby && icon(showQr ? "QR-code verbergen" : "QR-code tonen", <QrCode />, () => setShowQr(v => !v))}
@@ -59,7 +58,7 @@ export function Woordwolk({ data, update }: WidgetProps) {
     {error && <p role="alert" className="shrink-0 bg-destructive/10 p-2 text-sm text-destructive">{error}</p>}
     <div className={`sb-wolk-stage relative flex min-h-0 flex-1 ${lobby || !hasWords ? "sb-wolk-lobby" : "sb-wolk-live"}`}>
       {(lobby || (showQr && !closed)) && <div className={`sb-wolk-qr ${lobby || !hasWords ? "sb-wolk-qr-large" : "sb-wolk-qr-small"}`}>
-        {qr && <img src={qr} alt="QR-code voor leerlingen" className="aspect-square rounded-lg bg-card" />}<div className="min-w-0 text-center"><p className="text-sm text-muted-foreground">Pincode</p><p className="sb-wolk-pin font-mono font-bold text-primary">{board.code}</p><a href={`/meedoen#${board.code}`} target="_blank" rel="noreferrer" className="sb-wolk-link text-primary underline">{link}</a></div>
+        {qr && <img src={qr} alt="QR-code voor leerlingen" className="aspect-square rounded-lg bg-card" />}<div className="min-w-0 text-center"><p className="text-sm text-muted-foreground">Pincode</p><p className="sb-wolk-pin font-mono font-bold text-primary">{board.code}</p><a href={`${import.meta.env.BASE_URL}meedoen#${board.code}`} target="_blank" rel="noreferrer" className="sb-wolk-link text-primary underline">{link}</a></div>
       </div>}
       {lobby && <div className="sb-wolk-people min-h-0 flex-1 overflow-auto p-3">{!board.anonymous && <div className="flex flex-wrap content-start gap-2">{board.lobbyPeople?.map(p => <div key={p.id} className="flex items-center gap-2 rounded-lg border bg-secondary px-3 py-1"><span className="break-words font-semibold">{p.name}</span>{icon(`${p.name} verwijderen`, <X />, () => { void action("remove_participant", { participantId: p.id }); })}</div>)}</div>}{board.participants === 0 && <p className="text-center text-muted-foreground">Wachten op de klas…</p>}{board.anonymous && <p className="text-center text-muted-foreground">Anonieme deelname · {board.participants} leerlingen</p>}</div>}
       {!lobby && <div ref={cloudRef} className="relative min-h-0 flex-1 bg-card">{hasWords ? <WordCloud words={board.words} spotlight={board.spotlight ?? null} onSelect={word => { setSelected(word); setOverview(null); setMergeTarget(""); }} onMerge={(word, target) => { void action("merge_words", { word, target }); }} /> : <div className="flex h-full items-center justify-center p-4 text-muted-foreground">{closed ? "Geen woorden ingestuurd" : "De eerste woorden komen zo…"}</div>}</div>}
