@@ -124,6 +124,10 @@ export function Namenkiezer({ data, update }: WidgetProps) {
       <div className="flex h-full flex-col gap-2 p-3">
         <p className="text-sm text-muted-foreground">Eén naam per regel (plakken uit Excel of Magister werkt).</p>
         <textarea className="sb-selectable flex-1 resize-none rounded-lg border bg-background p-2 text-sm outline-none focus:ring-2 focus:ring-ring" value={data.names} onChange={(e) => update({ names: e.target.value, drawn: [] })} placeholder={"Anna\nBram\nCem"} />
+        <label className="flex items-center gap-2 text-sm text-foreground">
+          <input type="checkbox" className="h-4 w-4" checked={data.skip} onChange={(e) => update({ skip: e.target.checked, drawn: [] })} />
+          Getrokken namen overslaan
+        </label>
         <button className={cn(btn, "bg-primary text-primary-foreground")} onClick={() => {
           const r = cleanNames(data.names);
           if (r.text !== data.names) update({ names: r.text, drawn: [] });
@@ -146,10 +150,6 @@ export function Namenkiezer({ data, update }: WidgetProps) {
         <button className={cn(btn, "bg-accent px-6 text-accent-foreground hover:bg-accent/90")} disabled={!pool.length} onClick={kies}><Shuffle className="mr-1 inline h-4 w-4" />Kies</button>
         {data.skip && <button className={btn} onClick={() => update({ drawn: [], current: null })}><RotateCcw className="mr-1 inline h-4 w-4" />Opnieuw beginnen</button>}
       </div>
-      <label className="flex items-center gap-2 text-sm text-foreground">
-        <input type="checkbox" checked={data.skip} onChange={(e) => update({ skip: e.target.checked, drawn: [] })} />
-        Getrokken namen overslaan
-      </label>
     </div>
   );
 }
