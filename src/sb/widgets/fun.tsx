@@ -24,8 +24,8 @@ export function Werkhouding({ data, update }: WidgetProps) {
       <div className="grid grid-cols-2 gap-1.5 @[22rem]:grid-cols-4">
         {WERKHOUDING.map((w) => (
           <button key={w.id} onClick={() => update({ stand: w.id })} aria-pressed={w.id === actief.id} title={w.label}
-            className={cn("flex min-w-0 items-center justify-center gap-1 rounded-xl border-b-4 px-1 py-1.5 text-xs font-bold transition active:translate-y-0.5", w.id === actief.id ? "text-primary-foreground" : "bg-muted text-foreground")}
-            style={{ borderColor: w.kleur, background: w.id === actief.id ? w.kleur : undefined }}>
+            className={cn("flex min-w-0 items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-xs font-semibold transition active:scale-[.98]", w.id === actief.id ? "text-primary-foreground" : "text-foreground")}
+            style={{ background: w.id === actief.id ? w.kleur : `color-mix(in oklab, ${w.kleur} 12%, var(--card))` }}>
             <span className="text-lg leading-none">{w.emoji}</span><span className="truncate">{w.label}</span>
           </button>
         ))}

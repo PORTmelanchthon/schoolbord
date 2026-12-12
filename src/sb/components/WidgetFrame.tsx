@@ -144,7 +144,7 @@ function WidgetFrameInner({ widget, mobileView = false, mobileActive = true, mob
   const frame = (
     <div
       className={cn(
-        "sb-widget flex flex-col shadow-[var(--sb-shadow)]", maxed ? "fixed inset-0 rounded-none" : "absolute rounded-xl",
+        "sb-widget flex flex-col shadow-[var(--sb-shadow)]", maxed ? "fixed inset-0 rounded-none" : "absolute rounded-2xl",
         bordstijl === "glas" ? "bg-card/60 backdrop-blur-xl border border-card/60" : "bg-card border border-border",
         tint && "border-2",
         arranging && "transition-all duration-200 ease-out",
@@ -166,7 +166,7 @@ function WidgetFrameInner({ widget, mobileView = false, mobileActive = true, mob
       onPointerDownCapture={() => { bringToFront(widget.id); setActief(true); }}
     >
       <div
-        className={cn("sb-widget-head flex shrink-0 items-center gap-2 pl-3 pr-1", widget.collapsed ? "rounded-xl" : "sb-widget-pil rounded-t-xl", !widget.locked && "cursor-grab active:cursor-grabbing")}
+        className={cn("sb-widget-head flex shrink-0 items-center gap-2 pl-3 pr-1", widget.collapsed ? "rounded-2xl" : "sb-widget-pil rounded-t-2xl", !widget.locked && "cursor-grab active:cursor-grabbing")}
         style={{ height: TITLE_H, touchAction: "none", background: tint && widget.collapsed ? `${def.kleur}1f` : undefined }}
         onPointerDown={onTitleDown} onPointerMove={onTitleMove} onPointerUp={end} onPointerCancel={end}
         onDoubleClick={(e) => { if (!(e.target as HTMLElement).closest("button")) toggleMax(); }}
@@ -175,7 +175,7 @@ function WidgetFrameInner({ widget, mobileView = false, mobileActive = true, mob
           <Icon className="h-4 w-4" />
         </span>
         <span title={def.naam} className="sb-widget-title min-w-0 flex-1 truncate text-sm font-semibold text-card-foreground">{widget.type === "timer" ? (widget.data["modus"] === "stopwatch" ? "Stopwatch" : "Timer") : def.naam}</span>
-        <div className="flex shrink-0 items-center">
+        <div className="sb-head-actions flex shrink-0 items-center">
           <Button variant="ghost" size="icon" aria-label={widget.locked ? "Ontgrendelen" : "Vastzetten"} title={widget.locked ? "Ontgrendelen" : "Vastzetten"}
             aria-pressed={widget.locked} className={cn("h-11 w-11", widget.locked ? "bg-primary/10 text-primary" : "text-muted-foreground")} onClick={() => updateWidget(widget.id, { locked: !widget.locked })}>{widget.locked ? <Lock className="h-5 w-5" /> : <LockOpen className="h-5 w-5" />}</Button>
           <Button ref={fullscreenButton} variant="ghost" aria-label={maxed ? "Verkleinen" : "Groot venster"} title={maxed ? "Verkleinen" : "Groot venster"} className="h-11 gap-2 px-3 text-foreground" onClick={toggleMax}>{maxed ? <><Minimize className="h-5 w-5" /><span className="text-sm">Verkleinen</span></> : <Maximize className="h-5 w-5" />}</Button>

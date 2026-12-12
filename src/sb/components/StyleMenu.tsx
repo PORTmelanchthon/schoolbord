@@ -12,6 +12,7 @@ import wall from "@/assets/wandkaart-2048.webp";
 import fys from "@/assets/wereld-fysisch.webp";
 
 export const BACKGROUNDS = [
+  { id: "fris", naam: "Fris (licht)" },
   { id: "donkerblauw", naam: "Donkerblauw" },
   { id: "krijtbord", naam: "Krijtbord" },
   { id: "prikbord", naam: "Prikbord" },

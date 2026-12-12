@@ -19,7 +19,7 @@ export function defaultState(): BoardState {
   return {
     version: 1,
     activeTabId: t.id,
-    settings: { bordstijl: "wit", achtergrond: "donkerblauw", logoZichtbaar: true, logo: null, leegBordVerborgen: false },
+    settings: { bordstijl: "wit", achtergrond: "fris", logoZichtbaar: true, logo: null, leegBordVerborgen: false },
     tabs: [t],
   };
 }
@@ -171,8 +171,8 @@ export const useBoard = create<Store>((set, get) => ({
   setUI: (p) => set(p),
   setSettings: (p) => set((s) => ({ settings: { ...s.settings, ...p } })),
   setSchool: (id) => set((s) => {
-    const bg = findSchool(id)?.bg ?? "donkerblauw";
-    const isStandaard = (b?: BackgroundSettings) => !b || b.id === "donkerblauw" || b.id === "whiteboard";
+    const bg = findSchool(id)?.bg ?? "fris";
+    const isStandaard = (b?: BackgroundSettings) => !b || b.id === "fris" || b.id === "donkerblauw" || b.id === "whiteboard";
     return {
       settings: { ...s.settings, school: id, achtergrond: bg, logoZichtbaar: true },
       tabs: s.tabs.map((t) => (isStandaard(t.background) ? { ...t, background: undefined } : t)),

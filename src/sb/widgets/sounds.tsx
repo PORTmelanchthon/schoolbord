@@ -25,11 +25,11 @@ export function Geluiden({ data, update }: WidgetProps) {
         {lijst.map((s) => (
           <button key={s.id}
             onClick={() => { playSound(s.id, vol); setActief(s.id); setTimeout(() => setActief((a) => (a === s.id ? null : a)), 600); }}
-            className={cn("group relative flex min-h-[72px] flex-col items-center justify-center gap-1 overflow-hidden rounded-2xl border-b-4 p-1 text-center shadow-sm transition active:translate-y-0.5 active:border-b-2",
+            className={cn("group relative flex min-h-[72px] flex-col items-center justify-center gap-1 overflow-hidden rounded-2xl p-1 text-center transition active:scale-[.98]",
               actief === s.id && "sb-pop")}
-            style={{ background: `${s.kleur}1a`, borderColor: s.kleur }}>
+            style={{ background: `${s.kleur}1a` }}>
             <span className="text-[clamp(1.5rem,6cqmin,5rem)] leading-none transition group-hover:scale-110">{s.emoji}</span>
-            <span className="text-xs font-bold text-foreground">{s.label}</span>
+            <span className="text-xs font-semibold text-foreground">{s.label}</span>
           </button>
         ))}
       </div>

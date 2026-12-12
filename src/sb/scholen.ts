@@ -5,7 +5,7 @@ import bergschenhoek from "@/assets/logo-bergschenhoek-v2.png";
 import port from "@/assets/logo-port-wit.png";
 
 export const SCHOLEN = [
-  { id: "melanchthon", naam: "Melanchthon", logo: melanchthon, balk: "#1F4673", bg: "donkerblauw" },
+  { id: "melanchthon", naam: "Melanchthon", logo: melanchthon, balk: "#1F4673", bg: "fris" },
   { id: "schiebroek", naam: "Mavo Schiebroek", logo: schiebroek, balk: "#61256B", bg: "whiteboard" },
   { id: "bergschenhoek", naam: "Bergschenhoek", logo: bergschenhoek, balk: "#E6A72F", bg: "whiteboard" },
   { id: "port", naam: "PORT", logo: port, balk: "#E69735", bg: "whiteboard" },
