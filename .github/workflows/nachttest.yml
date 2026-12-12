@@ -1,0 +1,66 @@
+name: Nachtelijke test-agent
+# Test elke nacht de testsite (eigen versie) en de live site (Lovable).
+# Bij een fout komt er één issue "Nachttest faalt" (geen mailstroom); bij herstel wordt het gesloten.
+on:
+  schedule:
+    - cron: "15 2 * * *" # 03:15 Nederlandse tijd (winter)
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - naam: testsite
+            url: https://portmelanchthon.github.io/schoolbord/
+            wolk: https://kcwrkhvlsvupwqxbftlj.supabase.co/functions/v1/wordcloud
+          - naam: live
+            url: https://schoolbord.melanchthon.xyz/
+            wolk: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bunx playwright install --with-deps chromium
+      - id: e2e
+        continue-on-error: true
+        run: bunx playwright test
+        env:
+          BASE_URL: ${{ matrix.url }}
+          WORDCLOUD_URL: ${{ matrix.wolk }}
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_ui5BqLGXOamCvd_0zsHg7Q_6UQ2KZR2
+      - name: Issue bijwerken
+        uses: actions/github-script@v7
+        env:
+          OUTCOME: ${{ steps.e2e.outcome }}
+          NAAM: ${{ matrix.naam }}
+          SITE: ${{ matrix.url }}
+        with:
+          script: |
+            const titel = `Nachttest faalt: ${process.env.NAAM}`;
+            const { data: open } = await github.rest.issues.listForRepo({ ...context.repo, state: "open", labels: "nachttest" });
+            const bestaand = open.find(i => i.title === titel);
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            if (process.env.OUTCOME === "success") {
+              if (bestaand) {
+                await github.rest.issues.createComment({ ...context.repo, issue_number: bestaand.number, body: `✅ Weer in orde (${run}).` });
+                await github.rest.issues.update({ ...context.repo, issue_number: bestaand.number, state: "closed" });
+              }
+              return;
+            }
+            if (bestaand) return; // al gemeld: geen extra mails
+            const fs = require("fs");
+            let details = "";
+            try {
+              const r = JSON.parse(fs.readFileSync("e2e-results.json", "utf8"));
+              const fouten = [];
+              const loop = (s) => { for (const x of s.suites ?? []) loop(x); for (const sp of s.specs ?? []) for (const t of sp.tests) if (t.status === "unexpected") fouten.push(`- ${t.projectName}: ${sp.title}`); };
+              for (const s of r.suites) loop(s);
+              details = fouten.join("\n");
+            } catch {}
+            await github.rest.issues.create({ ...context.repo, title: titel, labels: ["nachttest"],
+              body: `De nachtelijke test van ${process.env.SITE} faalt.\n\n${details}\n\nRun met details: ${run}\n\nDit issue sluit vanzelf zodra de test weer slaagt.` });
