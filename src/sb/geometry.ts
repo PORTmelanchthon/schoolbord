@@ -194,9 +194,12 @@ export const GROTE_WIDGETS = new Set(["woordwolk", "vandaag", "planning", "scree
 /** Rasterindeling die altijd binnen één bord past (geen scrollen). */
 function fitGrid(n: number, x0: number, bw: number, bh: number, cols: number): Rect[] {
   const rows = Math.ceil(n / cols);
-  const cw = (bw - ARRANGE_GAP * (cols + 1)) / cols, ch = Math.max(200, (bh - ARRANGE_GAP * (rows + 1)) / rows);
+  const ch = Math.max(200, (bh - ARRANGE_GAP * (rows + 1)) / rows);
+  // Een onvolle laatste rij vult de hele breedte: geen lege gaten.
   return Array.from({ length: n }, (_, i) => {
     const r = Math.floor(i / cols), c = i % cols;
+    const inRow = r === rows - 1 ? n - r * cols : cols;
+    const cw = (bw - ARRANGE_GAP * (inRow + 1)) / inRow;
     return { x: Math.floor(x0 + ARRANGE_GAP + c * (cw + ARRANGE_GAP)), y: Math.floor(ARRANGE_GAP + r * (ch + ARRANGE_GAP)), w: Math.floor(cw), h: Math.floor(ch) };
   });
 }

@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef } from "react";
+import { useInstellen } from "../instellen";
 import { Check, Pencil, Target, ListChecks, NotebookPen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -9,7 +10,7 @@ const lines = (v: unknown) => String(v ?? "").split("\n").map((l) => l.trim()).f
 
 export function Vandaag({ data, update }: WidgetProps) {
   const now = useNow(60000);
-  const [editing, setEditing] = useState(!data.lesdoel && !data.programma && !data.huiswerk);
+  const [editing, setEditing] = useInstellen(!data.lesdoel && !data.programma && !data.huiswerk);
   const klaar: number[] = Array.isArray(data.klaar) ? data.klaar : [];
   const programma = lines(data.programma);
   const huiswerk = lines(data.huiswerk);
@@ -41,9 +42,7 @@ export function Vandaag({ data, update }: WidgetProps) {
     <div className="sb-today flex h-full min-h-0 flex-col">
       <div className="flex shrink-0 items-center gap-2 border-b px-4 py-2">
         <p className="sb-today-date min-w-0 flex-1 font-bold capitalize text-primary">{datum}</p>
-        <Button variant={editing ? "default" : "secondary"} className="h-11" onClick={() => setEditing(!editing)}>
-          {editing ? <><Check />Klaar</> : <><Pencil />Bewerken</>}
-        </Button>
+        {editing && <Button className="h-11" onClick={() => setEditing(false)}><Check />Klaar</Button>}
       </div>
       <div ref={boxRef} className="sb-selectable min-h-0 flex-1 overflow-auto p-2">
         <div ref={innerRef} className="flex flex-col gap-2">
@@ -60,7 +59,7 @@ export function Vandaag({ data, update }: WidgetProps) {
                 <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2", done ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/40")}>{done && <Check className="h-5 w-5" />}</span>
                 <span className={cn("min-w-0", done && "text-muted-foreground line-through")}>{line}</span>
               </button></li>; })}</ul>
-            : <p className="text-muted-foreground">Tik op Bewerken om de lesdoelen te vullen.</p>}
+            : <Button variant="secondary" className="h-11" onClick={() => setEditing(true)}><Pencil />Lesdoelen invullen</Button>}
         </section>
         <section className="sb-today-card rounded-2xl border-2 border-accent/60 bg-accent/10 p-4">
           <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold uppercase text-accent"><NotebookPen className="h-5 w-5" />Huiswerk</h2>

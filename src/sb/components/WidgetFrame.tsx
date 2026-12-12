@@ -1,7 +1,8 @@
 import { uiZoom, viewH, viewW } from "../uiscale";
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { MoreHorizontal, X, Maximize, Minimize, Lock, LockOpen } from "lucide-react";
+import { MoreHorizontal, X, Maximize, Minimize, Lock, Settings2, Check } from "lucide-react";
+import { InstellenContext } from "../instellen";
 import { toast } from "sonner";
 import type { Rect, Widget } from "../types";
 import { REGISTRY } from "../registry";
@@ -46,11 +47,11 @@ function WidgetFrameInner({ widget, mobileView = false, mobileActive = true, mob
     if (!actief) return;
     const down = (e: PointerEvent) => {
       const t = e.target as HTMLElement;
-      if (!root.current?.contains(t) && !t.closest?.("[role=menu]")) { setActief(false); setGear(false); }
+      if (!root.current?.contains(t) && !t.closest?.("[role=menu]")) { setActief(false); if (!REGISTRY[widget.type]?.bewerkbaar) setGear(false); }
     };
     document.addEventListener("pointerdown", down);
     return () => document.removeEventListener("pointerdown", down);
-  }, [actief]);
+  }, [actief, widget.type]);
   const moreBtn = useRef<HTMLButtonElement>(null);
   const slot = useRef<HTMLDivElement>(null);
   const [host, setHost] = useState<HTMLDivElement | null>(null);
@@ -81,7 +82,10 @@ function WidgetFrameInner({ widget, mobileView = false, mobileActive = true, mob
 
   const update = useCallback((patch: Record<string, unknown>) => updateData(widget.id, patch), [updateData, widget.id]);
   const closeMore = useCallback(() => setMore(false), []);
+  const instellen = useMemo(() => ({ open: gear, set: setGear }), [gear]);
   if (!def) return null;
+  const heeftInstellingen = !!def.settings || !!def.bewerkbaar;
+  const toggleGear = () => { setMore(false); if (!gear && widget.collapsed) commit({ ...widget, collapsed: false }); setGear(!gear); };
 
   const commit = (next: Widget) => {
     const b = boardSize();
@@ -178,10 +182,16 @@ function WidgetFrameInner({ widget, mobileView = false, mobileActive = true, mob
           <Icon className="h-4 w-4" />
         </span>
         <span title={def.naam} className="sb-widget-title min-w-0 flex-1 truncate text-sm font-semibold text-card-foreground">{widget.type === "timer" ? (widget.data["modus"] === "stopwatch" ? "Stopwatch" : "Timer") : def.naam}</span>
+        {widget.locked && (
+          <Button variant="ghost" size="icon" aria-label="Ontgrendelen" title="Vastgezet. Tik om te ontgrendelen"
+            className="h-9 w-9 shrink-0 text-primary" onClick={() => updateWidget(widget.id, { locked: false })}><Lock className="h-4 w-4" /></Button>
+        )}
         <div className="sb-head-actions flex shrink-0 items-center">
-          <Button variant="ghost" size="icon" aria-label={widget.locked ? "Ontgrendelen" : "Vastzetten"} title={widget.locked ? "Ontgrendelen" : "Vastzetten"}
-            aria-pressed={widget.locked} className={cn("h-11 w-11", widget.locked ? "bg-primary/10 text-primary" : "text-muted-foreground")} onClick={() => updateWidget(widget.id, { locked: !widget.locked })}>{widget.locked ? <Lock className="h-5 w-5" /> : <LockOpen className="h-5 w-5" />}</Button>
-          <Button ref={fullscreenButton} variant="ghost" aria-label={maxed ? "Verkleinen" : "Groot venster"} title={maxed ? "Verkleinen" : "Groot venster"} className="h-11 gap-2 px-3 text-foreground" onClick={toggleMax}>{maxed ? <><Minimize className="h-5 w-5" /><span className="text-sm">Verkleinen</span></> : <Maximize className="h-5 w-5" />}</Button>
+          {heeftInstellingen && (
+            <Button variant="ghost" size="icon" aria-label="Instellingen" title="Instellingen" aria-pressed={gear}
+              className={cn("h-11 w-11", gear ? "bg-primary/10 text-primary" : "text-muted-foreground")} onClick={toggleGear}><Settings2 className="h-5 w-5" /></Button>
+          )}
+          <Button ref={fullscreenButton} variant="ghost" aria-label={maxed ? "Verkleinen" : "Groot venster"} title={maxed ? "Verkleinen" : "Groot venster"} className="h-11 gap-2 px-3 text-muted-foreground" onClick={toggleMax}>{maxed ? <><Minimize className="h-5 w-5" /><span className="text-sm">Verkleinen</span></> : <Maximize className="h-5 w-5" />}</Button>
           <Button ref={moreBtn} variant="ghost" size="icon" aria-label="Meer widgetopties" aria-haspopup="menu" aria-expanded={more} title="Meer opties"
             className={cn("h-11 w-11 text-muted-foreground hover:bg-muted", more && "bg-muted")} onClick={() => setMore((m) => !m)}><MoreHorizontal className="h-5 w-5" /></Button>
           <Button variant="ghost" size="icon" aria-label="Sluiten" title={widget.locked ? "Eerst ontgrendelen" : "Sluiten"}
@@ -192,18 +202,21 @@ function WidgetFrameInner({ widget, mobileView = false, mobileActive = true, mob
             {item(mode === "vol" ? "Groot venster" : "Volledig scherm", () => setMode(mode === "vol" ? "groot" : "vol"))}
             {!maxed && item(widget.collapsed ? "Uitklappen" : "Inklappen", () => commit({ ...widget, collapsed: !widget.collapsed }))}
                         {item(widget.data?.kaal ? "Achtergrond tonen" : "Achtergrond verbergen", () => update({ kaal: !widget.data?.kaal }))}
-            {Settings && item("Instellingen", () => { setGear(true); if (widget.collapsed) commit({ ...widget, collapsed: false }); })}
+            {heeftInstellingen && item("Instellingen", toggleGear)}
+            {item(widget.locked ? "Ontgrendelen" : "Vastzetten", () => updateWidget(widget.id, { locked: !widget.locked }))}
           </MoreMenu>
         )}
       </div>
 
       {(!widget.collapsed || maxed || mobileView) && (
         <div className="sb-widget-body relative min-h-0 flex-1 overflow-auto rounded-xl text-card-foreground" style={{ containerType: "size", paddingBottom: maxed ? DOCK_RESERVE : undefined }}>
-          <Body widget={widget} data={widget.data} update={update} />
+          <InstellenContext.Provider value={instellen}>
+            <Body widget={widget} data={widget.data} update={update} />
+          </InstellenContext.Provider>
           {gear && Settings && (
-            <div className="absolute inset-x-2 top-2 z-30 space-y-3 rounded-lg border bg-popover p-3 text-popover-foreground shadow-xl">
-              <Settings widget={widget} data={widget.data} update={update} />
-              <Button onClick={() => setGear(false)} className="w-full">Klaar</Button>
+            <div role="dialog" aria-label={`Instellingen ${def.naam}`} className="sb-instellingen absolute inset-0 z-30 flex flex-col bg-card text-card-foreground">
+              <div className="min-h-0 flex-1 space-y-4 overflow-auto p-4"><Settings widget={widget} data={widget.data} update={update} /></div>
+              <div className="flex shrink-0 justify-end border-t p-2"><Button onClick={() => setGear(false)} className="h-11"><Check />Klaar</Button></div>
             </div>
           )}
         </div>

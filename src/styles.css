@@ -399,7 +399,7 @@ html {font-size:16px;letter-spacing:0}
 .sb-widget.sb-kaal[data-sb-actief] { background:var(--card) !important; border-color:var(--border) !important; }
 .sb-widget.sb-kaal[data-sb-actief] .sb-widget-pil { opacity:1; pointer-events:auto; border-color:var(--border); }
 @media (hover:hover) and (pointer:fine) { .sb-widget.sb-kaal:hover { border-color:color-mix(in oklab, var(--primary) 45%, transparent) !important; border-style:dashed !important; } .sb-widget.sb-kaal:hover .sb-widget-pil { opacity:1; pointer-events:auto; } }
-.sb-widget[data-sb-actief]:not([data-sb-groot]) { outline:3px solid color-mix(in oklab, var(--primary) 55%, transparent); outline-offset:2px; }
+.sb-widget[data-sb-actief]:not([data-sb-groot]) { outline:2px solid color-mix(in oklab, var(--primary) 35%, transparent); outline-offset:3px; }
 .sb-tekst-balk { opacity:0; pointer-events:none; transform:translateY(4px); transition:opacity .18s, transform .18s; }
 .sb-tekst:focus-within .sb-tekst-balk, .sb-widget[data-sb-actief] .sb-tekst-balk { opacity:1; pointer-events:auto; transform:none; }
 
@@ -481,11 +481,11 @@ body:has(.sb-wolk-join) #lovable-badge { display:none !important; }
    kop zonder lijn, knoppen pas zichtbaar bij aanwijzen, vlakke knoppen. */
 :root {
   --radius: 0.875rem;
-  --sb-fris: oklch(0.95 0.012 245);
+  --sb-fris: color-mix(in oklab, var(--primary) 7%, oklch(0.965 0.004 250));
   --sb-shadow: 0 1px 2px oklch(0.25 0.04 255 / 0.06), 0 14px 34px -18px oklch(0.25 0.05 255 / 0.32);
 }
 .sb-bg-fris { background: var(--sb-fris); }
-.sb-bg-donkerblauw { background: linear-gradient(180deg, oklch(0.34 0.085 253), oklch(0.27 0.072 255)); }
+.sb-bg-donkerblauw { background: linear-gradient(180deg, color-mix(in oklab, var(--primary) 70%, black), color-mix(in oklab, var(--primary) 50%, black)); }
 
 .sb-widget.bg-card.border-border { border-color: color-mix(in oklab, var(--border) 55%, transparent); }
 .sb-widget-pil { border-bottom-color: transparent; }
@@ -509,3 +509,20 @@ body:has(.sb-wolk-join) #lovable-badge { display:none !important; }
 /* Kopregel zonder balk: losse, rustige "chips" boven het bord. */
 .sb-chip { background: var(--card); border-radius: 0.875rem; box-shadow: 0 1px 2px oklch(0.25 0.04 255 / 0.06), 0 6px 18px -12px oklch(0.25 0.05 255 / 0.35); }
 button.sb-chip:hover { background: color-mix(in oklab, var(--muted) 70%, var(--card)); }
+.sb-bg-stippen { background-color: var(--sb-fris); background-image: radial-gradient(color-mix(in oklab, var(--primary) 22%, transparent) 1.2px, transparent 1.4px); background-size: 22px 22px; }
+
+/* ── Widgets rustiger ─────────────────────────────────────────────── */
+/* Cijfers in het eigen lettertype, met vaste breedte, in plaats van een typemachine-font. */
+.sb-widget .font-mono { font-family: var(--font-sans); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+/* Rekenmachine: licht en vlak in plaats van een donker LCD-apparaat. */
+.sb-calc { background-color: var(--card); color: var(--foreground); }
+.sb-calc-screen { background-color: var(--muted); color: var(--foreground); box-shadow: none; }
+.sb-calc-key { background-color: color-mix(in oklab, var(--muted) 70%, var(--card)); color: var(--foreground); }
+.sb-calc-key-fn { background-color: var(--muted); color: var(--muted-foreground); }
+.sb-calc-key-op { background-color: color-mix(in oklab, var(--primary) 14%, var(--card)); color: var(--primary); }
+.sb-calc-key-c { background-color: color-mix(in oklab, var(--destructive) 14%, var(--card)); color: var(--destructive); }
+/* Klasregels: zachte vlakken, geen rode randen. */
+.sb-rule { border-color: transparent !important; }
+/* Timer: +/− pas tonen bij aanwijzen of aantikken, zodat de cijfers groot en rustig blijven. */
+.sb-widget:not([data-sb-actief]):not(:hover) .sb-timer-step { opacity: 0; }
+.sb-timer-step { transition: opacity .15s; }

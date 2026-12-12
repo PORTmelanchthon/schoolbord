@@ -2,7 +2,7 @@ import { uiZoom, viewW } from "../uiscale";
 import { confirmDialog } from "./ConfirmDialog";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, ChevronDown, Copy, Download, Eye, EyeOff, Info, School, Maximize, Minimize, Paintbrush, Pencil, Plus, Upload, X, Trash2 } from "lucide-react";
+import { Archive, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Download, Eye, EyeOff, FolderOpen, ImagePlus, Menu, School, Maximize, Minimize, Paintbrush, Pencil, Plus, ShieldCheck, X, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { MAX_TABS, useBoard, validateTab, validateState } from "../store";
 import { useNow } from "../hooks";
@@ -110,13 +110,10 @@ export function Header() {
   const settings = useBoard((s) => s.settings);
   const { setSettings, importTab, importBackup } = useBoard.getState();
   const [fs, setFs] = useState(false);
-  const [styleOpen, setStyleOpen] = useState(false);
-  const [exportOpen, setExportOpen] = useState(false);
-  const exportBtn = useRef<HTMLButtonElement>(null);
-  const [info, setInfo] = useState(false);
-  const styleBtn = useRef<HTMLButtonElement>(null);
-  const infoBtn = useRef<HTMLButtonElement>(null);
+  const [menu, setMenu] = useState<null | "menu" | "stijl">(null);
+  const menuBtn = useRef<HTMLButtonElement>(null);
   const file = useRef<HTMLInputElement>(null);
+  const logoInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const on = () => setFs(!!document.fullscreenElement);
@@ -147,7 +144,15 @@ export function Header() {
     const blob = new Blob([JSON.stringify({ app: "schoolbord", version: 1, activeTabId, settings, tabs }, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a"); a.href = url; a.download = `schoolbord-alle-klassen-${new Date().toISOString().slice(0, 10)}.json`; a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000); setExportOpen(false);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const onLogo = (f?: File) => {
+    if (!f) return;
+    if (f.size > 1_500_000) { toast.error("Kies een logo kleiner dan 1,5 MB."); return; }
+    const r = new FileReader();
+    r.onload = () => setSettings({ logo: String(r.result), school: "eigen", logoZichtbaar: true });
+    r.readAsDataURL(f);
   };
 
   const onImport = async (f: File | undefined) => {
@@ -179,11 +184,13 @@ export function Header() {
   const [logoOpen, setLogoOpen] = useState(false);
   const logoBtn = useRef<HTMLButtonElement>(null);
 
+  const go = (fn: () => void) => () => { fn(); setMenu(null); };
+
   return (
     <header className="sb-header pointer-events-none fixed inset-x-0 top-0 z-50 grid h-16 grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-3 [&>*]:pointer-events-auto">
       <div className="flex min-w-0 items-center gap-2">
-        <Button ref={logoBtn} variant="ghost" onClick={() => setLogoOpen((o) => !o)} aria-label="School en logo" aria-haspopup="menu" aria-expanded={logoOpen}
-          className="sb-chip sb-logo-btn flex h-11 min-w-0 shrink items-center gap-1.5 rounded-xl p-1 pr-2">
+        <button ref={logoBtn} type="button" onClick={() => setLogoOpen((o) => !o)} aria-label="School wisselen" title="School wisselen" aria-haspopup="dialog" aria-expanded={logoOpen}
+          className={cn("sb-chip sb-logo-btn flex h-11 min-w-0 shrink items-center overflow-hidden rounded-xl p-1 transition hover:shadow-md focus-visible:outline-2 focus-visible:outline-primary", logoOpen && "ring-2 ring-primary/40")}>
           {settings.logoZichtbaar && logoSrc ? (
             <span className="flex h-9 min-w-0 items-center overflow-hidden rounded-lg" style={{ background: school?.balk }}>
               <img src={logoSrc} alt="Schoollogo" className="h-full w-auto max-w-[150px] object-contain sm:max-w-[200px]" />
@@ -191,49 +198,69 @@ export function Header() {
           ) : (
             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-muted text-muted-foreground"><School className="h-5 w-5" /></span>
           )}
-          <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
-        </Button>
+        </button>
         <ClassPicker />
       </div>
 
       <Clock />
 
       <div className="flex items-center justify-end"><div className="sb-chip flex items-center gap-0.5 p-0.5">
-        <HBtn ref={styleBtn} label="Bordstijl en achtergrond" onClick={() => setStyleOpen((o) => !o)} active={styleOpen}><Paintbrush className="h-5 w-5" /></HBtn>
-        <HBtn ref={exportBtn} label="Exporteren" onClick={() => setExportOpen(v => !v)} className="hidden sm:flex"><Download className="h-5 w-5" /></HBtn>
-        <HBtn label="Importeren" onClick={() => file.current?.click()} className="hidden sm:flex"><Upload className="h-5 w-5" /></HBtn>
         <HBtn label={fs ? "Volledig scherm verlaten" : "Volledig scherm"} onClick={toggleFs}>{fs ? <Minimize className="h-5 w-5" /> : <Maximize className="h-5 w-5" />}</HBtn>
-        <HBtn ref={infoBtn} label="Info" onClick={() => setInfo((i) => !i)}><Info className="h-5 w-5" /></HBtn>
+        <HBtn ref={menuBtn} label="Menu" onClick={() => setMenu((m) => m ? null : "menu")} active={!!menu}><Menu className="h-5 w-5" /></HBtn>
         <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => onImport(e.target.files?.[0])} />
+        <input ref={logoInput} type="file" accept="image/png,image/svg+xml,image/webp,image/jpeg" hidden onChange={(e) => { onLogo(e.target.files?.[0]); e.target.value = ""; }} />
       </div></div>
 
       {logoOpen && <Popover anchor={logoBtn.current} onClose={() => setLogoOpen(false)}>
-        <div className="flex w-72 flex-col gap-0.5 text-sm" role="menu">
-          <p className="px-2 pb-1 pt-0.5 text-xs font-medium text-muted-foreground">School</p>
-          {SCHOLEN.map((sc) => (
-            <button key={sc.id} role="menuitemradio" aria-checked={schoolId === sc.id} onClick={() => { useBoard.getState().setSchool(sc.id); setLogoOpen(false); }}
-              className={cn("flex items-center gap-2 rounded-lg p-1.5 text-left hover:bg-muted", schoolId === sc.id && "bg-primary/10")}>
-              <span className="flex h-8 w-24 shrink-0 items-center overflow-hidden rounded-md" style={{ background: sc.balk }}><img src={sc.logo} alt="" className="h-full w-full object-contain" /></span>
-              <span className="min-w-0 flex-1 truncate font-medium">{sc.naam}</span>
-              {schoolId === sc.id && <Check className="h-4 w-4 text-primary" />}
-            </button>
-          ))}
+        <div className="flex w-[22rem] max-w-full flex-col gap-1 text-sm" role="dialog" aria-label="School kiezen">
+          <p className="px-1 pb-1 font-semibold">Welke school?</p>
+          <div className="grid grid-cols-2 gap-2">
+            {SCHOLEN.map((sc) => { const on = schoolId === sc.id; return (
+              <button key={sc.id} type="button" aria-pressed={on} onClick={() => { useBoard.getState().setSchool(sc.id); setLogoOpen(false); }}
+                className={cn("relative flex flex-col overflow-hidden rounded-xl border-2 text-left transition hover:shadow-md", on ? "border-[color:var(--tint)]" : "border-border hover:border-[color:var(--tint)]")}
+                style={{ "--tint": sc.thema } as React.CSSProperties}>
+                <span className="flex h-16 items-center justify-center overflow-hidden px-2 py-1.5" style={{ background: sc.balk }}><img src={sc.logo} alt="" className="h-full w-full object-contain" /></span>
+                <span className="flex items-center gap-1.5 px-2 py-1.5">
+                  <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: sc.thema }} />
+                  <span className="min-w-0 flex-1 truncate font-medium">{sc.naam}</span>
+                </span>
+                {on && <span className="absolute bottom-1.5 right-1.5 flex h-6 w-6 items-center justify-center rounded-full text-white" style={{ background: sc.thema }}><Check className="h-4 w-4" /></span>}
+              </button>); })}
+          </div>
+          <p className="px-1 pt-1 text-xs text-muted-foreground">Logo, kleuren en achtergrond passen zich aan.</p>
           <div className="my-1 h-px bg-border" />
+          <MenuItem icon={ImagePlus} onClick={() => { setLogoOpen(false); if (settings.logo && settings.school !== "eigen") setSettings({ school: "eigen", logoZichtbaar: true }); else logoInput.current?.click(); }}>{settings.logo ? "Eigen logo gebruiken" : "Eigen logo uploaden…"}</MenuItem>
+          {settings.logo && <MenuItem icon={Trash2} onClick={() => { setSettings({ logo: null, school: DEFAULT_SCHOOL }); setLogoOpen(false); }}>Eigen logo verwijderen</MenuItem>}
           <MenuItem icon={settings.logoZichtbaar ? EyeOff : Eye} onClick={() => { setSettings({ logoZichtbaar: !settings.logoZichtbaar }); setLogoOpen(false); }}>{settings.logoZichtbaar ? "Logo verbergen" : "Logo tonen"}</MenuItem>
-          <MenuItem icon={Paintbrush} onClick={() => { setLogoOpen(false); setStyleOpen(true); }}>Eigen logo en bordstijl…</MenuItem>
         </div>
       </Popover>}
-      {exportOpen && <Popover anchor={exportBtn.current} align="right" onClose={() => setExportOpen(false)}>
-        <MenuItem icon={Download} onClick={() => { exportTab(); setExportOpen(false); }}>Deze klas exporteren</MenuItem>
-        <MenuItem icon={Download} onClick={exportAll}>Alle klassen exporteren</MenuItem>
-        <p className="max-w-72 px-3 py-2 text-xs text-muted-foreground">Borden en instellingen; PDF’s en afbeeldingen uit de viewer blijven op dit apparaat.</p>
+
+      {menu && <Popover anchor={menuBtn.current} align="right" onClose={() => setMenu(null)}>
+        {menu === "menu" ? (
+          <div className="flex w-72 flex-col gap-0.5 text-sm" role="menu">
+            <button type="button" role="menuitem" onClick={() => setMenu("stijl")} className="flex items-center gap-3 rounded-lg p-2 text-left hover:bg-muted">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Paintbrush className="h-5 w-5" /></span>
+              <span className="min-w-0 flex-1"><span className="block font-semibold">Bordstijl</span><span className="block text-xs text-muted-foreground">Kleur, widgets en achtergrond</span></span>
+              <ChevronRight className="h-4 w-4 text-muted-foreground" />
+            </button>
+            <div className="my-1 h-px bg-border" />
+            <p className="px-3 pb-0.5 pt-1 text-xs font-medium text-muted-foreground">Opslaan en openen</p>
+            <MenuItem icon={Download} onClick={go(exportTab)}>Deze klas opslaan</MenuItem>
+            <MenuItem icon={Archive} onClick={go(exportAll)}>Back-up van alle klassen</MenuItem>
+            <MenuItem icon={FolderOpen} onClick={go(() => file.current?.click())}>Bestand openen…</MenuItem>
+            <div className="my-1 h-px bg-border" />
+            <p className="flex gap-2 px-3 py-2 text-xs text-muted-foreground"><ShieldCheck className="h-4 w-4 shrink-0 text-success" />Alles blijft in deze browser. Geen account, geen tracking. Bestanden uit de viewer zitten niet in een back-up.</p>
+          </div>
+        ) : (
+          <div className="flex flex-col">
+            <div className="flex items-center gap-1 pb-1">
+              <Button variant="ghost" size="icon" aria-label="Terug naar menu" onClick={() => setMenu("menu")} className="h-9 w-9"><ChevronLeft className="h-5 w-5" /></Button>
+              <span className="font-semibold">Bordstijl</span>
+            </div>
+            <StyleMenu />
+          </div>
+        )}
       </Popover>}
-      {styleOpen && <Popover anchor={styleBtn.current} align="right" onClose={() => setStyleOpen(false)}><StyleMenu onExport={exportTab} onImport={() => file.current?.click()} /></Popover>}
-      {info && (
-        <Popover anchor={infoBtn.current} align="right" onClose={() => setInfo(false)}>
-          <p className="max-w-64 p-2 text-sm">Schoolbord bewaart alles alleen in deze browser. Geen account, geen tracking.</p>
-        </Popover>
-      )}
     </header>
   );
 }

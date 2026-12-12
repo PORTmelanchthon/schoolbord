@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play, RotateCcw, Flag } from "lucide-react";
+import { InstelGroep, Keuze } from "../instellen";
 import type { WidgetProps } from "../registry";
 import { beep, fmtMs, useNow } from "../hooks";
 import { cn } from "@/lib/utils";
@@ -36,7 +37,7 @@ export function Timer({ data, update }: WidgetProps) {
   const ss = String(totalS % 60).padStart(2, "0");
   const digits = [mm[0], mm[1], ss[0], ss[1]];
   const steps = [600000, 60000, 10000, 1000];
-  const step = "w-full rounded-lg bg-muted py-0 text-base font-bold leading-none hover:bg-muted/70 active:scale-95";
+  const step = "sb-timer-step w-full rounded-lg bg-muted py-0 text-base font-bold leading-none hover:bg-muted/70 active:scale-95";
 
   const total = Math.max(data.laatst || 0, left, 1);
   const frac = Math.min(1, left / total);
@@ -76,10 +77,10 @@ export function Timer({ data, update }: WidgetProps) {
       <div className="flex items-center gap-1" style={{ color: tone }}>
         {digits.map((d, i) => (
           <div key={i} className="flex items-center gap-1">
-            {i === 2 && <span className={cn("font-mono text-[clamp(2rem,min(12cqw,14cqh),16rem)] font-bold leading-none", "")}>:</span>}
-            <div className="flex w-[clamp(2rem,min(11cqw,13cqh),14rem)] flex-col items-center gap-1">
+            {i === 2 && <span className={cn("font-mono text-[clamp(2rem,min(17cqw,16cqh),20rem)] font-bold leading-none", "")}>:</span>}
+            <div className="flex w-[clamp(2rem,min(15cqw,14cqh),18rem)] flex-col items-center gap-1">
               <button className={cn(step, busy && "invisible")} aria-hidden={busy} tabIndex={busy ? -1 : 0} aria-label="Plus" onClick={() => add(steps[i]!)}>+</button>
-              <span className={cn("font-mono text-[clamp(2rem,min(12cqw,14cqh),16rem)] font-bold leading-none tabular-nums")}>{d}</span>
+              <span className={cn("font-mono text-[clamp(2rem,min(17cqw,16cqh),20rem)] font-bold leading-none tabular-nums")}>{d}</span>
               <button className={cn(step, busy && "invisible")} aria-hidden={busy} tabIndex={busy ? -1 : 0} aria-label="Min" onClick={() => add(-steps[i]!)}>−</button>
             </div>
           </div>
@@ -147,12 +148,9 @@ function TimerControls({ data, update, presets }: { data: any; update: WidgetPro
 
 export function TimerSettings({ data, update }: WidgetProps) {
   return (
-    <div className="flex items-center gap-2">
-      <span className="w-16 text-xs font-semibold text-muted-foreground">Weergave</span>
-      {([["Cijfers", false], ["Schijf", true]] as const).map(([l, v]) => (
-        <button key={l} onClick={() => update({ schijf: v })} className={cn("rounded px-3 py-1 text-sm", !!data.schijf === v ? "bg-primary text-primary-foreground" : "bg-muted")}>{l}</button>
-      ))}
-    </div>
+    <InstelGroep titel="Weergave">
+      <Keuze value={!!data.schijf} opties={[[false, "Cijfers"], [true, "Schijf"]] as const} onChange={(v) => update({ schijf: v })} />
+    </InstelGroep>
   );
 }
 
@@ -210,9 +208,9 @@ const LIGHTS = [
   { key: "groen", cls: "sb-light-groen" },
 ] as const;
 const LAMP_SVG = {
-  rood: { on: "#FF3B30", off: "#3A1214" },
-  oranje: { on: "#FFB020", off: "#3A2A0C" },
-  groen: { on: "#22C55E", off: "#0E2A18" },
+  rood: { on: "#F0453A", off: "#3A2A30" },
+  oranje: { on: "#F5A623", off: "#3A3428" },
+  groen: { on: "#2DBE6C", off: "#263A30" },
 } as const;
 export function Stoplicht({ data, update }: WidgetProps) {
   const labels = { rood: "Stil werken", oranje: "Fluisteren", groen: "Overleggen", ...data.labels };
@@ -222,23 +220,18 @@ export function Stoplicht({ data, update }: WidgetProps) {
     <div className="flex h-full min-h-0 w-full flex-col items-center justify-center gap-2 p-2">
       <svg viewBox="0 0 160 400" preserveAspectRatio="xMidYMid meet" className="min-h-0 w-full flex-1" role="group" aria-label="Stoplicht">
         <defs>
-          <linearGradient id="sbBody" x1="0" x2="1"><stop offset="0" stopColor="#1F2933" /><stop offset=".5" stopColor="#374151" /><stop offset="1" stopColor="#111827" /></linearGradient>
-          <radialGradient id="sbGlass" cx=".35" cy=".3" r=".8"><stop offset="0" stopColor="#fff" stopOpacity=".55" /><stop offset=".35" stopColor="#fff" stopOpacity="0" /></radialGradient>
-          <filter id="sbGlow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="10" /></filter>
+          <filter id="sbGlow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="9" /></filter>
         </defs>
-        <rect x="70" y="372" width="20" height="28" fill="#1F2933" />
+        {/* Strak, vlak stoplicht: één afgeronde behuizing, drie lampen. */}
+        <rect x="22" y="6" width="116" height="388" rx="58" fill="#1E2530" />
         {keys.map((k, i) => {
-          const y = 8 + i * 122; const cy = y + 62; const on = active === k; const c = LAMP_SVG[k];
+          const cy = 70 + i * 130; const on = active === k; const c = LAMP_SVG[k];
           return (
             <g key={k} role="button" tabIndex={0} aria-label={labels[k]} aria-pressed={on} style={{ cursor: "pointer" }}
               onClick={() => update({ active: k })} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") update({ active: k }); }}>
-              <rect x="14" y={y} width="132" height="116" rx="18" fill="url(#sbBody)" stroke="#0B1015" strokeWidth="3" />
-              {[[24, y + 10], [136, y + 10], [24, y + 106], [136, y + 106]].map(([bx, by]) => <circle key={`${bx}-${by}`} cx={bx} cy={by} r="2.5" fill="#6B7280" />)}
-              {on && <circle cx="80" cy={cy} r="44" fill={c.on} filter="url(#sbGlow)" opacity=".85" />}
-              <circle cx="80" cy={cy} r="40" fill="#05080B" />
-              <circle cx="80" cy={cy} r="35" fill={on ? c.on : c.off} />
-              <circle cx="80" cy={cy} r="35" fill="url(#sbGlass)" opacity={on ? 1 : 0.35} />
-              <path d={`M38 ${cy - 6} Q40 ${cy - 50} 80 ${cy - 50} Q120 ${cy - 50} 122 ${cy - 6} L130 ${cy - 4} Q128 ${cy - 58} 80 ${cy - 58} Q32 ${cy - 58} 30 ${cy - 4} Z`} fill="#0B1015" />
+              {on && <circle cx="80" cy={cy} r="46" fill={c.on} filter="url(#sbGlow)" opacity=".7" />}
+              <circle cx="80" cy={cy} r="42" fill={on ? c.on : c.off} />
+              {on && <circle cx="66" cy={cy - 14} r="10" fill="#fff" opacity=".25" />}
             </g>
           );
         })}
@@ -249,18 +242,18 @@ export function Stoplicht({ data, update }: WidgetProps) {
 }
 export function StoplichtSettings({ data, update }: WidgetProps) {
   return (
-    <div className="space-y-2">
+    <InstelGroep titel="Tekst bij elke lamp">
       {LIGHTS.map((l) => (
         <label key={l.key} className="flex items-center gap-2 text-sm">
-          <span className={cn("h-4 w-4 shrink-0 rounded-full", l.cls)} />
+          <span className={cn("h-5 w-5 shrink-0 rounded-full", l.cls)} />
           <input
-            className="sb-selectable w-full rounded border bg-background px-2 py-1"
+            className="sb-selectable h-11 w-full rounded-lg border bg-background px-3"
             value={data.labels[l.key]}
             onChange={(e) => update({ labels: { ...data.labels, [l.key]: e.target.value } })}
           />
         </label>
       ))}
-    </div>
+    </InstelGroep>
   );
 }
 
@@ -313,7 +306,6 @@ export function Klok({ data, update }: WidgetProps) {
     setAnim({ from: idx, dir, key: Date.now() });
     update({ stijl: ids[(idx + dir + ids.length) % ids.length] });
   };
-  const pijl = "absolute top-1/2 z-10 -translate-y-1/2 grid h-9 w-9 place-items-center rounded-full bg-card/90 text-xl font-bold shadow-md opacity-60 transition hover:opacity-100 active:scale-90";
   return (
     <div className="group relative flex h-full flex-col items-center justify-center overflow-hidden p-3"
       onPointerDown={(e) => { startX.current = e.clientX; }}
@@ -324,21 +316,14 @@ export function Klok({ data, update }: WidgetProps) {
           <Wijzerplaat stijl={ids[idx]!} now={now} />
         </div>
       </div>
-      <button aria-label="Vorige wijzerplaat" className={cn(pijl, "left-1")} onPointerDown={(e) => e.stopPropagation()} onClick={() => ga(-1)}>‹</button>
-      <button aria-label="Volgende wijzerplaat" className={cn(pijl, "right-1")} onPointerDown={(e) => e.stopPropagation()} onClick={() => ga(1)}>›</button>
-      <div className="mt-1 flex gap-1" aria-hidden>{ids.map((k, i) => <span key={k} className={cn("h-1.5 w-1.5 rounded-full", i === idx ? "bg-primary" : "bg-muted-foreground/30")} />)}</div>
     </div>
   );
 }
 export function KlokSettings({ data, update }: WidgetProps) {
   return (
-    <div className="flex flex-wrap gap-1">
-      {KLOK_STIJLEN.map(([k, l]) => (
-        <button key={k} onClick={() => update({ stijl: k })} className={cn("flex-1 rounded px-2 py-1 text-sm", data.stijl === k ? "bg-primary text-primary-foreground" : "bg-muted")}>
-          {l}
-        </button>
-      ))}
-    </div>
+    <InstelGroep titel="Stijl">
+      <Keuze value={data.stijl} opties={KLOK_STIJLEN} onChange={(k) => update({ stijl: k })} kolommen={2} />
+    </InstelGroep>
   );
 }
 
@@ -392,10 +377,9 @@ export function Stopwatch({ data, update }: WidgetProps) {
 }
 export function StopwatchSettings({ data, update }: WidgetProps) {
   return (
-    <label className="flex items-center gap-2 text-sm">
-      <input type="checkbox" checked={!!data.analoog} onChange={(e) => update({ analoog: e.target.checked })} />
-      Analoge wijzerplaat tonen
-    </label>
+    <InstelGroep titel="Weergave">
+      <Keuze value={!!data.analoog} opties={[[false, "Cijfers"], [true, "Wijzerplaat"]] as const} onChange={(v) => update({ analoog: v })} />
+    </InstelGroep>
   );
 }
 

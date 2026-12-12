@@ -16,17 +16,17 @@ export function Werkhouding({ data, update }: WidgetProps) {
   return (
     <div className="flex h-full flex-col gap-2 p-3">
       <div key={actief.id} className="sb-pop flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden rounded-2xl text-center"
-        style={{ background: `${actief.kleur}1f`, border: `3px solid ${actief.kleur}` }}>
-        <span className="text-[clamp(1.5rem,min(22cqw,24cqh),16rem)] leading-none">{actief.emoji}</span>
+        style={{ background: `color-mix(in oklab, ${actief.kleur} 12%, var(--card))` }}>
+        <span className="text-[clamp(1.5rem,min(18cqw,20cqh),10rem)] leading-none">{actief.emoji}</span>
         <span className="mt-1 text-[clamp(1rem,min(9cqw,11cqh),6rem)] font-bold" style={{ color: actief.kleur }}>{actief.label}</span>
         <span className="sb-wh-sub text-[clamp(0.8rem,3.5cqmin,2rem)] text-muted-foreground">{actief.sub}</span>
       </div>
       <div className="grid shrink-0 grid-cols-2 gap-1.5 @[22rem]:grid-cols-4">
         {WERKHOUDING.map((w) => (
           <button key={w.id} onClick={() => update({ stand: w.id })} aria-pressed={w.id === actief.id} title={w.label}
-            className={cn("flex min-w-0 items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-xs font-semibold transition active:scale-[.98]", w.id === actief.id ? "text-primary-foreground" : "text-foreground")}
+            className={cn("flex min-w-0 items-center justify-center gap-1.5 rounded-xl px-1 py-2 text-xs font-semibold transition active:scale-[.98]", w.id === actief.id ? "text-primary-foreground" : "text-foreground")}
             style={{ background: w.id === actief.id ? w.kleur : `color-mix(in oklab, ${w.kleur} 12%, var(--card))` }}>
-            <span className="text-lg leading-none">{w.emoji}</span><span className="truncate">{w.label}</span>
+            <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: w.id === actief.id ? "currentColor" : w.kleur }} /><span className="truncate">{w.label}</span>
           </button>
         ))}
       </div>
