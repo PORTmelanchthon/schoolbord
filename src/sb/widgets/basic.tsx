@@ -37,7 +37,7 @@ export function Timer({ data, update }: WidgetProps) {
   const ss = String(totalS % 60).padStart(2, "0");
   const digits = [mm[0], mm[1], ss[0], ss[1]];
   const steps = [600000, 60000, 10000, 1000];
-  const step = "w-full rounded-lg bg-muted py-0 text-base font-bold leading-none hover:bg-muted/70 active:scale-95";
+  const step = "sb-timer-step w-full rounded-lg bg-muted py-0 text-base font-bold leading-none hover:bg-muted/70 active:scale-95";
 
   const total = Math.max(data.laatst || 0, left, 1);
   const frac = Math.min(1, left / total);
@@ -77,10 +77,10 @@ export function Timer({ data, update }: WidgetProps) {
       <div className="flex items-center gap-1" style={{ color: tone }}>
         {digits.map((d, i) => (
           <div key={i} className="flex items-center gap-1">
-            {i === 2 && <span className={cn("font-mono text-[clamp(2rem,min(12cqw,14cqh),16rem)] font-bold leading-none", "")}>:</span>}
-            <div className="flex w-[clamp(2rem,min(11cqw,13cqh),14rem)] flex-col items-center gap-1">
+            {i === 2 && <span className={cn("font-mono text-[clamp(2rem,min(17cqw,16cqh),20rem)] font-bold leading-none", "")}>:</span>}
+            <div className="flex w-[clamp(2rem,min(15cqw,14cqh),18rem)] flex-col items-center gap-1">
               <button className={cn(step, busy && "invisible")} aria-hidden={busy} tabIndex={busy ? -1 : 0} aria-label="Plus" onClick={() => add(steps[i]!)}>+</button>
-              <span className={cn("font-mono text-[clamp(2rem,min(12cqw,14cqh),16rem)] font-bold leading-none tabular-nums")}>{d}</span>
+              <span className={cn("font-mono text-[clamp(2rem,min(17cqw,16cqh),20rem)] font-bold leading-none tabular-nums")}>{d}</span>
               <button className={cn(step, busy && "invisible")} aria-hidden={busy} tabIndex={busy ? -1 : 0} aria-label="Min" onClick={() => add(-steps[i]!)}>−</button>
             </div>
           </div>
