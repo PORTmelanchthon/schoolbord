@@ -1,0 +1,25 @@
+import { expect, test } from "@playwright/test";
+
+// Fouten die we bewust negeren (bijv. hydratatie-waarschuwing door de klok in de prerender).
+const negeer = [/Minified React error #418/, /fonts\.g/];
+
+test("bord laadt zonder fouten en een widget toevoegen werkt", async ({ page }) => {
+  const fouten: string[] = [];
+  page.on("pageerror", (e) => fouten.push(e.message));
+  page.on("console", (m) => m.type() === "error" && fouten.push(m.text()));
+  await page.goto("./");
+  await expect(page.getByText(/Klas 1/).first()).toBeVisible();
+  await page.getByRole("button", { name: "Widgets" }).first().click();
+  await page.getByRole("button", { name: /Timer & stopwatch/ }).first().click();
+  await expect(page.getByRole("button", { name: /Start/ }).first()).toBeVisible();
+  const echteFouten = fouten.filter((f) => !negeer.some((r) => r.test(f)));
+  expect(echteFouten, echteFouten.join("\n")).toEqual([]);
+});
+
+test("geen kapotte afbeeldingen of bestanden", async ({ page }) => {
+  const kapot: string[] = [];
+  page.on("response", (r) => { if (r.status() >= 400 && !/fonts\.g/.test(r.url())) kapot.push(`${r.status()} ${r.url()}`); });
+  await page.goto("./");
+  await page.waitForLoadState("networkidle");
+  expect(kapot, kapot.join("\n")).toEqual([]);
+});
