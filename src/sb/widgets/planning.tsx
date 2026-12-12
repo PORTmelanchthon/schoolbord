@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from "react";
-import { BookOpen, PenLine, Laptop, Users, VolumeX, Coffee, Presentation, ClipboardCheck, Video, Music, Dumbbell, Trash2, HelpCircle, Lightbulb, Calculator, Globe, Palette, Scissors, Headphones, Clock, Plus, Eraser, Play, Pause, SkipForward, RotateCcw, Pencil, Check, Minus, GripVertical, type LucideIcon } from "lucide-react";
+import { BookOpen, PenLine, Laptop, Users, VolumeX, Coffee, Presentation, ClipboardCheck, Video, Music, Dumbbell, Trash2, HelpCircle, Lightbulb, Calculator, Globe, Palette, Scissors, Headphones, Clock, Plus, Eraser, Play, Pause, SkipForward, RotateCcw, Pencil, Check, Minus, GripVertical, Flag, type LucideIcon } from "lucide-react";
 import type { WidgetProps } from "../registry";
 import { useInstellen } from "../instellen";
 import { uid } from "../store";
@@ -15,7 +15,7 @@ export const PICTOS: Record<string, { icon: LucideIcon; label: string }> = {
   stilte: { icon: VolumeX, label: "Zelfstandig werken" }, pauze: { icon: Coffee, label: "Pauze" },
   presentatie: { icon: Presentation, label: "Instructie" }, toets: { icon: ClipboardCheck, label: "Toets" },
   video: { icon: Video, label: "Video" }, muziek: { icon: Music, label: "Muziek" },
-  sport: { icon: Dumbbell, label: "Sport" }, opruimen: { icon: Trash2, label: "Afsluiting" },
+  sport: { icon: Dumbbell, label: "Sport" }, opruimen: { icon: Flag, label: "Afsluiting" },
   vraag: { icon: HelpCircle, label: "Vragen" }, lamp: { icon: Lightbulb, label: "Idee" },
   rekenen: { icon: Calculator, label: "Rekenen" }, globe: { icon: Globe, label: "Aardrijkskunde" },
   palet: { icon: Palette, label: "Tekenen" }, schaar: { icon: Scissors, label: "Knutselen" },

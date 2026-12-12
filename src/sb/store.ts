@@ -1,4 +1,4 @@
-import { viewW, viewH } from "./uiscale";
+import { uiZoom, viewW, viewH } from "./uiscale";
 import { create } from "zustand";
 import type { BackgroundSettings, BoardState, Settings, Stroke, Tab, Widget } from "./types";
 import { DOCK_RESERVE, HEADER_H, MOBILE_BP, SAFE_BOTTOM, arrange, clampWidget, findFreeSpot } from "./geometry";
@@ -109,11 +109,23 @@ export function nextTabName(tabs: Tab[]) {
   return `Klas ${n}`;
 }
 
+/** Ruimte die de onderbalk onderaan inneemt (gemeten, zonder de tekenknoppen), minimaal DOCK_RESERVE. */
+export function dockReserve() {
+  const dock = typeof document !== "undefined" ? document.querySelector<HTMLElement>(".sb-dock") : null;
+  if (!dock) return DOCK_RESERVE;
+  const k = uiZoom(), r = dock.getBoundingClientRect(), h = viewH();
+  const extra = document.getElementById("sb-draw-tools")?.getBoundingClientRect().height ?? 0;
+  const top = (r.top + extra) / k;
+  // alleen als de balk in de onderste helft staat; elders verplaatst telt hij niet als verboden zone onderaan
+  if (top < h * 0.55) return DOCK_RESERVE;
+  return Math.max(DOCK_RESERVE, Math.ceil(h - top + 8));
+}
+
 export function boardSize() {
   if (typeof window === "undefined") return { w: 1280, h: 700, mobile: false };
   return {
     w: viewW(),
-    h: viewH() - HEADER_H - DOCK_RESERVE - SAFE_BOTTOM,
+    h: viewH() - HEADER_H - dockReserve() - SAFE_BOTTOM,
     mobile: viewW() < MOBILE_BP,
   };
 }

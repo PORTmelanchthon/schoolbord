@@ -3,175 +3,191 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>De ITCZ en de regengordel – digibord</title>
+<title>De ITCZ en de regengordel</title>
 <style>
-  :root{--sun:#ffd23f;--rain:#7cc4ff;--warm:#ff7a45;--trade:#ffffff;--acc:#4da3ff;--panel:#0f1d40;--land:#c9a66b;--sea:#2b6cb0}
+  @font-face{font-family:"Lexend";font-weight:400 700;font-display:swap;src:url("lexend-latin.woff2") format("woff2")}
+  :root{--bg:#f4f7fb;--card:#ffffff;--tekst:#1e2a3a;--zacht:#5b6b80;--lijn:#d8e0ea;--acc:#00447C;--zee:#d6e8f7;--land:#eadcbc;--regen:#3b82c4;--zon:#f2a900;--wind:#334155}
   *{box-sizing:border-box}
-  html,body{margin:0;height:100%;background:#071330;color:#eef3ff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
-  .wrap{position:fixed;inset:0;display:flex}
-  .stage{flex:1;position:relative;min-width:0}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--tekst);font-family:"Lexend",system-ui,sans-serif;overflow:hidden}
+  /* alles schaalt met het venster: --u is 1% van de kleinste zijde, met ondergrenzen voor leesbaarheid */
+  body{--fs:clamp(13px,min(2.2vw,3.2vh),30px)}
+  .wrap{position:fixed;inset:0;display:flex;flex-direction:column;gap:6px;padding:8px}
+  .balk{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:var(--fs)}
+  .maand{display:flex;align-items:center;gap:8px;flex:1 1 13em;min-width:11em;background:var(--card);border-radius:12px;padding:4px 10px;box-shadow:0 1px 3px rgba(15,30,60,.08)}
+  .maand b{min-width:6.2em;font-weight:700}
+  input[type=range]{flex:1;accent-color:var(--acc);height:44px;min-width:6em}
+  button,.chip{font:inherit;font-size:calc(var(--fs)*.78);border:0;border-radius:10px;min-height:44px;padding:0 .6em;cursor:pointer;background:var(--card);color:var(--tekst);box-shadow:0 1px 3px rgba(15,30,60,.08);display:inline-flex;align-items:center;gap:.45em;font-weight:600;user-select:none}
+  button.hoofd{background:var(--acc);color:#fff}
+  .chip input{position:absolute;opacity:0;pointer-events:none}
+  .chip{position:relative}
+  .chip .dot{width:.8em;height:.8em;border-radius:50%;border:2px solid currentColor;flex:none}
+  .chip.aan{background:color-mix(in oklab,var(--acc) 12%,white);color:var(--acc)}
+  .chip.aan .dot{background:currentColor}
+  .chip:focus-within{outline:3px solid color-mix(in oklab,var(--acc) 40%,white)}
+  .uitleg{background:var(--card);border-radius:12px;padding:6px 12px;box-shadow:0 1px 3px rgba(15,30,60,.08);font-size:var(--fs);line-height:1.3}
+  .uitleg b{display:block}
+  .uitleg span{display:block;color:var(--zacht);font-size:.82em;margin-top:2px}
+  @media (max-height:430px){.uitleg span{display:none}}
+  @media (max-height:300px){.uitleg{display:none}}
+  .stage{position:relative;flex:1;min-height:120px;border-radius:12px;overflow:hidden;background:var(--card)}
   canvas{position:absolute;inset:0;width:100%;height:100%}
-  .caption{position:absolute;left:2vw;top:2vh;max-width:60%;font-size:clamp(18px,2vw,34px);font-weight:700;line-height:1.25;text-shadow:0 2px 8px #000}
-  .caption small{display:block;font-weight:400;font-size:.6em;color:#c8d6ff;margin-top:.4em}
-  .maand{position:absolute;right:2vw;top:2vh;background:rgba(0,0,0,.55);border-radius:1.2vw;padding:1vh 1.4vw;text-align:center;min-width:12vw}
-  .maand .lbl{font-size:clamp(12px,1vw,18px);color:#c8d6ff}
-  .maand .t{font-size:clamp(26px,3.2vw,58px);font-weight:800}
-  aside{width:clamp(260px,21vw,400px);background:var(--panel);padding:2vh 1.2vw;display:flex;flex-direction:column;gap:1vh;overflow:auto;transition:margin .3s}
-  aside.hide{margin-right:calc(-1 * clamp(260px,21vw,400px))}
-  aside h2{margin:.6vh 0 .2vh;font-size:clamp(14px,1.1vw,20px);color:#9fb0d8;text-transform:uppercase;letter-spacing:.05em}
-  label.opt{display:flex;align-items:center;gap:.8vw;padding:1.1vh .8vw;border-radius:.7vw;background:#1a2b5c;cursor:pointer;font-size:clamp(15px,1.2vw,23px);font-weight:600;user-select:none}
-  label.opt:hover{background:#22377a}
-  label.opt input{width:1.6em;height:1.6em;accent-color:var(--acc);cursor:pointer;flex:none}
-  label.opt .k{margin-left:auto;font-size:.65em;opacity:.55;border:1px solid #6b7fb8;border-radius:4px;padding:0 .35em}
-  input[type=range]{width:100%;accent-color:var(--acc);height:2.4em}
-  .btns{display:flex;gap:.5vw;flex-wrap:wrap;margin-top:auto}
-  .btns button,.mrow button{flex:1 1 45%;padding:1.2vh .4vw;border:0;border-radius:.6vw;background:var(--acc);color:#fff;font-weight:700;font-size:clamp(13px,1vw,18px);cursor:pointer;min-height:44px}
-  .btns button.sec,.mrow button.sec{background:#2a3d75}
-  .toggle{position:absolute;right:1vw;bottom:2vh;z-index:5;border:0;border-radius:50%;width:3.2vw;height:3.2vw;min-width:44px;min-height:44px;background:rgba(77,163,255,.85);color:#fff;font-size:1.4vw;cursor:pointer}
-  .modal{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;z-index:10}
+  .modal{position:fixed;inset:0;background:rgba(15,30,60,.45);display:none;align-items:center;justify-content:center;z-index:10;padding:12px}
   .modal.on{display:flex}
-  .modal .box{background:#13224a;border-radius:1.2vw;padding:3vh 3vw;width:min(1100px,85vw);max-height:85vh;overflow:auto;font-size:clamp(16px,1.4vw,26px)}
-  .modal h3{margin-top:0}.modal a{color:#9cc8ff}
-  .vraag{font-size:1.4em;font-weight:700;margin:1vh 0 2vh}
-  .antw{display:none;background:#1f8a4c;padding:1vh 1vw;border-radius:.6vw;margin-bottom:2vh}.antw.on{display:block}
-  .mrow{display:flex;gap:1vw;flex-wrap:wrap}
+  .box{background:var(--card);border-radius:16px;padding:20px 24px;width:min(900px,100%);max-height:100%;overflow:auto;font-size:var(--fs);box-shadow:0 10px 30px rgba(15,30,60,.2)}
+  .box h3{margin:0 0 .5em;font-size:1em;color:var(--zacht);font-weight:600}
+  .vraag{font-size:1.25em;font-weight:700;margin:0 0 .8em}
+  .antw{display:none;background:#e7f6ee;color:#14532d;padding:.6em .8em;border-radius:10px;margin-bottom:.8em}.antw.on{display:block}
+  .rij{display:flex;gap:8px;flex-wrap:wrap}
+  .box a{color:var(--acc)} .box li{margin-bottom:.4em} .klein{font-size:.8em;color:var(--zacht)}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="stage">
-    <canvas id="c"></canvas>
-    <div class="caption" id="cap"></div>
-    <div class="maand"><div class="lbl">Maand</div><div class="t" id="mnd">–</div></div>
-    <button class="toggle" id="tgl" title="Paneel tonen/verbergen (H)">☰</button>
+  <div class="balk">
+    <button class="hoofd" id="b_p" aria-label="Pauze">❚❚</button>
+    <label class="maand"><b id="mnd">januari</b><input type="range" id="r_m" min="0" max="11.99" step="0.01" value="0" aria-label="Maand"></label>
+    <label class="chip aan"><input type="checkbox" id="o_sun" checked><span class="dot" style="color:var(--zon)"></span>Zon loodrecht</label>
+    <label class="chip aan"><input type="checkbox" id="o_itcz" checked><span class="dot" style="color:var(--regen)"></span>Regengordel</label>
+    <label class="chip"><input type="checkbox" id="o_wind"><span class="dot" style="color:var(--wind)"></span>Passaten</label>
+    <label class="chip"><input type="checkbox" id="o_cel"><span class="dot" style="color:#7c5cff"></span>Hadleycel</label>
+    <button id="b_q">Vraag</button>
+    <button id="b_src">Bronnen</button>
   </div>
-  <aside id="panel">
-    <h2>Tijd van het jaar</h2>
-    <input type="range" id="r_m" min="0" max="11.99" step="0.01" value="0" aria-label="Maand">
-    <h2>Lagen</h2>
-    <label class="opt"><input type="checkbox" id="o_sun" checked>☀️ Zon loodrecht <span class="k">1</span></label>
-    <label class="opt"><input type="checkbox" id="o_itcz" checked>🌧️ ITCZ (regengordel) <span class="k">2</span></label>
-    <label class="opt"><input type="checkbox" id="o_wind">💨 Passaatwinden <span class="k">3</span></label>
-    <label class="opt"><input type="checkbox" id="o_cel">🔄 Hadleycel (zijaanzicht) <span class="k">4</span></label>
-    <label class="opt"><input type="checkbox" id="o_lbl" checked>🏷️ Namen in beeld <span class="k">L</span></label>
-    <div class="btns">
-      <button id="b_p">⏸ Pauze (P)</button>
-      <button id="b_q" class="sec">❓ Vraag</button>
-      <button id="b_src" class="sec" style="flex-basis:100%">📚 Bronnen</button>
-    </div>
-  </aside>
+  <div class="uitleg" id="cap"></div>
+  <div class="stage"><canvas id="c"></canvas></div>
 </div>
 
 <div class="modal" id="m_q"><div class="box">
   <h3 id="q_nr"></h3><div class="vraag" id="q_txt"></div><div class="antw" id="q_ans"></div>
-  <div class="mrow"><button id="q_show">Toon antwoord</button><button id="q_next" class="sec">Volgende vraag ▶</button><button class="sec close">Sluiten</button></div>
+  <div class="rij"><button class="hoofd" id="q_show">Toon antwoord</button><button id="q_next">Volgende vraag</button><button class="close">Sluiten</button></div>
 </div></div>
 
 <div class="modal" id="m_src"><div class="box">
-  <h3>📚 Bronnen</h3>
+  <h3>Bronnen</h3>
   <ul>
-    <li>Met Office – <a href="https://weather.metoffice.gov.uk/learn-about/weather/atmosphere/intertropical-convergence-zone" target="_blank" rel="noopener">Intertropical Convergence Zone</a> (passaten komen samen, volgt de zon met 1–2 maanden vertraging, boven land verder dan boven zee, Hadleycel, 'doldrums')</li>
-    <li>Met Office – <a href="https://www.metoffice.gov.uk/blog/2025/what-are-convergence-zones" target="_blank" rel="noopener">What are convergence zones</a></li>
-    <li>KNMI – <a href="https://www.knmi.nl/kennis-en-datacentrum/uitleg/moesson" target="_blank" rel="noopener">Moesson</a> (land warmt sneller op dan zee)</li>
+    <li>Met Office, <a href="https://weather.metoffice.gov.uk/learn-about/weather/atmosphere/intertropical-convergence-zone" target="_blank" rel="noopener">Intertropical Convergence Zone</a>: passaten komen samen, de ITCZ volgt de zon met 1 à 2 maanden vertraging en schuift boven land verder op dan boven zee.</li>
+    <li>Met Office, <a href="https://www.metoffice.gov.uk/blog/2025/what-are-convergence-zones" target="_blank" rel="noopener">What are convergence zones</a>.</li>
+    <li>KNMI, <a href="https://www.knmi.nl/kennis-en-datacentrum/uitleg/moesson" target="_blank" rel="noopener">Moesson</a>: land warmt sneller op dan zee.</li>
   </ul>
-  <p style="font-size:.8em;color:#9fb0d8">De ligging van de regengordel is schematisch: het laat het patroon zien, geen exacte breedtegraden per jaar. De zonnestand (loodrecht tussen 23,4° N en 23,4° S) is wel berekend.</p>
-  <div class="mrow"><button class="close">Sluiten</button></div>
+  <p class="klein">Schematisch: boven land ligt de regengordel rond januari bij ongeveer 15° Z (zuidelijk Afrika, Noord-Australië) en rond juli bij ongeveer 15 à 20° N (Sahel, India). Boven zee blijft hij het hele jaar net ten noorden van de evenaar. De zonnestand (loodrecht tussen 23,4° N en 23,4° S) is berekend.</p>
+  <div class="rij"><button class="close hoofd">Sluiten</button></div>
 </div></div>
 
 <script>
 const $=id=>document.getElementById(id);
 const MAANDEN=["januari","februari","maart","april","mei","juni","juli","augustus","september","oktober","november","december"];
-const O={sun:$("o_sun"),itcz:$("o_itcz"),wind:$("o_wind"),cel:$("o_cel"),lbl:$("o_lbl")};
-const keys={"1":"sun","2":"itcz","3":"wind","4":"cel","l":"lbl"};
+const O={sun:$("o_sun"),itcz:$("o_itcz"),wind:$("o_wind"),cel:$("o_cel")};
+const KLEUR={zee:"#d6e8f7",land:"#eadcbc",tekst:"#1e2a3a",zacht:"#5b6b80",regen:"#3b82c4",zon:"#f2a900",wind:"#334155",cel:"#7c5cff"};
 let m=0, play=true, last=performance.now();
 
-/* Zon loodrecht: 23,44° · sin, nul rond 21 maart (maand ≈ 2,67). */
+/* m = maand als kommagetal: 0 = begin januari. Zon loodrecht: 23,44° · sin, nul rond 21 maart (m ≈ 2,67). */
 const zonLat = mm => 23.44*Math.sin(2*Math.PI*(mm-2.67)/12);
-/* ITCZ schematisch: volgt de zon ±1,5 maand later; boven land grote uitslag, boven zee klein en vooral ten noorden van de evenaar. */
-const itczLand = mm => 5 + 13*Math.sin(2*Math.PI*(mm-2.67-1.5)/12);
-const itczZee  = mm => 5 + 4*Math.sin(2*Math.PI*(mm-2.67-1.5)/12);
+/* Regengordel, schematisch: volgt de zon ongeveer 1 maand later.
+   Boven land: grote uitslag, ±15° Z eind januari tot ±18° N eind juli. Boven zee: klein, steeds net ten noorden van de evenaar. */
+const itczLand = mm => 1.5 + 16.5*Math.sin(2*Math.PI*(mm-3.67)/12);
+const itczZee  = mm => 5 + 3*Math.sin(2*Math.PI*(mm-4.17)/12);
 
 const c=$("c"), x=c.getContext("2d");
-function size(){const r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=r.width*d;c.height=r.height*d;x.setTransform(d,0,0,d,0,0)}
-addEventListener("resize",size);
+function size(){const r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);x.setTransform(d,0,0,d,0,0)}
+new ResizeObserver(size).observe(c);
 
-function text(t,px,py,sz,col,al="left"){x.font=`700 ${sz}px system-ui,sans-serif`;x.fillStyle=col;x.textAlign=al;x.shadowColor="#000";x.shadowBlur=6;x.fillText(t,px,py);x.shadowBlur=0}
+function tekst(t,px,py,sz,col,al="left",vet=600){x.font=`${vet} ${sz}px Lexend,system-ui,sans-serif`;x.textAlign=al;x.lineWidth=Math.max(3,sz/4);x.strokeStyle="rgba(255,255,255,.9)";x.lineJoin="round";x.strokeText(t,px,py);x.fillStyle=col;x.fillText(t,px,py)}
+function pijl(x0,y0,x1,y1,kop,col,dikte){const a=Math.atan2(y1-y0,x1-x0);x.strokeStyle=col;x.fillStyle=col;x.lineWidth=dikte;x.lineCap="round";x.beginPath();x.moveTo(x0,y0);x.lineTo(x1,y1);x.stroke();x.beginPath();x.moveTo(x1+Math.cos(a)*kop*.4,y1+Math.sin(a)*kop*.4);x.lineTo(x1-Math.cos(a-0.5)*kop,y1-Math.sin(a-0.5)*kop);x.lineTo(x1-Math.cos(a+0.5)*kop,y1-Math.sin(a+0.5)*kop);x.closePath();x.fill()}
 
-function draw(t){
-  const W=c.clientWidth,H=c.clientHeight, cel=O.cel.checked;
-  x.clearRect(0,0,W,H);
-  const top=H*0.16, bot=cel?H*0.62:H*0.94, mapH=bot-top, L=W*0.06, R=W*0.94;
-  const y=lat=>top+mapH*(0.5-lat/80);           // kaart van 40° N tot 40° S
-  // achtergrond: zee links/rechts, land in het midden (schematisch continent)
-  x.fillStyle="#123a6b";x.fillRect(L,top,R-L,mapH);
-  const lx0=L+(R-L)*0.38,lx1=L+(R-L)*0.72;
-  x.fillStyle="#8a7246";x.fillRect(lx0,top,lx1-lx0,mapH);
-  // breedtelijnen
-  const lines=[[0,"Evenaar 0°"],[23.44,"Kreeftskeerkring 23,4° N"],[-23.44,"Steenbokskeerkring 23,4° S"]];
-  x.setLineDash([8,6]);x.lineWidth=2;
-  for(const [la] of lines){x.strokeStyle=la?"rgba(255,255,255,.45)":"rgba(255,255,255,.8)";x.beginPath();x.moveTo(L,y(la));x.lineTo(R,y(la));x.stroke()}
-  x.setLineDash([]);
-  if(O.lbl.checked){text("ZEE",L+(lx0-L)/2,top+28,Math.max(13,W*0.013),"#bcd6ff","center");text("LAND",(lx0+lx1)/2,top+28,Math.max(13,W*0.013),"#f3e2bf","center");text("ZEE",(lx1+R)/2,top+28,Math.max(13,W*0.013),"#bcd6ff","center")}
-  // ITCZ-band
-  const zl=itczLand(m), zz=itczZee(m), band=mapH*0.07;
-  if(O.itcz.checked){
-    const ys=[]; for(let i=0;i<=120;i++){const px=L+(R-L)*i/120;const f=Math.max(0,Math.min(1,1-Math.abs(((px-lx0)/(lx1-lx0))-0.5)*2.2+0.1));const ease=f*f*(3-2*f);ys.push([px,y(zz+(zl-zz)*(px>lx0-40&&px<lx1+40?ease:0))])}
-    x.fillStyle="rgba(170,200,255,.30)";x.beginPath();ys.forEach(([px,py],i)=>i?x.lineTo(px,py-band):x.moveTo(px,py-band));for(let i=ys.length-1;i>=0;i--)x.lineTo(ys[i][0],ys[i][1]+band);x.fill();
-    // wolken en regen
-    for(let i=0;i<ys.length;i+=6){const [px,py]=ys[i];const r=band*0.55;x.fillStyle="rgba(240,245,255,.9)";x.beginPath();x.arc(px,py-band*0.4,r,0,7);x.arc(px+r*0.8,py-band*0.25,r*0.8,0,7);x.fill();
-      x.strokeStyle="rgba(124,196,255,.9)";x.lineWidth=2;for(let k=0;k<3;k++){const o=((t/12+k*17+i*5)%(band*1.4));x.beginPath();x.moveTo(px-6+k*6,py+o-band*0.1);x.lineTo(px-9+k*6,py+o+8-band*0.1);x.stroke()}}
-    if(O.lbl.checked)text("ITCZ: hier valt veel regen",(lx0+lx1)/2,y(zl)-band-14,Math.max(14,W*0.014),"#ffffff","center");
-  }
-  // passaatwinden
-  if(O.wind.checked){
-    x.strokeStyle="rgba(255,255,255,.85)";x.fillStyle="rgba(255,255,255,.85)";x.lineWidth=3;
-    for(let i=0;i<7;i++){const px=L+(R-L)*(i+0.5)/7;const zc=px>lx0&&px<lx1?zl:zz;const ph=(t/1600+i*0.13)%1;
-      for(const s of [1,-1]){const y0=y(Math.max(-37,Math.min(37,zc+s*28))), y1=y(zc+s*5);const py=y0+(y1-y0)*ph;const latNu=zc+s*(28-23*ph);const oost=(s<0&&latNu>0)||(s>0&&latNu<0);const dx=(oost?30:-30)*(1-ph); // passaat buigt naar het westen af; na het passeren van de evenaar draait de afbuiging om (zoals bij de moesson)
-        const tl=oost?-20:20;x.beginPath();x.moveTo(px+dx+tl,py-(y1-y0)*0.08);x.lineTo(px+dx,py);x.stroke();
-        const tail=oost?-20:20;const a=Math.atan2((y1-y0)*0.08,-tail);x.beginPath();x.moveTo(px+dx,py);x.lineTo(px+dx-10*Math.cos(a-0.5),py-10*Math.sin(a-0.5));x.lineTo(px+dx-10*Math.cos(a+0.5),py-10*Math.sin(a+0.5));x.fill()}}
-    if(O.lbl.checked){text("noordoostpassaat",R-8,y(Math.min(38,zz+24)),Math.max(13,W*0.012),"#fff","right");text("zuidoostpassaat",R-8,y(Math.max(-38,zz-24)),Math.max(13,W*0.012),"#fff","right")}
-  }
-  if(O.lbl.checked){const fs=Math.max(12,W*0.011);x.font=`700 ${fs}px system-ui,sans-serif`;for(const [la,n] of lines){const w=x.measureText(n).width;x.fillStyle="rgba(7,19,48,.75)";x.fillRect(L+4,y(la)-fs-6,w+10,fs+6);text(n,L+9,y(la)-6,fs,"#dbe6ff")}}
-  // zon loodrecht
-  if(O.sun.checked){const zy=y(zonLat(m)),zx=L-W*0.025;x.fillStyle="#ffd23f";x.beginPath();x.arc(zx,zy,Math.max(10,W*0.012),0,7);x.fill();
-    x.strokeStyle="rgba(255,210,63,.6)";x.lineWidth=2;x.setLineDash([4,6]);x.beginPath();x.moveTo(zx,zy);x.lineTo(R,zy);x.stroke();x.setLineDash([]);
-    if(O.lbl.checked)text("zon loodrecht",zx+14,zy+22,Math.max(12,W*0.011),"#ffd23f")}
-  // Hadleycel zijaanzicht
-  if(cel){
-    const t0=H*0.68,t1=H*0.96,cx=W*0.5,span=W*0.36;
-    x.fillStyle="#0b1d44";x.fillRect(L,t0,R-L,t1-t0);
-    x.fillStyle="#3a5a2a";x.fillRect(L,t1-8,R-L,8);
-    if(O.lbl.checked){text("Zijaanzicht: de Hadleycel",L+8,t0+22,Math.max(13,W*0.013),"#c8d6ff");text("ITCZ: lucht stijgt op → wolken en regen",cx,t0+22,Math.max(12,W*0.011),"#fff","center");text("droog: lucht daalt (subtropen)",cx-span,t1-16,Math.max(12,W*0.011),"#ffd9a0","center");text("droog: lucht daalt (subtropen)",cx+span,t1-16,Math.max(12,W*0.011),"#ffd9a0","center")}
-    x.strokeStyle="rgba(255,255,255,.8)";x.lineWidth=3;
-    for(const s of [-1,1]){x.beginPath();x.ellipse(cx+s*span/2,(t0+t1)/2+6,span/2,(t1-t0)/2-22,0,0,7);x.stroke();
-      const a=(t/900)*s+(s<0?Math.PI:0);const px=cx+s*span/2+Math.cos(a)*span/2,py=(t0+t1)/2+6+Math.sin(a)*((t1-t0)/2-22);x.fillStyle="#fff";x.beginPath();x.arc(px,py,6,0,7);x.fill()}
-    x.fillStyle="rgba(240,245,255,.9)";x.beginPath();x.arc(cx,t0+46,20,0,7);x.arc(cx+20,t0+52,16,0,7);x.arc(cx-20,t0+52,16,0,7);x.fill();
-  }
-  // tekst
-  const mi=Math.floor(m), noord=zl>3, zuid=zl<-1;
-  $("mnd").textContent=MAANDEN[mi];
-  let cap="De ITCZ: de regengordel rond de evenaar", sub="De passaatwinden van het noorden en het zuiden komen hier samen. De lucht stijgt op, koelt af en er vallen zware buien.";
-  if(O.sun.checked&&O.itcz.checked){
-    if(noord){cap="De regengordel ligt ten noorden van de evenaar.";sub="De zon staat in deze tijd loodrecht boven het noordelijk halfrond. De ITCZ volgt de zon, met 1 à 2 maanden vertraging. Boven land schuift hij veel verder op dan boven zee: land warmt sneller op. Bijvoorbeeld de Sahel en India krijgen nu hun regentijd."}
-    else if(zuid){cap="De regengordel ligt ten zuiden van de evenaar.";sub="De zon staat nu loodrecht boven het zuidelijk halfrond. Boven land, zoals zuidelijk Afrika en Noord-Australië, is het nu regentijd. Boven zee blijft de ITCZ meestal net ten noorden van de evenaar."}
-    else {sub="De regengordel is onderweg. Hij volgt de zon met 1 à 2 maanden vertraging, boven land verder dan boven zee."}
-  }
-  $("cap").innerHTML=cap+`<small>${sub}</small>`;
+/* Passaat-deeltje: van de subtropen (zc ± 28°) naar de regengordel. Corioliseffect: boven de evenaar afbuigen naar rechts,
+   eronder naar links. Op weg naar de evenaar is dat in beide gevallen naar het westen; wie de evenaar oversteekt, buigt naar het oosten af. */
+function passaatPunt(s,zc,ph,px0,dxMax){
+  const S=40,n=ph*S;let lat=zc+s*28,px=px0;const start=lat,eind=zc+s*4,dl=(eind-start)/S;
+  for(let i=0;i<n;i++){const f=Math.min(1,n-i);const rechts=lat>=0?1:-1;const oost=dl<0?-rechts:rechts; // naar het zuiden: rechts = west
+    px+=f*oost*dxMax/S;lat+=f*dl}
+  return [px,lat];
 }
 
-function loop(now){const dt=now-last;last=now;if(play){m=(m+dt/2500)%12;$("r_m").value=m}draw(now);requestAnimationFrame(loop)}
-$("r_m").addEventListener("input",e=>{m=+e.target.value});
-$("b_p").onclick=()=>{play=!play;$("b_p").textContent=play?"⏸ Pauze (P)":"▶ Afspelen (P)"};
-$("tgl").onclick=()=>$("panel").classList.toggle("hide");
-for(const k in O)O[k].addEventListener("change",()=>{size()});
-addEventListener("keydown",e=>{if(e.target.tagName==="INPUT"&&e.target.type!=="checkbox")return;const k=e.key.toLowerCase();if(keys[k]){O[keys[k]].checked=!O[keys[k]].checked}else if(k==="p")$("b_p").click();else if(k==="h")$("tgl").click();else if(k==="arrowright"){m=(m+1)%12;$("r_m").value=m}else if(k==="arrowleft"){m=(m+11)%12;$("r_m").value=m}});
-// vragen
+function draw(t){
+  const W=c.clientWidth,H=c.clientHeight, cel=O.cel.checked; if(!W||!H)return;
+  const u=Math.min(W,H*1.6)/100, fs=Math.max(12,u*2.4);
+  x.clearRect(0,0,W,H);
+  const top=fs*0.6, bot=cel?H*0.6:H-fs*0.6, mapH=bot-top, L=fs*1.2, R=W-fs*0.6;
+  const y=lat=>top+mapH*(0.5-lat/80);           // kaart van 40° N tot 40° S
+  const lx0=L+(R-L)*0.36,lx1=L+(R-L)*0.7;
+  x.fillStyle=KLEUR.zee;x.fillRect(L,top,R-L,mapH);
+  x.fillStyle=KLEUR.land;x.beginPath();x.roundRect(lx0,top,lx1-lx0,mapH,6);x.fill();
+  tekst("zee",L+(lx0-L)/2,top+fs*1.3,fs,KLEUR.zacht,"center");tekst("land",(lx0+lx1)/2,top+fs*1.3,fs,"#8a6d3b","center");tekst("zee",(lx1+R)/2,top+fs*1.3,fs,KLEUR.zacht,"center");
+  const lijnen=[[0,"evenaar"],[23.44,"Kreeftskeerkring 23,4° N"],[-23.44,"Steenbokskeerkring 23,4° S"]];
+  x.lineWidth=1.5;for(const [la] of lijnen){x.setLineDash(la?[6,6]:[]);x.strokeStyle=la?"rgba(30,42,58,.35)":"rgba(30,42,58,.6)";x.beginPath();x.moveTo(L,y(la));x.lineTo(R,y(la));x.stroke()}
+  x.setLineDash([]);
+  // regengordel
+  const zl=itczLand(m), zz=itczZee(m), band=Math.max(8,mapH*0.055);
+  const lat=px=>{const f=Math.max(0,Math.min(1,1.15-Math.abs((px-lx0)/(lx1-lx0)-0.5)*2.6));return zz+(zl-zz)*f*f*(3-2*f)};
+  if(O.itcz.checked){
+    const ys=[];for(let i=0;i<=120;i++){const px=L+(R-L)*i/120;ys.push([px,y(lat(px))])}
+    x.fillStyle="rgba(59,130,196,.22)";x.beginPath();ys.forEach(([px,py],i)=>i?x.lineTo(px,py-band):x.moveTo(px,py-band));for(let i=ys.length-1;i>=0;i--)x.lineTo(ys[i][0],ys[i][1]+band);x.fill();
+    for(let i=3;i<ys.length;i+=8){const [px,py]=ys[i];const r=band*0.5;x.fillStyle="#ffffff";x.beginPath();x.arc(px,py-band*0.35,r,0,7);x.arc(px+r*0.85,py-band*0.2,r*0.75,0,7);x.arc(px-r*0.8,py-band*0.2,r*0.7,0,7);x.fill();
+      x.strokeStyle=KLEUR.regen;x.lineWidth=2;for(let k=0;k<3;k++){const o=((t/14+k*11+i*7)%(band*1.1));x.beginPath();x.moveTo(px-r*0.6+k*r*0.6,py+o-band*0.05);x.lineTo(px-r*0.7+k*r*0.6,py+o+band*0.25);x.stroke()}}
+    tekst("regengordel (ITCZ)",(lx0+lx1)/2,y(zl)-band-fs*0.5,fs,KLEUR.regen,"center",700);
+  }
+  // passaten
+  if(O.wind.checked){
+    const k=Math.max(6,fs*0.6), dxM=(R-L)*0.06;
+    for(let i=0;i<7;i++){const px0=L+(R-L)*(i+0.55)/7;const zc=lat(px0);
+      for(const s of [1,-1]){for(const off of [0,0.5]){const ph=((t/3200+i*0.17+off)%1);
+        // pijl = spoor van het deeltje, met de punt in de richting waarin het beweegt
+        const staart=Math.max(0,ph-0.28),pts=[];for(let q=0;q<=6;q++){const [a,la]=passaatPunt(s,zc,staart+(ph-staart)*q/6,px0,dxM);pts.push([a,y(la)])}
+        if(ph<0.06)continue;x.globalAlpha=Math.min(1,(1-ph)*5,ph*8);
+        x.strokeStyle=KLEUR.wind;x.lineWidth=Math.max(2,fs*0.14);x.lineCap="round";x.beginPath();pts.forEach(([a,b],q)=>q?x.lineTo(a,b):x.moveTo(a,b));x.stroke();
+        const [p0,p1]=[pts[pts.length-2],pts[pts.length-1]];pijl(p0[0],p0[1],p1[0],p1[1],k,KLEUR.wind,Math.max(2,fs*0.14));x.globalAlpha=1}}}
+    tekst("noordoostpassaat",R-fs*0.4,y(Math.min(36,zz+22)),fs*0.9,KLEUR.wind,"right");tekst("zuidoostpassaat",R-fs*0.4,y(Math.max(-36,zz-22)),fs*0.9,KLEUR.wind,"right");
+  }
+  for(const [la,n] of lijnen)tekst(n,L+fs*0.4,y(la)-fs*0.35,fs*0.8,KLEUR.zacht,"left",500);
+  // zon loodrecht
+  if(O.sun.checked){const zy=y(zonLat(m)),r=Math.max(7,fs*0.55);x.strokeStyle="rgba(242,169,0,.7)";x.lineWidth=2;x.setLineDash([3,6]);x.beginPath();x.moveTo(L,zy);x.lineTo(R,zy);x.stroke();x.setLineDash([]);
+    x.fillStyle=KLEUR.zon;x.beginPath();x.arc(L-r*0.2,zy,r,0,7);x.fill();tekst("zon loodrecht",lx0-fs*0.5,zy+fs*1.05,fs*0.85,"#a46f00","right")}
+  // Hadleycel (zijaanzicht)
+  if(cel){
+    const t0=H*0.64,t1=H-fs*0.4,cx=W*0.5,span=Math.min(W*0.36,(t1-t0)*2.2);
+    x.fillStyle="#eef2f8";x.beginPath();x.roundRect(L,t0,R-L,t1-t0,8);x.fill();
+    x.fillStyle="#b9c7a0";x.fillRect(L,t1-6,R-L,6);
+    tekst("Zijaanzicht: de Hadleycel",L+fs*0.4,t0+fs*1.1,fs*0.9,KLEUR.zacht,"left",600);
+    const ry=(t1-t0)/2-fs*0.9, cy=(t0+t1)/2+fs*0.3;
+    x.strokeStyle="rgba(124,92,255,.55)";x.lineWidth=2.5;
+    for(const s of [-1,1]){x.beginPath();x.ellipse(cx+s*span/2,cy,span/2,ry,0,0,7);x.stroke();
+      // deeltje: stijgt in het midden (ITCZ), daalt buiten (subtropen)
+      const a=-(t/1100)*s+(s<0?Math.PI:0);const px=cx+s*span/2+Math.cos(a)*span/2,py=cy+Math.sin(a)*ry;x.fillStyle=KLEUR.cel;x.beginPath();x.arc(px,py,Math.max(4,fs*0.3),0,7);x.fill()}
+    pijl(cx,cy+ry*0.6,cx,cy-ry*0.6,fs*0.6,KLEUR.cel,2.5);
+    pijl(cx-span,cy-ry*0.6,cx-span,cy+ry*0.6,fs*0.6,"#c2410c",2.5);pijl(cx+span,cy-ry*0.6,cx+span,cy+ry*0.6,fs*0.6,"#c2410c",2.5);
+    tekst("stijgt: wolken en regen",cx,t0+fs*1.1,fs*0.85,KLEUR.regen,"center",600);
+    tekst("daalt: droog",cx-span,t1-fs*0.6,fs*0.85,"#c2410c","center",600);tekst("daalt: droog",cx+span,t1-fs*0.6,fs*0.85,"#c2410c","center",600);
+  }
+  zetUitleg();
+}
+
+/* Uitleg per maand (niet per breedtegraad), zodat de regentijden kloppen.
+   Sahel en India: regentijd ongeveer juni t/m september. Zuidelijk Afrika en Noord-Australië: ongeveer december t/m maart. */
+let vorige="";
+function zetUitleg(){
+  const mi=Math.floor(m)%12;$("mnd").textContent=MAANDEN[mi];
+  let kop,sub;
+  if(!O.itcz.checked){kop="De ITCZ is de regengordel rond de evenaar.";sub="Zet de regengordel aan om te zien hoe hij met de seizoenen meeschuift."}
+  else if(mi===11||mi<=2){kop="De regengordel ligt boven land ten zuiden van de evenaar.";sub="De zon staat loodrecht boven het zuidelijk halfrond. In zuidelijk Afrika en Noord-Australië is het nu regentijd. In de Sahel is het droog. Boven zee blijft de gordel net ten noorden van de evenaar."}
+  else if(mi<=4){kop="De regengordel schuift naar het noorden.";sub="De zon staat inmiddels loodrecht boven het noordelijk halfrond. De gordel volgt de zon met 1 à 2 maanden vertraging, boven land verder dan boven zee."}
+  else if(mi<=8){kop="De regengordel ligt boven land ver ten noorden van de evenaar.";sub="Land warmt sneller op dan zee, dus boven land schuift de gordel het verst op. De Sahel en India hebben nu hun regentijd (in India: de moesson)."}
+  else {kop="De regengordel schuift terug naar het zuiden.";sub="In de Sahel is de regentijd voorbij. Boven zee blijft de gordel ook nu net ten noorden van de evenaar."}
+  const html=`<b>${kop}</b><span>${sub}</span>`;if(html!==vorige){$("cap").innerHTML=html;vorige=html}
+}
+
+function loop(now){const dt=Math.min(100,now-last);last=now;if(play){m=(m+dt/3000)%12;$("r_m").value=m}draw(now);requestAnimationFrame(loop)}
+$("r_m").addEventListener("input",e=>{m=+e.target.value;if(play)$("b_p").click()});
+$("b_p").onclick=()=>{play=!play;$("b_p").textContent=play?"❚❚":"▶";$("b_p").setAttribute("aria-label",play?"Pauze":"Afspelen")};
+for(const k in O)O[k].addEventListener("change",()=>{O[k].parentElement.classList.toggle("aan",O[k].checked)});
+addEventListener("keydown",e=>{if(e.target.type==="range")return;const k=e.key.toLowerCase();const map={"1":"sun","2":"itcz","3":"wind","4":"cel"};
+  if(map[k]){O[map[k]].click()}else if(k==="p"||k===" "){e.preventDefault();$("b_p").click()}else if(k==="arrowright"){m=(Math.floor(m)+1)%12;$("r_m").value=m}else if(k==="arrowleft"){m=(Math.floor(m)+11)%12;$("r_m").value=m}else if(k==="escape")document.querySelectorAll(".modal.on").forEach(d=>d.classList.remove("on"))});
 const Q=[
- ["Waarom ligt de ITCZ in juli ten noorden van de evenaar?","De zon staat dan loodrecht boven het noordelijk halfrond. De ITCZ volgt de zon (met 1 à 2 maanden vertraging)."],
- ["Waarom schuift de ITCZ boven land verder op dan boven zee?","Land warmt sneller op dan zee. Daardoor ontstaat boven land sneller opstijgende lucht."],
+ ["Waarom ligt de regengordel in juli boven land ten noorden van de evenaar?","De zon staat dan loodrecht boven het noordelijk halfrond. De ITCZ volgt de zon, met 1 à 2 maanden vertraging."],
+ ["Waarom schuift de regengordel boven land verder op dan boven zee?","Land warmt sneller op dan zee. Boven warm land stijgt de lucht sneller op."],
  ["Welke winden komen in de ITCZ samen?","De noordoostpassaat en de zuidoostpassaat."],
  ["Waarom regent het veel in de ITCZ?","Warme, vochtige lucht stijgt op, koelt af en de waterdamp condenseert tot wolken en buien."],
- ["Waarom liggen er woestijnen rond 20 à 30° noorder- en zuiderbreedte?","Daar daalt de lucht van de Hadleycel. Dalende lucht warmt op en wordt droger, dus er vormen zich weinig wolken."],
+ ["In welke maanden is het regentijd in de Sahel, en waarom?","Ongeveer juni tot en met september. Dan ligt de regengordel boven West-Afrika het verst naar het noorden."],
+ ["Waarom liggen er woestijnen rond 20 à 30° noorder- en zuiderbreedte?","Daar daalt de lucht van de Hadleycel. Dalende lucht warmt op en wordt droger, dus er ontstaan weinig wolken."],
 ];
 let qi=0;const showQ=()=>{$("q_nr").textContent=`Vraag ${qi+1} van ${Q.length}`;$("q_txt").textContent=Q[qi][0];$("q_ans").textContent=Q[qi][1];$("q_ans").classList.remove("on")};
 $("b_q").onclick=()=>{showQ();$("m_q").classList.add("on")};$("q_show").onclick=()=>$("q_ans").classList.add("on");$("q_next").onclick=()=>{qi=(qi+1)%Q.length;showQ()};

@@ -1,7 +1,7 @@
 import type { FC } from "react";
 import {
   Timer as TimerIcon, StickyNote, TrafficCone, Clock, Watch, Dices, Users, Calculator as CalcIcon,
-  QrCode, CalendarClock, Presentation, PlayCircle, Volume2, Gauge, UsersRound, Megaphone, Cake, SpellCheck, Newspaper, ScrollText, Trophy, Globe2, Map, Image as ImageIcon, Box, Atom, FlaskConical, Landmark, type LucideIcon,
+  QrCode, CalendarClock, ClipboardList, Presentation, PlayCircle, Volume2, Gauge, UsersRound, Megaphone, Cake, SpellCheck, Newspaper, ScrollText, Trophy, Globe2, Map, Image as ImageIcon, Box, Atom, FlaskConical, Landmark, type LucideIcon,
 } from "lucide-react";
 import type { Widget } from "./types";
 import { Timer, TimerSettings, Notities, StoplichtSettings, Klok, KlokSettings, Stopwatch, StopwatchSettings, Tijd, TijdSettings } from "./widgets/basic";
@@ -68,7 +68,7 @@ const defs: WidgetDef[] = [
   { type: "woordwolk", categorie: "klas", naam: "Woordwolk", icoon: UsersRound, kleur: "var(--accent)", size: { w: 700, h: 600 }, min: { w: 340, h: 400 }, component: Woordwolk, omschrijving: "Samen woorden insturen via QR of pincode", defaults: () => ({ question: "", limit: 3, filter: true, minutes: 30 }) },
   { type: "afdekken", categorie: "hulp", naam: "Afdekken", icoon: Presentation, kleur: "var(--primary)", size: { w: 540, h: 320 }, min: { w: 240, h: 180 }, component: Afdekken, omschrijving: "Antwoord verbergen en weer tonen", defaults: () => ({ shown: false }) },
   {type:"aardrijkskunde",categorie:"ak",naam:"Aardrijkskunde",icoon:Globe2,kleur:"var(--primary)",size:{w:900,h:620},min:{w:288,h:420},component:Aardrijkskunde,defaults:()=>({layers:{stromen:true,gebergten:true,zeeen:true,breedte:true},blind:false})},
-  { type: "vandaag", bewerkbaar: true, categorie: "tijd", naam: "Vandaag", icoon: CalendarClock, kleur: "var(--primary)", size: { w: 620, h: 520 }, min: { w: 340, h: 300 }, component: Vandaag,
+  { type: "vandaag", bewerkbaar: true, categorie: "tijd", naam: "Vandaag", icoon: ClipboardList, kleur: "var(--primary)", size: { w: 620, h: 520 }, min: { w: 340, h: 300 }, component: Vandaag,
     defaults: () => ({ lesdoel: "", programma: "", huiswerk: "" }) },
   { type: "timer", categorie: "tijd", naam: "Timer & stopwatch", icoon: TimerIcon, kleur: "#F08A24", size: { w: 400, h: 400 }, min: { w: 280, h: 260 }, component: Tijd, settings: TijdSettings,
     defaults: () => ({ remaining: 300000, endAt: null, running: false, laatst: 300000, done: false }) },

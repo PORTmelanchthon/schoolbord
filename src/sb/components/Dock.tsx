@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, ChevronUp, LayoutGrid, LayoutDashboard, PenTool, Plus, Search, GripVertical, X } from "lucide-react";
+import { ChevronDown, ChevronUp, LayoutGrid, WandSparkles, PenTool, Plus, Search, GripVertical, X } from "lucide-react";
 import { useActiveTab, useBoard } from "../store";
 import { CATEGORIEEN, WIDGET_LIST, type Categorie } from "../registry";
 import { Button } from "@/components/ui/button";
@@ -60,7 +60,7 @@ export function Dock() {
         <Button variant="ghost" size="icon" aria-label="Menubalk verplaatsen" title="Menubalk verplaatsen" className="h-12 w-11 shrink-0 touch-none cursor-grab text-muted-foreground" {...floating.handle}><GripVertical className="h-5 w-5" /></Button>
         <DockBtn ref={btnRef} active={menu} onClick={() => setMenu((m) => !m)} icon={LayoutGrid} label="Widgets" badge={tab.widgets.length} />
         <DockBtn active={drawing} onClick={() => setUI({ drawing: !drawing })} icon={PenTool} label="Tekenen" />
-        <DockBtn onClick={arrangeAll} icon={LayoutDashboard} label="Rangschikken" />
+        <DockBtn onClick={arrangeAll} icon={WandSparkles} label="Rangschikken" />
         <Button variant="ghost" onClick={() => { setMenu(false); setUI({ dockCollapsed: true, drawing: false }); }} aria-label="Dock inklappen" className="flex h-12 w-9 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted">
           <ChevronDown className="h-5 w-5" />
         </Button>
@@ -75,7 +75,7 @@ export function Dock() {
               <input value={zoek} onChange={(e) => setZoek(e.target.value)} placeholder="Zoek een widget" aria-label="Zoek widget"
                 className="sb-selectable w-full rounded-xl border-0 bg-muted py-2.5 pl-9 pr-3 text-base outline-none sm:text-sm focus:ring-2 focus:ring-ring" />
             </label>
-            <div className="sb-picker-filters flex gap-1 overflow-x-auto" role="tablist" aria-label="Categorie">
+            <div className="sb-picker-filters flex flex-wrap gap-1" role="tablist" aria-label="Categorie">
               {([{ id: "alles", naam: "Alles" }, ...CATEGORIEEN] as const).map((c) => (
                 <button key={c.id} role="tab" aria-selected={cat === c.id} onClick={() => setCat(c.id)}
                   className={cn("shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition", cat === c.id ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>{c.naam}</button>
