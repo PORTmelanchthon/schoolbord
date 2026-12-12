@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import QRCode from "qrcode";
 import { Minus, Plus, Shuffle, RotateCcw, Maximize2, Pencil, Check } from "lucide-react";
+import { InstelGroep, Keuze, useInstellen } from "../instellen";
 import type { WidgetProps } from "../registry";
 import { randInt } from "../hooks";
 import { evaluate, formatResult } from "../calc";
@@ -74,11 +75,9 @@ export function Dobbelstenen({ data, update }: WidgetProps) {
 }
 export function DobbelSettings({ data, update }: WidgetProps) {
   return (
-    <div className="grid grid-cols-2 gap-1">
-      {Object.entries(MODES).map(([k, m]) => (
-        <button key={k} onClick={() => update({ mode: k, values: [] })} className={cn("rounded px-2 py-1 text-sm", data.mode === k ? "bg-primary text-primary-foreground" : "bg-muted")}>{m.label}</button>
-      ))}
-    </div>
+    <InstelGroep titel="Soort steen">
+      <Keuze value={data.mode} opties={Object.entries(MODES).map(([k, m]) => [k, m.label] as const)} onChange={(k) => update({ mode: k, values: [] })} kolommen={2} />
+    </InstelGroep>
   );
 }
 
@@ -104,7 +103,7 @@ export function namenMelding(dubbel: number, leeg: number): string | null {
   return [d, l].filter(Boolean).join(", ") || null;
 }
 export function Namenkiezer({ data, update }: WidgetProps) {
-  const [edit, setEdit] = useState(!data.names.trim());
+  const [edit, setEdit] = useInstellen(!data.names.trim());
   const [anim, setAnim] = useState<string | null>(null);
   const [melding, setMelding] = useState<string | null>(null);
   const all: string[] = data.names.split(/[\r\n\t;]+/).map((n: string) => n.trim()).filter(Boolean);
@@ -146,7 +145,6 @@ export function Namenkiezer({ data, update }: WidgetProps) {
       <div className="flex flex-wrap justify-center gap-2">
         <button className={cn(btn, "bg-accent px-6 text-accent-foreground hover:bg-accent/90")} disabled={!pool.length} onClick={kies}><Shuffle className="mr-1 inline h-4 w-4" />Kies</button>
         {data.skip && <button className={btn} onClick={() => update({ drawn: [], current: null })}><RotateCcw className="mr-1 inline h-4 w-4" />Opnieuw beginnen</button>}
-        <button className={btn} onClick={() => setEdit(true)}><Pencil className="mr-1 inline h-4 w-4" />Lijst</button>
       </div>
       <label className="flex items-center gap-2 text-sm text-foreground">
         <input type="checkbox" checked={data.skip} onChange={(e) => update({ skip: e.target.checked, drawn: [] })} />

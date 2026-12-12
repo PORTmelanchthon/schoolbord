@@ -55,6 +55,8 @@ export interface WidgetDef {
   min: { w: number; h: number };
   component: FC<WidgetProps>;
   settings?: FC<WidgetProps>;
+  /** Instellingen staan in het widget zelf (bewerkmodus), te openen via het tandwiel. */
+  bewerkbaar?: boolean;
   defaults: () => Record<string, unknown>;
   /** Korte uitleg in het widgetmenu. */
   omschrijving?: string | undefined;
@@ -66,7 +68,7 @@ const defs: WidgetDef[] = [
   { type: "woordwolk", categorie: "klas", naam: "Woordwolk", icoon: UsersRound, kleur: "var(--accent)", size: { w: 700, h: 600 }, min: { w: 340, h: 400 }, component: Woordwolk, omschrijving: "Samen woorden insturen via QR of pincode", defaults: () => ({ question: "", limit: 3, filter: true, minutes: 30 }) },
   { type: "afdekken", categorie: "hulp", naam: "Afdekken", icoon: Presentation, kleur: "var(--primary)", size: { w: 540, h: 320 }, min: { w: 240, h: 180 }, component: Afdekken, omschrijving: "Antwoord verbergen en weer tonen", defaults: () => ({ shown: false }) },
   {type:"aardrijkskunde",categorie:"ak",naam:"Aardrijkskunde",icoon:Globe2,kleur:"var(--primary)",size:{w:900,h:620},min:{w:288,h:420},component:Aardrijkskunde,defaults:()=>({layers:{stromen:true,gebergten:true,zeeen:true,breedte:true},blind:false})},
-  { type: "vandaag", categorie: "tijd", naam: "Vandaag", icoon: CalendarClock, kleur: "var(--primary)", size: { w: 620, h: 520 }, min: { w: 340, h: 300 }, component: Vandaag,
+  { type: "vandaag", bewerkbaar: true, categorie: "tijd", naam: "Vandaag", icoon: CalendarClock, kleur: "var(--primary)", size: { w: 620, h: 520 }, min: { w: 340, h: 300 }, component: Vandaag,
     defaults: () => ({ lesdoel: "", programma: "", huiswerk: "" }) },
   { type: "timer", categorie: "tijd", naam: "Timer & stopwatch", icoon: TimerIcon, kleur: "#F08A24", size: { w: 400, h: 400 }, min: { w: 280, h: 260 }, component: Tijd, settings: TijdSettings,
     defaults: () => ({ remaining: 300000, endAt: null, running: false, laatst: 300000, done: false }) },
@@ -80,13 +82,13 @@ const defs: WidgetDef[] = [
     defaults: () => ({ running: false, startAt: 0, elapsed: 0, laps: [], analoog: false }) },
   { type: "dobbelstenen", categorie: "hulp", naam: "Dobbelstenen", icoon: Dices, kleur: "#7C5CFF", size: { w: 340, h: 260 }, min: { w: 240, h: 220 }, component: Dobbelstenen, settings: DobbelSettings,
     defaults: () => ({ count: 1, mode: "ogen", values: ["6"] }) },
-  { type: "namen", categorie: "klas", naam: "Namenkiezer", icoon: Users, kleur: "#EE257D", size: { w: 460, h: 380 }, min: { w: 300, h: 300 }, component: Leerlingen,
+  { type: "namen", bewerkbaar: true, categorie: "klas", naam: "Namenkiezer", icoon: Users, kleur: "#EE257D", size: { w: 460, h: 380 }, min: { w: 300, h: 300 }, component: Leerlingen,
     defaults: () => ({ names: "", skip: true, drawn: [], current: null }) },
   { type: "calculator", categorie: "hulp", naam: "Calculator", icoon: CalcIcon, kleur: "#475569", size: { w: 300, h: 420 }, min: { w: 260, h: 360 }, component: Calculator,
     defaults: () => ({ sci: false, deg: true }) },
   { type: "qr", categorie: "overig", naam: "QR-code", icoon: QrCode, kleur: "#111827", size: { w: 300, h: 380 }, min: { w: 220, h: 260 }, component: QrWidget,
     defaults: () => ({ url: "" }) },
-  { type: "planning", categorie: "tijd", naam: "Lesplanning", icoon: CalendarClock, kleur: "#00447C", size: { w: 420, h: 500 }, min: { w: 340, h: 300 }, component: Dagplanning,
+  { type: "planning", bewerkbaar: true, categorie: "tijd", naam: "Lesplanning", icoon: CalendarClock, kleur: "#00447C", size: { w: 420, h: 500 }, min: { w: 340, h: 300 }, component: Dagplanning,
     defaults: () => { const startTime = nextQuarter(); return { doel: "", rows: initialLessonRows(startTime), startTime, timingVersion: 2, startedAt: null }; } },
   { type: "krijtbord", categorie: "bord", naam: "Krijtbord", icoon: Presentation, kleur: "#2F6B45", size: { w: 480, h: 340 }, min: { w: 300, h: 220 }, component: Krijtbord,
     defaults: () => ({ bg: "groen", image: null, chalk: true }) },
@@ -98,7 +100,7 @@ const defs: WidgetDef[] = [
     defaults: () => ({ volume: 0.7 }) },
   { type: "geluidsmeter", categorie: "klas", naam: "Geluidsmeter", icoon: Gauge, kleur: "#22A06B", size: { w: 340, h: 380 }, min: { w: 280, h: 300 }, component: Geluidsmeter,
     defaults: () => ({ grens: 60 }) },
-  { type: "groepjes", categorie: "klas", naam: "Groepjesmaker", icoon: UsersRound, kleur: "#7C5CFF", size: { w: 520, h: 400 }, min: { w: 340, h: 280 }, component: Groepjesmaker, verborgen: true,
+  { type: "groepjes", bewerkbaar: true, categorie: "klas", naam: "Groepjesmaker", icoon: UsersRound, kleur: "#7C5CFF", size: { w: 520, h: 400 }, min: { w: 340, h: 280 }, component: Groepjesmaker, verborgen: true,
     defaults: () => ({ names: "", mode: "grootte", n: 4, groups: [] }) },
   { type: "werkhouding", categorie: "klas", naam: "Werkhouding", icoon: Megaphone, kleur: "#E5484D", size: { w: 380, h: 360 }, min: { w: 280, h: 280 }, component: Werkhouding, verborgen: true,
     defaults: () => ({ stand: "stil" }) },
@@ -108,7 +110,7 @@ const defs: WidgetDef[] = [
     defaults: () => ({ woord: "", geraden: [], hint: "" }) },
   { type: "nieuws", categorie: "bord", naam: "Video & nieuws", icoon: Newspaper, kleur: "#E5484D", size: { w: 460, h: 380 }, min: { w: 320, h: 300 }, component: Nieuws,
     defaults: () => ({ embed: null }) },
-  { type: "schoolregels", categorie: "klas", naam: "Klasregels", icoon: ScrollText, kleur: "#00447C", size: { w: 420, h: 440 }, min: { w: 300, h: 280 }, component: Klasregels,
+  { type: "schoolregels", bewerkbaar: true, categorie: "klas", naam: "Klasregels", icoon: ScrollText, kleur: "#00447C", size: { w: 420, h: 440 }, min: { w: 300, h: 280 }, component: Klasregels,
     defaults: () => ({ focus: null }) },
   { type: "score", categorie: "klas", naam: "Scorebord", icoon: Trophy, kleur: "var(--accent)", size: { w: 600, h: 440 }, min: { w: 340, h: 300 }, component: Score,
     defaults: () => ({ teams: scoreTeams() }) },

@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { BookOpen, PenLine, Laptop, Users, VolumeX, Coffee, Presentation, ClipboardCheck, Video, Music, Dumbbell, Trash2, HelpCircle, Lightbulb, Calculator, Globe, Palette, Scissors, Headphones, Clock, Plus, Eraser, Play, Pause, SkipForward, RotateCcw, Pencil, Check, Minus, type LucideIcon } from "lucide-react";
 import type { WidgetProps } from "../registry";
+import { useInstellen } from "../instellen";
 import { uid } from "../store";
 import { useNow } from "../hooks";
 import { cn } from "@/lib/utils";
@@ -29,7 +30,7 @@ export type Row = LessonRow;
 
 export function Dagplanning({ data, update }: WidgetProps) {
   const now = useNow(1000);
-  const [edit, setEdit] = useState(false);
+  const [edit, setEdit] = useInstellen();
   const [adding, setAdding] = useState(false);
   const [iconFor, setIconFor] = useState<string | null>(null);
   const raw: Row[] = Array.isArray(data.rows) ? data.rows : [];
@@ -75,7 +76,8 @@ export function Dagplanning({ data, update }: WidgetProps) {
     <div className="flex shrink-0 items-center gap-2 border-b px-4 py-2">
       <BookOpen className="h-5 w-5 shrink-0 text-primary" />
       <input aria-label="Lesdoel" value={data.doel ?? ""} onChange={(e) => update({ doel: e.target.value })} placeholder="Wat leren we vandaag?" className="sb-selectable min-w-0 flex-1 bg-transparent text-base font-semibold outline-none" />
-      <Button variant={edit ? "default" : "secondary"} className="h-11" onClick={() => { setEdit(!edit); setAdding(false); }}>{edit ? <><Check />Klaar</> : <><Pencil />{running ? "Aanpassen" : "Plannen"}</>}</Button>
+      {edit ? <Button className="h-11" onClick={() => { setEdit(false); setAdding(false); }}><Check />Klaar</Button>
+        : <Button variant="secondary" className="h-11" onClick={() => setEdit(true)}><Pencil />{running ? "Aanpassen" : "Plannen"}</Button>}
     </div>
     {edit ? <div className="min-h-0 flex-1 space-y-4 overflow-auto p-4 pb-8">
       {!running && <section className="space-y-2">

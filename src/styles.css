@@ -399,7 +399,7 @@ html {font-size:16px;letter-spacing:0}
 .sb-widget.sb-kaal[data-sb-actief] { background:var(--card) !important; border-color:var(--border) !important; }
 .sb-widget.sb-kaal[data-sb-actief] .sb-widget-pil { opacity:1; pointer-events:auto; border-color:var(--border); }
 @media (hover:hover) and (pointer:fine) { .sb-widget.sb-kaal:hover { border-color:color-mix(in oklab, var(--primary) 45%, transparent) !important; border-style:dashed !important; } .sb-widget.sb-kaal:hover .sb-widget-pil { opacity:1; pointer-events:auto; } }
-.sb-widget[data-sb-actief]:not([data-sb-groot]) { outline:3px solid color-mix(in oklab, var(--primary) 55%, transparent); outline-offset:2px; }
+.sb-widget[data-sb-actief]:not([data-sb-groot]) { outline:2px solid color-mix(in oklab, var(--primary) 35%, transparent); outline-offset:3px; }
 .sb-tekst-balk { opacity:0; pointer-events:none; transform:translateY(4px); transition:opacity .18s, transform .18s; }
 .sb-tekst:focus-within .sb-tekst-balk, .sb-widget[data-sb-actief] .sb-tekst-balk { opacity:1; pointer-events:auto; transform:none; }
 

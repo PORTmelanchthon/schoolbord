@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Check, Pencil, Shuffle } from "lucide-react";
+import { useInstellen } from "../instellen";
 import type { WidgetProps } from "../registry";
 import { randInt } from "../hooks";
 import { cn } from "@/lib/utils";
@@ -17,7 +18,7 @@ export function makeGroups(names: string[], mode: "grootte" | "aantal", n: numbe
 }
 
 export function Groepjesmaker({ data, update }: WidgetProps) {
-  const [edit, setEdit] = useState(!String(data.names ?? "").trim());
+  const [edit, setEdit] = useInstellen(!String(data.names ?? "").trim());
   const all: string[] = String(data.names ?? "").split(/[\r\n\t;]+/).map((n) => n.trim()).filter(Boolean);
   const groups: string[][] = Array.isArray(data.groups) ? data.groups : [];
   const btn = "rounded-lg px-3 py-2 text-sm font-semibold transition active:scale-95 bg-muted hover:bg-muted/70";
@@ -46,7 +47,6 @@ export function Groepjesmaker({ data, update }: WidgetProps) {
         </div>
         <button className={cn(btn, "ml-auto bg-accent text-accent-foreground hover:bg-accent/90")} disabled={!all.length}
           onClick={() => update({ groups: makeGroups(all, data.mode, data.n) })}><Shuffle className="mr-1 inline h-4 w-4" />Maak groepjes</button>
-        <button className={btn} aria-label="Namen bewerken" onClick={() => setEdit(true)}><Pencil className="h-4 w-4" /></button>
       </div>
       <div className="grid min-h-0 flex-1 auto-rows-min gap-2 overflow-auto" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))" }}>
         {groups.length === 0 && <p className="col-span-full py-6 text-center text-muted-foreground">{all.length} namen — kies een grootte en tik op Maak groepjes.</p>}

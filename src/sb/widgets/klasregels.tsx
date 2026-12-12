@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Check, Headphones, Laptop, Pencil, Plus, Shirt, Smartphone, Trash2, X } from "lucide-react";
+import { useInstellen } from "../instellen";
+import { Check, Headphones, Laptop, Plus, Shirt, Smartphone, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { WidgetProps } from "../registry";
@@ -14,7 +14,7 @@ export const KLASREGELS: Klasregel[] = [
 const icons = { telefoon: Smartphone, oortjes: Headphones, jas: Shirt, laptop: Laptop };
 export function Klasregels({ data, update }: WidgetProps) {
   const regels: Klasregel[] = Array.isArray(data.klasregels) ? data.klasregels : KLASREGELS;
-  const [edit, setEdit] = useState(false);
+  const [edit, setEdit] = useInstellen();
   const set = (next: Klasregel[]) => update({ klasregels: next });
   const patch = (id: string, value: Partial<Klasregel>) => set(regels.map((r) => r.id === id ? { ...r, ...value } : r));
   const visible = regels.filter((r) => r.aan);
@@ -25,7 +25,7 @@ export function Klasregels({ data, update }: WidgetProps) {
       <label className="flex items-center gap-2 text-sm"><Check className="h-4 w-4 text-success" /><input aria-label={`${r.naam} toegestaan`} value={r.ja} onChange={(e) => patch(r.id, { ja: e.target.value })} className="w-full rounded-md border bg-background p-2" /></label>
     </div>)}<Button variant="outline" className="w-full" onClick={() => set([...regels, { id: `regel-${Date.now()}`, naam: "Nieuwe afspraak", aan: true, toegestaan: false, ja: "Mag wel", nee: "Mag niet" }])}><Plus />Afspraak toevoegen</Button></div> : <div className="sb-rules-list min-h-0 flex-1 overflow-auto">{visible.map((r) => { const Icon = icons[r.id as keyof typeof icons] ?? Check; return <Button key={r.id} variant="ghost" aria-label={`${r.naam}: ${r.toegestaan ? r.ja : r.nee}`} aria-pressed={r.toegestaan} onClick={() => patch(r.id, { toegestaan: !r.toegestaan })} className={cn("sb-rule", r.toegestaan ? "sb-rule-allowed" : "sb-rule-blocked")}>
       <span className="sb-rule-symbol"><Icon /></span><span className="min-w-0 flex-1 text-left"><span className="sb-rule-name block font-bold">{r.naam}</span><span className="sb-rule-status block font-medium">{r.toegestaan ? r.ja : r.nee}</span></span><span className="sb-rule-state">{r.toegestaan ? <Check /> : <X />}</span>
-    </Button>; })}{!visible.length && <p className="p-4 text-center text-muted-foreground">Geen afspraken geselecteerd.</p>}</div>}
-    <div className="flex shrink-0 justify-center border-t p-2"><Button variant="ghost" size="sm" onClick={() => setEdit(!edit)}>{edit ? <Check /> : <Pencil />}{edit ? "Klaar" : "Afspraken aanpassen"}</Button></div>
+    </Button>; })}{!visible.length && <div className="flex justify-center p-4"><Button variant="secondary" className="h-11" onClick={() => setEdit(true)}><Plus />Afspraken kiezen</Button></div>}</div>}
+    {edit && <div className="flex shrink-0 justify-end border-t p-2"><Button className="h-11" onClick={() => setEdit(false)}><Check />Klaar</Button></div>}
   </div>;
 }

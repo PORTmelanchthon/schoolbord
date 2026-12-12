@@ -31,10 +31,9 @@ export function backgroundProps(bg: string): { className: string; style?: React.
   return { className: `sb-bg-${BACKGROUNDS.some((b) => b.id === bg) ? bg : "donkerblauw"}` };
 }
 
-export function StyleMenu({ onExport, onImport }: { onExport: () => void; onImport: () => void }) {
+export function StyleMenu() {
   const settings = useBoard((s) => s.settings);
   const setSettings = useBoard((s) => s.setSettings);
-  const logoInput = useRef<HTMLInputElement>(null);
   const imageInput = useRef<HTMLInputElement>(null);
   const background = useBoard(s => s.tabs.find(t => t.id === s.activeTabId)?.background) ?? {...DEFAULT_BACKGROUND,id:settings.achtergrond};
   const setBackground = useBoard(s => s.setBackground);
@@ -43,14 +42,6 @@ export function StyleMenu({ onExport, onImport }: { onExport: () => void; onImpo
   const custom = !THEMES.some(t => t.id === theme.toUpperCase());
   const isImage = ["wandkaart", "fysisch", "eigen"].includes(background.id);
   const maps = [{id:"wandkaart",naam:"Wereldkaart NL"},{id:"fysisch",naam:"Fysische wereldkaart"}];
-
-  const onLogo = (f?: File) => {
-    if (!f) return;
-    if (f.size > 1_500_000) { toast.error("Kies een logo kleiner dan 1,5 MB."); return; }
-    const r = new FileReader();
-    r.onload = () => setSettings({ logo: String(r.result), school: "eigen", logoZichtbaar: true });
-    r.readAsDataURL(f);
-  };
 
   return (
     <div className="sb-style-menu w-[min(520px,calc((100vw/var(--sb-zoom,1))-40px))] max-h-[calc(75dvh/var(--sb-zoom,1))] overflow-y-auto space-y-4 p-2">
@@ -118,20 +109,6 @@ export function StyleMenu({ onExport, onImport }: { onExport: () => void; onImpo
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={background.locked} onChange={e=>setBackground({locked:e.target.checked})}/>Achtergrond vergrendeld</label>
         <div className="flex gap-2"><Button variant="secondary" aria-label="Achtergrond uitzoomen" onClick={()=>setBackground({zoom:Math.max(1,background.zoom-.25)})}>−</Button><Button variant="secondary" aria-label="Achtergrond inzoomen" onClick={()=>setBackground({zoom:Math.min(4,background.zoom+.25)})}>+</Button><Button variant="ghost" onClick={()=>setBackground({zoom:1,x:0,y:0})}>Herstellen</Button></div>
       </section>}
-      <section>
-        <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Logo</h3>
-        <p className="mb-2 text-xs text-muted-foreground">School kiezen doe je via het logo linksboven.</p>
-        <div className="flex gap-1.5">
-          <Button variant={settings.school === "geen" ? "default" : "secondary"} onClick={() => setSettings({ school: "geen" })} className="rounded-lg py-2 text-sm">Geen</Button>
-          <Button variant="secondary" onClick={() => settings.logo && settings.school !== "eigen" ? setSettings({ school: "eigen", logoZichtbaar: true }) : logoInput.current?.click()} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-medium"><ImagePlus className="h-4 w-4" />Eigen logo</Button>
-          {settings.logo && <Button variant="secondary" onClick={() => setSettings({ logo: null, school: DEFAULT_SCHOOL })} aria-label="Logo verwijderen" className="rounded-lg px-3 hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>}
-        </div>
-        <input ref={logoInput} type="file" accept="image/png,image/svg+xml,image/webp,image/jpeg" hidden onChange={(e) => onLogo(e.target.files?.[0])} />
-      </section>
-      <section className="flex gap-1.5 border-t pt-3 sm:hidden">
-        <Button variant="secondary" onClick={onExport} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-sm"><Download className="h-4 w-4" />Exporteren</Button>
-        <Button variant="secondary" onClick={onImport} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-sm"><Upload className="h-4 w-4" />Importeren</Button>
-      </section>
     </div>
   );
 }

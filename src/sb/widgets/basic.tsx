@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play, RotateCcw, Flag } from "lucide-react";
+import { InstelGroep, Keuze } from "../instellen";
 import type { WidgetProps } from "../registry";
 import { beep, fmtMs, useNow } from "../hooks";
 import { cn } from "@/lib/utils";
@@ -147,12 +148,9 @@ function TimerControls({ data, update, presets }: { data: any; update: WidgetPro
 
 export function TimerSettings({ data, update }: WidgetProps) {
   return (
-    <div className="flex items-center gap-2">
-      <span className="w-16 text-xs font-semibold text-muted-foreground">Weergave</span>
-      {([["Cijfers", false], ["Schijf", true]] as const).map(([l, v]) => (
-        <button key={l} onClick={() => update({ schijf: v })} className={cn("rounded px-3 py-1 text-sm", !!data.schijf === v ? "bg-primary text-primary-foreground" : "bg-muted")}>{l}</button>
-      ))}
-    </div>
+    <InstelGroep titel="Weergave">
+      <Keuze value={!!data.schijf} opties={[[false, "Cijfers"], [true, "Schijf"]] as const} onChange={(v) => update({ schijf: v })} />
+    </InstelGroep>
   );
 }
 
@@ -244,18 +242,18 @@ export function Stoplicht({ data, update }: WidgetProps) {
 }
 export function StoplichtSettings({ data, update }: WidgetProps) {
   return (
-    <div className="space-y-2">
+    <InstelGroep titel="Tekst bij elke lamp">
       {LIGHTS.map((l) => (
         <label key={l.key} className="flex items-center gap-2 text-sm">
-          <span className={cn("h-4 w-4 shrink-0 rounded-full", l.cls)} />
+          <span className={cn("h-5 w-5 shrink-0 rounded-full", l.cls)} />
           <input
-            className="sb-selectable w-full rounded border bg-background px-2 py-1"
+            className="sb-selectable h-11 w-full rounded-lg border bg-background px-3"
             value={data.labels[l.key]}
             onChange={(e) => update({ labels: { ...data.labels, [l.key]: e.target.value } })}
           />
         </label>
       ))}
-    </div>
+    </InstelGroep>
   );
 }
 
@@ -308,7 +306,6 @@ export function Klok({ data, update }: WidgetProps) {
     setAnim({ from: idx, dir, key: Date.now() });
     update({ stijl: ids[(idx + dir + ids.length) % ids.length] });
   };
-  const pijl = "absolute top-1/2 z-10 -translate-y-1/2 grid h-9 w-9 place-items-center rounded-full bg-card/90 text-xl font-bold shadow-md opacity-60 transition hover:opacity-100 active:scale-90";
   return (
     <div className="group relative flex h-full flex-col items-center justify-center overflow-hidden p-3"
       onPointerDown={(e) => { startX.current = e.clientX; }}
@@ -319,21 +316,14 @@ export function Klok({ data, update }: WidgetProps) {
           <Wijzerplaat stijl={ids[idx]!} now={now} />
         </div>
       </div>
-      <button aria-label="Vorige wijzerplaat" className={cn(pijl, "left-1")} onPointerDown={(e) => e.stopPropagation()} onClick={() => ga(-1)}>‹</button>
-      <button aria-label="Volgende wijzerplaat" className={cn(pijl, "right-1")} onPointerDown={(e) => e.stopPropagation()} onClick={() => ga(1)}>›</button>
-      <div className="mt-1 flex gap-1" aria-hidden>{ids.map((k, i) => <span key={k} className={cn("h-1.5 w-1.5 rounded-full", i === idx ? "bg-primary" : "bg-muted-foreground/30")} />)}</div>
     </div>
   );
 }
 export function KlokSettings({ data, update }: WidgetProps) {
   return (
-    <div className="flex flex-wrap gap-1">
-      {KLOK_STIJLEN.map(([k, l]) => (
-        <button key={k} onClick={() => update({ stijl: k })} className={cn("flex-1 rounded px-2 py-1 text-sm", data.stijl === k ? "bg-primary text-primary-foreground" : "bg-muted")}>
-          {l}
-        </button>
-      ))}
-    </div>
+    <InstelGroep titel="Stijl">
+      <Keuze value={data.stijl} opties={KLOK_STIJLEN} onChange={(k) => update({ stijl: k })} kolommen={2} />
+    </InstelGroep>
   );
 }
 
@@ -387,10 +377,9 @@ export function Stopwatch({ data, update }: WidgetProps) {
 }
 export function StopwatchSettings({ data, update }: WidgetProps) {
   return (
-    <label className="flex items-center gap-2 text-sm">
-      <input type="checkbox" checked={!!data.analoog} onChange={(e) => update({ analoog: e.target.checked })} />
-      Analoge wijzerplaat tonen
-    </label>
+    <InstelGroep titel="Weergave">
+      <Keuze value={!!data.analoog} opties={[[false, "Cijfers"], [true, "Wijzerplaat"]] as const} onChange={(v) => update({ analoog: v })} />
+    </InstelGroep>
   );
 }
 

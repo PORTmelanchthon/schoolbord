@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Check, Pencil, Plus, Star, Trash2 } from "lucide-react";
+import { useInstellen } from "../instellen";
+import { Button } from "@/components/ui/button";
 import type { WidgetProps } from "../registry";
 import { Namenkiezer } from "./tools";
 import { Groepjesmaker } from "./groups";
@@ -75,7 +77,7 @@ const EMOJIS = ["🙋", "🤫", "🤝", "📱", "🧹", "⏰", "📚", "✏️",
 
 export function Schoolregels({ data, update }: WidgetProps) {
   const regels: Regel[] = Array.isArray(data.regels) ? data.regels : STANDAARD_REGELS;
-  const [edit, setEdit] = useState(false);
+  const [edit, setEdit] = useInstellen();
   const zet = (r: Regel[]) => update({ regels: r });
   const focus = regels.find((r) => r.id === data.focus);
 
@@ -119,10 +121,9 @@ export function Schoolregels({ data, update }: WidgetProps) {
               <button aria-label="Uitlichten" onClick={() => update({ focus: r.id })} className="rounded-lg p-1.5 text-muted-foreground opacity-40 hover:bg-card hover:text-accent group-hover:opacity-100"><Star className="h-4 w-4" /></button>
             </li>
           ))}
-          {!zichtbaar.length && <p className="text-center text-muted-foreground">Nog geen regels. Tik op Bewerken.</p>}
+          {!zichtbaar.length && <Button variant="secondary" className="mx-auto h-11" onClick={() => setEdit(true)}><Plus />Regels toevoegen</Button>}
         </ol>
       )}
-      <button onClick={() => setEdit(true)} className="mx-auto flex items-center gap-1 rounded-full bg-muted px-3 py-1 text-xs font-semibold text-muted-foreground hover:text-foreground"><Pencil className="h-3 w-3" /> Bewerken</button>
     </div>
   );
 }
