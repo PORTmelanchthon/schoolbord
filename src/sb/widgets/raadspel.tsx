@@ -7,6 +7,7 @@ import {
   Minus,
   Plus,
   RotateCcw,
+  SkipForward,
   Users,
   User,
 } from "lucide-react";
@@ -69,10 +70,21 @@ export const raadspelDefaults = () => ({
 });
 
 // ---------------------------------------------------------------- 360°-kijker
-function Kijker360({ url, onFout }: { url: string; onFout: () => void }) {
+function Kijker360({
+  url,
+  groot,
+  onFout,
+}: {
+  url: string;
+  groot?: string | undefined;
+  onFout: () => void;
+}) {
   const host = useRef<HTMLDivElement>(null);
   const api = useRef<{ zoom: (f: number) => void; reset: () => void } | null>(null);
   const [laden, setLaden] = useState(true);
+  // Via een ref: een nieuwe onFout-functie mag de kijker (WebGL) niet opnieuw opbouwen.
+  const foutRef = useRef(onFout);
+  foutRef.current = onFout;
 
   useEffect(() => {
     const el = host.current;
@@ -113,29 +125,62 @@ function Kijker360({ url, onFout }: { url: string; onFout: () => void }) {
       const maat = () => {
         const w = el.clientWidth || 1,
           h = el.clientHeight || 1;
+        // Het bord schaalt de interface (zoom); render op de echte schermpixels, anders wordt de foto wazig.
+        const schaal = el.getBoundingClientRect().width / w || 1;
+        renderer.setPixelRatio(Math.min(3, (window.devicePixelRatio || 1) * schaal));
         renderer.setSize(w, h, false);
         camera.aspect = w / h;
         teken();
       };
       const ro = new ResizeObserver(maat);
       ro.observe(el);
-      new THREE.TextureLoader().setCrossOrigin("anonymous").load(
-        url,
+      // Eigen loader: geen referrer naar Mapillary, en te grote originelen verkleinen tot wat de GPU aankan.
+      const maxTex = Math.min(8192, renderer.capabilities.maxTextureSize || 4096);
+      const laad = (src: string) =>
+        new Promise<InstanceType<typeof THREE.Texture>>((ok, mis) => {
+          const img = new Image();
+          img.crossOrigin = "anonymous";
+          img.referrerPolicy = "no-referrer";
+          img.decoding = "async";
+          img.onload = () => {
+            let bron: HTMLImageElement | HTMLCanvasElement = img;
+            if (img.naturalWidth > maxTex) {
+              const c = document.createElement("canvas");
+              c.width = maxTex;
+              c.height = Math.round((maxTex * img.naturalHeight) / img.naturalWidth);
+              c.getContext("2d")?.drawImage(img, 0, 0, c.width, c.height);
+              bron = c;
+            }
+            const tex = new THREE.Texture(bron);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+            tex.needsUpdate = true;
+            ok(tex);
+          };
+          img.onerror = () => mis(new Error("foto"));
+          img.src = src;
+        });
+      const zet = (tex: InstanceType<typeof THREE.Texture>) => {
+        if (weg) {
+          tex.dispose();
+          return;
+        }
+        mat.map?.dispose();
+        mat.map = tex;
+        mat.color.set(0xffffff);
+        mat.needsUpdate = true;
+        teken();
+      };
+      laad(url).then(
         (tex) => {
-          if (weg) {
-            tex.dispose();
-            return;
-          }
-          tex.colorSpace = THREE.SRGBColorSpace;
-          mat.map = tex;
-          mat.color.set(0xffffff);
-          mat.needsUpdate = true;
+          zet(tex);
           setLaden(false);
-          teken();
+          // Grote schermen: daarna op de achtergrond het scherpe origineel.
+          const pixels = el.getBoundingClientRect().width * (window.devicePixelRatio || 1);
+          if (groot && pixels > 1400) laad(groot).then(zet, () => {});
         },
-        undefined,
         () => {
-          if (!weg) onFout();
+          if (!weg) foutRef.current();
         },
       );
       // Slepen = rondkijken, twee vingers of wiel = zoomen.
@@ -208,7 +253,7 @@ function Kijker360({ url, onFout }: { url: string; onFout: () => void }) {
       weg = true;
       opruimen();
     };
-  }, [url, onFout]);
+  }, [url, groot]);
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-slate-200">
@@ -549,6 +594,21 @@ function RaadKaart({
   );
 }
 
+/** "Plek zoeken… 3 s": laat zien dat er iets gebeurt, ook op een traag schoolnetwerk. */
+function Wacht() {
+  const [s, setS] = useState(0);
+  useEffect(() => {
+    const t0 = Date.now();
+    const id = setInterval(() => setS(Math.floor((Date.now() - t0) / 1000)), 500);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <p className="font-semibold text-muted-foreground tabular-nums" role="status">
+      Plek zoeken…{s >= 1 ? ` ${s} s` : ""}
+    </p>
+  );
+}
+
 // ---------------------------------------------------------------- spel
 export function Raadspel({ data, update }: WidgetProps) {
   const spel: Spel = { ...(raadspelDefaults() as unknown as Spel), ...data };
@@ -627,7 +687,7 @@ export function Raadspel({ data, update }: WidgetProps) {
     if (p && ververst.current !== p.id) {
       ververst.current = p.id;
       void verversBeeld(p.id).then((url) => {
-        if (url && plekRef.current?.id === p.id) update({ plek: { ...p, beeld: url } });
+        if (url && plekRef.current?.id === p.id) update({ plek: { ...p, ...url } });
         else setFout("Deze foto laadt niet. Kies een andere plek.");
       });
       return;
@@ -734,10 +794,11 @@ export function Raadspel({ data, update }: WidgetProps) {
             Hele klas samen
           </Button>
         </div>
-        {zoeken && <p className="font-semibold text-muted-foreground">Plek zoeken…</p>}
+        {zoeken && <Wacht />}
         {fout && <p className="font-semibold text-destructive">{fout}</p>}
         <p className="text-[0.75em] text-muted-foreground">
-          Straatbeelden: Mapillary (CC BY-SA), live geladen. Kaart: Natural Earth.
+          Straatbeelden komen live van Mapillary (Meta, VS; CC BY-SA). Er gaan geen leerlinggegevens
+          mee. Kaart: Natural Earth.
         </p>
       </div>
     );
@@ -785,7 +846,7 @@ export function Raadspel({ data, update }: WidgetProps) {
         <ol className="max-w-full text-[0.85em] text-muted-foreground">
           {(spel.historie ?? []).map((h, i) => (
             <li key={i} className="truncate">
-              {i + 1}. bij {h.plek.plaats}, {h.plek.land}
+              {i + 1}. in de buurt van {h.plek.plaats}, {h.plek.land}
             </li>
           ))}
         </ol>
@@ -799,7 +860,7 @@ export function Raadspel({ data, update }: WidgetProps) {
 
   // ---- ronde
   const plek = spel.plek!;
-  const foto = <Kijker360 url={plek.beeld} onFout={fotoFout} />;
+  const foto = <Kijker360 url={plek.beeld} groot={plek.groot} onFout={fotoFout} />;
   const kaart = (
     <RaadKaart
       gokken={spel.gokken}
@@ -839,7 +900,12 @@ export function Raadspel({ data, update }: WidgetProps) {
               {spel.modus === "teams" ? TEAM[t].naam : "Score"}{" "}
               <b>{(spel.scores[t] ?? 0).toLocaleString("nl-NL")}</b>
               {spel.gokken[t] && !spel.onthuld && (
-                <span className="text-[0.8em] text-muted-foreground">gegokt</span>
+                <span className="text-[0.8em] text-muted-foreground">
+                  <span className="hidden @[36rem]:inline">gegokt</span>
+                  <span className="@[36rem]:hidden" aria-label="gegokt">
+                    ✓
+                  </span>
+                </span>
               )}
             </button>
           ))}
@@ -869,6 +935,19 @@ export function Raadspel({ data, update }: WidgetProps) {
               </Button>
             </div>
           )}
+          {!spel.onthuld && (
+            <Button
+              variant="secondary"
+              className="h-10 px-3"
+              disabled={zoeken}
+              aria-label="Andere plek (zonder punten)"
+              title="Andere plek: deze foto overslaan, zonder puntenverlies"
+              onClick={() => void nieuwePlek({})}
+            >
+              <SkipForward className="h-4 w-4" />
+              {breed && <span>Andere plek</span>}
+            </Button>
+          )}
           {!spel.onthuld ? (
             <Button
               className="h-10 px-4"
@@ -887,13 +966,20 @@ export function Raadspel({ data, update }: WidgetProps) {
       </div>
 
       {/* foto en kaart */}
-      <div className={cn("relative min-h-0 flex-1", breed ? "grid grid-cols-[3fr_2fr]" : "flex")}>
+      <div className={cn("relative min-h-0 flex-1", breed ? "grid grid-cols-2" : "flex")}>
         {(breed || paneel === "foto") && (
           <div className="relative min-h-0 min-w-0 flex-1">{foto}</div>
         )}
         {(breed || paneel === "kaart") && (
           <div className={cn("relative min-h-0 min-w-0 flex-1", breed && "border-l border-border")}>
             {kaart}
+          </div>
+        )}
+        {zoeken && (
+          <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/60">
+            <div className="rounded-xl border bg-card px-4 py-2 shadow-lg">
+              <Wacht />
+            </div>
           </div>
         )}
         {fout && (
@@ -914,7 +1000,7 @@ export function Raadspel({ data, update }: WidgetProps) {
               className="mr-1 inline-block h-3 w-3 rounded-full align-middle"
               style={{ background: ANTWOORD }}
             />
-            Bij {plek.plaats}, {plek.land}
+            In de buurt van {plek.plaats}, {plek.land}
           </span>
           {teams.map((t) => {
             const g = spel.gokken[t];

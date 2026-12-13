@@ -28,11 +28,11 @@ export function afstandKm(a: LatLon, b: LatLon): number {
   return 2 * AARDSTRAAL_KM * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
-/** Punten per ronde: binnen 25 km de volle 1000, daarna zakt het geleidelijk (500 km ≈ 790, 2000 km ≈ 370). */
+/** Punten per ronde: binnen 25 km de volle 1000, daarna zakt het geleidelijk (500 km ≈ 850, 2000 km ≈ 520, 4000 km ≈ 260). */
 export function punten(km: number): number {
   if (!Number.isFinite(km) || km < 0) return 0;
   if (km <= 25) return MAX_PUNTEN;
-  return Math.round(MAX_PUNTEN * Math.exp(-(km - 25) / 2000));
+  return Math.round(MAX_PUNTEN * Math.exp(-(km - 25) / 3000));
 }
 
 /** Afstand leesbaar voor het bord: "850 m", "12 km", "1.240 km". */
@@ -73,7 +73,8 @@ export interface RaadPlek {
   id: string;
   lat: number;
   lon: number;
-  beeld: string; // equirectangulaire 360°-foto (of gewone foto als pano false)
+  beeld: string; // equirectangulaire 360°-foto, 2048 px (snel)
+  groot?: string | undefined; // origineel, voor scherpte op grote schermen
   pano: boolean;
   maker: string;
   link: string; // pagina op mapillary.com
@@ -85,6 +86,7 @@ interface MlyBeeld {
   id: string;
   is_pano?: boolean;
   thumb_2048_url?: string;
+  thumb_original_url?: string;
   computed_geometry?: { coordinates: [number, number] };
   geometry?: { coordinates: [number, number] };
   creator?: { username?: string };
@@ -118,10 +120,10 @@ async function probeer(
   fetchFn: typeof fetch,
 ): Promise<RaadPlek | null> {
   const vak = zoekVak(start[2], start[3], rnd);
-  const u = `${MAPILLARY_API}?access_token=${encodeURIComponent(token)}&fields=id,is_pano,thumb_2048_url,computed_geometry,geometry,creator&is_pano=true&limit=25&bbox=${vak.map((v) => v.toFixed(5)).join(",")}`;
+  const u = `${MAPILLARY_API}?access_token=${encodeURIComponent(token)}&fields=id,is_pano,thumb_2048_url,thumb_original_url,computed_geometry,geometry,creator&is_pano=true&limit=25&bbox=${vak.map((v) => v.toFixed(5)).join(",")}`;
   let json: { data?: MlyBeeld[] } | null = null;
   try {
-    const r = await fetchFn(u);
+    const r = await fetchFn(u, { referrerPolicy: "no-referrer" });
     if (r.status === 401 || r.status === 403) throw new Error("sleutel-fout");
     if (r.ok) json = await r.json();
   } catch (e) {
@@ -135,6 +137,7 @@ async function probeer(
     lat,
     lon,
     beeld: b.thumb_2048_url!,
+    groot: b.thumb_original_url,
     pano: !!b.is_pano,
     maker: b.creator?.username ?? "",
     link: `https://www.mapillary.com/app/?pKey=${b.id}`,
@@ -189,13 +192,15 @@ export async function verversBeeld(
   id: string,
   token = MAPILLARY_TOKEN,
   fetchFn: typeof fetch = (...a) => fetch(...a),
-): Promise<string | null> {
+): Promise<{ beeld: string; groot?: string | undefined } | null> {
   try {
     const r = await fetchFn(
-      `https://graph.mapillary.com/${encodeURIComponent(id)}?access_token=${encodeURIComponent(token)}&fields=thumb_2048_url`,
+      `https://graph.mapillary.com/${encodeURIComponent(id)}?access_token=${encodeURIComponent(token)}&fields=thumb_2048_url,thumb_original_url`,
+      { referrerPolicy: "no-referrer" },
     );
     if (!r.ok) return null;
-    return ((await r.json()) as { thumb_2048_url?: string }).thumb_2048_url ?? null;
+    const j = (await r.json()) as { thumb_2048_url?: string; thumb_original_url?: string };
+    return j.thumb_2048_url ? { beeld: j.thumb_2048_url, groot: j.thumb_original_url } : null;
   } catch {
     return null;
   }
