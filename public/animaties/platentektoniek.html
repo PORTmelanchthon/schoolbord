@@ -101,7 +101,7 @@
     <g id="namen"></g>
     <g id="voorbeelden"></g>
   </svg>
-  <div class="kaart caption" id="cap">Platentektoniek<small>Zet lagen aan onder “vinkjes”. Klik op een plaatgrens of een rode vulkaan voor uitleg. Zoom met + en − of met twee vingers.</small></div>
+  <div class="kaart caption" id="cap">Platentektoniek<small>Zet de lagen één voor één aan onder “vinkjes”. Klik op een plaatgrens of een rode vulkaan voor uitleg. Zoom met + en − of met twee vingers.</small></div>
   <div class="kaart info" id="info" hidden aria-live="polite"><button class="x" id="info_x" aria-label="Uitleg sluiten">×</button><div id="info_in"></div></div>
   <div class="keuzes" id="keuzes" role="group" aria-label="Welke lagen laat je zien?">
     <button class="inklap" id="b_k" aria-expanded="true">▾ vinkjes</button>
@@ -116,10 +116,10 @@
     <label class="chip sub"><input type="checkbox" class="soort" id="o_onz" data-s="onz"><span class="vink"></span><span class="lijn stip" style="--c:var(--onz)"></span>onzeker</label>
     <label class="chip" title="Toets 4"><input type="checkbox" id="o_pijlen"><span class="vink"></span>plaatbeweging <span class="leg"><i style="width:.7em"></i>&lt;5 <i style="width:1.1em;height:4px"></i>5–10 <i style="width:1.5em;height:5px"></i>&gt;10 cm</span></label>
     <div class="kop">Bevingen (M&gt;6, 1971–2016) en vulkanen (actief = sinds 2000)</div>
-    <label class="chip" title="Toets 5"><input type="checkbox" id="o_bevingen"><span class="vink"></span>aardbevingen <span class="leg"><b style="width:.35em;height:.35em"></b>6 <b style="width:.55em;height:.55em"></b>7 <b style="width:.8em;height:.8em"></b>8+</span></label>
+    <label class="chip" title="Toets 5"><input type="checkbox" id="o_bevingen"><span class="vink"></span>aardbevingen 1971–2016 <span class="leg"><b style="width:.35em;height:.35em"></b>6 <b style="width:.55em;height:.55em"></b>7 <b style="width:.8em;height:.8em"></b>8+</span></label>
     <label class="chip" title="Toets 6"><input type="checkbox" id="o_actief"><span class="vink"></span><span class="tri"></span>actieve vulkanen</label>
     <label class="chip" title="Toets 7"><input type="checkbox" id="o_typen"><span class="vink"></span><span class="rood"></span>vulkaantypes</label>
-    <div class="bron">Bronnen: Bird (PB2002), USGS, Smithsonian GVP · <button id="b_src">bekijken</button></div>
+    <div class="bron">Bronnen: Bird (PB2002), USGS, Smithsonian GVP</div>
   </div>
   <div class="knoppen">
     <button class="knop zoom" id="z_uit" aria-label="Uitzoomen" title="Uitzoomen (−)">−</button>
@@ -199,7 +199,7 @@ const VTYPE={
 };
 const VULKAAN={
   "Fagradalsfjall":{naam:"Fagradalsfjall",land:"IJsland",type:"spleet",tekst:"Ligt op de Midden-Atlantische Rug, die dwars door IJsland loopt. Daar gaan de Noord-Amerikaanse en de Euraziatische plaat uit elkaar. Tussen 2021 en 2023 kwam hier dunne lava uit lange spleten."},
-  "Vesuvius":{naam:"Vesuvius",land:"Italië",type:"strato",tekst:"De Afrikaanse plaat schuift hier naar het noorden, tegen de Euraziatische plaat. In het jaar 79 begroef een uitbarsting de stad Pompeii onder as. Rond de vulkaan, onder andere in Napels, wonen nu heel veel mensen."},
+  "Vesuvius":{naam:"Vesuvius",land:"Italië",type:"strato",tekst:"De Afrikaanse plaat duikt hier onder Italië, dat op de Euraziatische plaat ligt (subductie). In het jaar 79 begroef een uitbarsting de stad Pompeii onder as. Rond de vulkaan, onder andere in Napels, wonen nu heel veel mensen."},
   "Santorini":{naam:"Santorini",land:"Griekenland",type:"caldera",tekst:"De Afrikaanse plaat duikt hier onder de Euraziatische plaat. Rond 1600 voor Christus was er een enorme uitbarsting. De top van de vulkaan stortte in en de zee stroomde de kom in. De eilanden vormen de rand van die caldera."},
   "Sao Jorge":{naam:"São Jorge (Azoren)",land:"Portugal",type:"spleet",tekst:"De Azoren liggen bij de Midden-Atlantische Rug, waar de Noord-Amerikaanse, Euraziatische en Afrikaanse plaat bij elkaar komen. Het eiland São Jorge is een lange rug van spleetvulkanen."},
   "Mauna Loa":{naam:"Mauna Loa (Hawaï)",land:"Verenigde Staten",type:"schild",tekst:"Ligt midden op de Pacifische plaat, ver van een plaatgrens. Hier stijgt heet gesteente op uit de mantel: een hotspot. De plaat schuift over de hotspot heen, zo ontstond een hele rij eilanden. Mauna Loa is de grootste actieve vulkaan op aarde."},
@@ -213,7 +213,7 @@ const VULKAAN={
   "Krakatau":{naam:"Krakatau",land:"Indonesië",type:"caldera",tekst:"De Indisch-Australische plaat duikt hier onder de Euraziatische plaat. In 1883 explodeerde de vulkaan en stortte het eiland in. De vloedgolven kostten aan meer dan 36.000 mensen het leven. Sinds 1927 groeit in de caldera een nieuwe vulkaan: Anak Krakatau."},
   "Semeru":{naam:"Semeru",land:"Indonesië",type:"strato",tekst:"De hoogste berg van Java. De Indisch-Australische plaat duikt hier onder de Euraziatische plaat. De vulkaan is al tientallen jaren bijna altijd actief."},
   "Tambora":{naam:"Tambora",land:"Indonesië",type:"strato",tekst:"In 1815 was hier de grootste uitbarsting uit de geschreven geschiedenis. Door de as in de lucht werd 1816 in Europa en Noord-Amerika ‘het jaar zonder zomer’, met mislukte oogsten."},
-  "Hunga Tonga-Hunga Ha'apai":{naam:"Hunga Tonga-Hunga Haʻapai",land:"Tonga",type:"caldera",tekst:"Een vulkaan grotendeels onder zee. De Pacifische plaat duikt hier onder de plaat van Tonga (subductie). In januari 2022 was er een enorme explosie: de drukgolf ging een paar keer rond de hele aarde."},
+  "Hunga Tonga-Hunga Ha'apai":{naam:"Hunga Tonga-Hunga Haʻapai",land:"Tonga",type:"caldera",tekst:"Een vulkaan grotendeels onder zee. De Pacifische plaat duikt hier onder de Indisch-Australische plaat (subductie). Precies hier ligt een kleine aparte plaat, de Tongaplaat. In januari 2022 was er een enorme explosie: de drukgolf ging een paar keer rond de hele aarde."},
 };
 const GRENS={
   SUB:{t:"Convergente plaatgrens: subductie",s:"con",x:"Twee platen bewegen naar elkaar toe. De zware oceanische plaat duikt onder de andere plaat de mantel in. Daar ontstaat een diepe trog in de oceaan. Er zijn veel zware aardbevingen, ook diep in de aarde. Een eindje van de grens ontstaan vulkanen.",sc:"SUB"},
@@ -223,7 +223,7 @@ const GRENS={
   CRB:{t:"Divergente plaatgrens: slenk",s:"div",x:"Een plaat scheurt op het land uit elkaar. Het middenstuk zakt weg, zo ontstaat een lang dal: een slenk. Er zijn aardbevingen en vulkanen. Over miljoenen jaren kan hier een nieuwe oceaan ontstaan.",sc:"CRB"},
   OTF:{t:"Transforme plaatgrens",s:"tra",x:"Twee platen schuiven langs elkaar. Er komt geen korst bij en er verdwijnt geen korst. De platen haken vast en schieten dan ineens los: dat geeft aardbevingen. In de oceaan verbinden deze breuken de stukken van een oceanische rug.",sc:"TRA"},
   CTF:{t:"Transforme plaatgrens op het land",s:"tra",x:"Twee platen schuiven langs elkaar. De platen haken vast en schieten dan ineens los: dat geeft zware aardbevingen. Een bekend voorbeeld is de San Andreasbreuk in Californië.",sc:"TRA"},
-  onz:{t:"Onzekere plaatgrens",s:"onz",x:"Wetenschappers weten hier nog niet zeker of, en waar precies, een plaatgrens loopt. De korst vervormt over een brede strook. Een voorbeeld is de Oost-Afrikaanse Slenk, waar Afrika langzaam uit elkaar scheurt.",sc:"ONZ"},
+  onz:{t:"Onzekere plaatgrens",s:"onz",x:"Hier is de grens tussen de Afrikaanse en de Somalische plaat nog niet scherp. Afrika scheurt hier langzaam uit elkaar, maar over een brede strook. Waar de grens precies loopt, weten wetenschappers nog niet zeker.",sc:"ONZ"},
 };
 const KANT={"Nyamulagira":"l","Krakatau":"l","Semeru":"o","Tambora":"r","Hunga Tonga-Hunga Ha'apai":"l","Santorini":"r","Vesuvius":"r","Sao Jorge":"l","Meru":"r"};
 const komma=v=>v.toLocaleString("nl-NL",{maximumFractionDigits:1});
@@ -374,7 +374,7 @@ $("b_all").onclick=()=>{document.querySelectorAll(".chip input").forEach(i=>i.ch
 const kap=$("keuzes");
 $("b_k").onclick=()=>{const d=kap.classList.toggle("dicht");$("b_k").textContent=(d?"▸":"▾")+" vinkjes";$("b_k").setAttribute("aria-expanded",String(!d));};
 if(innerWidth<600||innerHeight<420)$("b_k").click();
-const bronnen=()=>$("m_src").classList.add("on");$("b_src").onclick=bronnen;$("b_src2").onclick=bronnen;
+const bronnen=()=>$("m_src").classList.add("on");$("b_src2").onclick=bronnen;
 document.querySelectorAll(".modal").forEach(m=>{m.addEventListener("click",e=>{if(e.target===m||e.target.classList.contains("close"))m.classList.remove("on");});});
 const TOETS={"1":"platen","2":"namen","4":"pijlen","5":"bevingen","6":"actief","7":"typen"};
 document.addEventListener("keydown",e=>{

@@ -24,7 +24,8 @@ const HOOFD = {
 };
 const hoofd = (c) => HOOFD[c] ?? c;
 // Grenzen binnen een samengevoegde plaat die wel getoond worden als "onzekere plaatgrens".
-const ONZEKER = new Set(["AF-SO", "SO-AF", "AM-EU", "EU-AM", "AM-YA", "YA-AM", "YA-EU", "EU-YA", "YA-SU", "SU-YA", "AM-OK", "OK-AM"]);
+// Alleen de grens Afrika-Somalië (Oost-Afrikaanse Slenk) als onzeker; grenzen tussen samengevoegde platen worden niet getekend.
+const ONZEKER = new Set(["AF-SO", "SO-AF"]);
 
 const NAAM = {
   AF: "Afrikaanse plaat", AN: "Antarctische plaat", AR: "Arabische plaat", IA: "Indisch-Australische plaat",
