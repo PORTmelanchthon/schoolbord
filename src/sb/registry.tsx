@@ -122,8 +122,8 @@ const defs: WidgetDef[] = [
   { type: "kaarten", categorie: "ak", naam: "Kaarten", icoon: Map, kleur: "#0E7490", size: { w: 720, h: 520 }, min: { w: 360, h: 320 }, component: Kaarten, verborgen: true,
     defaults: () => ({ type: "staatkundig", gebied: "europa", namen: true }) },
   { type: "stl", categorie: "hulp", naam: "3D-viewer", icoon: Box, kleur: "#0EA5A4", size: { w: 520, h: 420 }, min: { w: 300, h: 260 }, component: StlViewer, omschrijving: "STL draaien en zoomen", defaults: () => ({ has: false, wire: false }) },
-  { type: "periodiek", categorie: "overig", naam: "Periodiek systeem", icoon: Atom, kleur: "#7C5CFF", size: { w: 760, h: 500 }, min: { w: 420, h: 300 }, component: Periodiek, verborgen: true, omschrijving: "Scheikunde: elementen en toetsmodus", defaults: () => ({ sel: null, blind: false, filter: null }) },
-  { type: "tijdvakken", categorie: "overig", naam: "10 Tijdvakken", icoon: Landmark, kleur: "#B45309", size: { w: 760, h: 460 }, min: { w: 420, h: 320 }, component: Tijdvakken, verborgen: true, omschrijving: "Geschiedenis: tijdvakken en jaartallen", defaults: () => ({ sel: null, items: [] }) },
+  { type: "periodiek", categorie: "ak", naam: "Periodiek systeem", icoon: Atom, kleur: "#7C5CFF", size: { w: 760, h: 500 }, min: { w: 420, h: 300 }, component: Periodiek, verborgen: true, omschrijving: "Scheikunde: elementen en toetsmodus", defaults: () => ({ sel: null, blind: false, filter: null }) },
+  { type: "tijdvakken", categorie: "ak", naam: "10 Tijdvakken", icoon: Landmark, kleur: "#B45309", size: { w: 760, h: 460 }, min: { w: 420, h: 320 }, component: Tijdvakken, verborgen: true, omschrijving: "Geschiedenis: tijdvakken en jaartallen", defaults: () => ({ sel: null, items: [] }) },
 ];
 
 const OMSCHRIJVING: Record<string, string> = {
