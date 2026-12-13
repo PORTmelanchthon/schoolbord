@@ -1,5 +1,7 @@
 # Bron van het 3D-lichaamsmodel
 
+## Man (map anatomie/)
+
 - Geometrie en Engelse namen: **BodyParts3D 4.0**, (c) The Database Center for Life Science (DBCLS),
   licentie CC BY 4.0 — https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html
 - Voor de browser vereenvoudigd door **Human Atlas** (https://github.com/ashemag/human-atlas), MIT-licentie:
@@ -25,6 +27,12 @@
   > LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
   > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
   > SOFTWARE.
+
+## Vrouw (map anatomie/vrouw/)
+- Geometrie en Engelse namen: **HuBMAP 3D Reference Organ Set for Female, v1.5**,
+  HuBMAP Consortium, licentie CC BY 4.0 — https://doi.org/10.48539/HBM352.BTSQ.586
+- Voor de browser omgezet door Human Atlas (zie hierboven, MIT-licentie).
+- Let op: dit model heeft een onvolledig skelet (alleen wervelkolom, bekken en benen) en bijna geen spieren.
 
 ## Aanpassingen voor Schoolbord
 - Onderdelen verdeeld over één bestand per stelsel; posities en normalen compacter opgeslagen.

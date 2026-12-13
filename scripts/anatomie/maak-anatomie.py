@@ -14,19 +14,22 @@ from array import array
 from pathlib import Path
 
 BRON, DOEL = Path(sys.argv[1]), Path(sys.argv[2])
+# Derde argument "vrouw": HuBMAP 3D Reference Organ Set for Female v1.5 (CC BY 4.0), zoals Human Atlas het
+# eerder meeleverde (git-geschiedenis van human-atlas, public/models/atlas-female.json).
+VROUW = len(sys.argv) > 3 and sys.argv[3] == "vrouw"
 
 # ---------- Stelsels zoals de widget ze toont ----------
 STELSELS = {
     "skelet": "Skelet", "spieren": "Spieren", "hart": "Hart", "bloedvaten": "Bloedvaten",
     "zenuwen": "Hersenen en zenuwen", "zintuigen": "Zintuigen", "ademhaling": "Ademhaling",
     "vertering": "Spijsvertering", "uitscheiding": "Uitscheiding", "hormonen": "Hormonen en afweer",
-    "voortplanting": "Voortplanting", "huid": "Huid",
+    "voortplanting": "Voortplanting", "huid": "Huid", "zwangerschap": "Zwangerschap",
 }
 BRON_STELSEL = {
     "skeletal": "skelet", "connective": "skelet", "muscular": "spieren", "cardiac": "hart",
     "arterial": "bloedvaten", "venous": "bloedvaten", "nervous": "zenuwen", "sensory": "zintuigen",
     "respiratory": "ademhaling", "digestive": "vertering", "urinary": "uitscheiding",
-    "endocrine": "hormonen", "lymphatic": "hormonen", "reproductive": "voortplanting", "integumentary": "huid",
+    "endocrine": "hormonen", "lymphatic": "hormonen", "reproductive": "voortplanting", "integumentary": "huid", "pregnancy": "zwangerschap",
 }
 
 RANG = {"first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5, "sixth": 6, "seventh": 7,
@@ -35,6 +38,83 @@ RANG = {"first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5, "sixth": 6
 def rang(n: str) -> str:
     m = re.search(r"\b(" + "|".join(RANG) + r")\b", n)
     return str(RANG[m.group(1)]) if m else ""
+
+R_EERST = []
+def eerst(pat, orgaan, detail=None, stelsel=None):
+    R_EERST.append((re.compile(pat), orgaan, detail, stelsel))
+
+# ---------- Extra regels voor het vrouwelijke model (HuBMAP-namen), gaan voor de rest ----------
+eerst(r"bronchopulmonary segment", "Longen", "longsegment", "ademhaling")
+eerst(r"lung hilus", "Longen", "longwortel (hier gaan bronchiën en bloedvaten de long in)", "ademhaling")
+eerst(r"carina of trachea|trachea cartilage", "Luchtpijp", None, "ademhaling")
+eerst(r"cartilage of .*bronchus|lobar bronchus|segmental bronchus|lingular bronchus|^main bronchus", "Bronchiën", None, "ademhaling")
+eerst(r"epiglottic cartilage", "Strottenhoofd", "strotklepje", "ademhaling")
+eerst(r"mammary|lactiferous|nipple|areola|suspensory ligament of breast", "Borst",
+      lambda n: "melkgang" if "lactiferous" in n else "tepel" if "nipple" in n else "tepelhof" if "areol" in n
+      else "melkklierkwab" if "lobe" in n else "vetweefsel" if "adipose" in n else None, "voortplanting")
+eerst(r"ovary$|^ovary", "Eierstok", None, "voortplanting")
+eerst(r"ovarian ligament|suspensory ligament of ovary|broad ligament|round ligament of uterus|cardinal ligament|uterosacral|mesosalpinx|mesovarium", "Banden van baarmoeder en eierstok", None, "voortplanting")
+eerst(r"uterine tube", "Eileider", lambda n: "trechter met franjes" if ("fimbria" in n or "infundibulum" in n or "ostium" in n) else None, "voortplanting")
+eerst(r"cervix|cervical os|cervicovaginal", "Baarmoeder", "baarmoederhals", "voortplanting")
+eerst(r"uterus|uterine segment|^cornua$|uterovesical", "Baarmoeder", None, "voortplanting")
+eerst(r"^vagina$", "Vagina", None, "voortplanting")
+eerst(r"^skin of body$", "Huid", None, "huid")
+eerst(r"spleen", "Milt", None, "hormonen")
+eerst(r"thymus", "Zwezerik", "thymus", "hormonen")
+eerst(r"lymph", "Lymfeknoop", None, "hormonen")
+eerst(r"palatine tonsil", "Keelamandel", None, "hormonen")
+eerst(r"^caecum$", "Blindedarm", None, "vertering")
+eerst(r"sigmoid colon|flexure of colon|ileocecal valve", "Dikke darm", None, "vertering")
+eerst(r"duoden", "Dunne darm", "twaalfvingerige darm", "vertering")
+eerst(r"^(jejunum|ileum)$", "Dunne darm", None, "vertering")
+eerst(r"vermiform appendix", "Wormvormig aanhangsel", None, "vertering")
+eerst(r"liver|hepatoduodenal|falciform|ligamentum venosum|porta hepatis|^(antero|postero|supero|infero)\w* segment", "Lever", None, "vertering")
+eerst(r"bile duct|hepatic duct|hepatopancreatic|cystic duct", "Galwegen", None, "vertering")
+eerst(r"pancrea", "Alvleesklier", None, "vertering")
+eerst(r"renal pelvis", "Nier", "nierbekken", "uitscheiding")
+eerst(r"calyx", "Nier", "nierkelk", "uitscheiding")
+eerst(r"renal pyramid|renal papilla", "Nier", "niermerg (piramide)", "uitscheiding")
+eerst(r"cortex of kidney|renal column", "Nier", "nierschors", "uitscheiding")
+eerst(r"kidney", "Nier", None, "uitscheiding")
+eerst(r"urinary bladder|ureteral orifice", "Urineblaas", None, "uitscheiding")
+eerst(r"heart left ventricle", "Hart", "linkerkamer", "hart")
+eerst(r"heart right ventricle", "Hart", "rechterkamer", "hart")
+eerst(r"cardiac atrium", "Hart", "boezems", "hart")
+eerst(r"interventricular septum", "Hart", "tussenschot tussen de kamers", "hart")
+eerst(r"spinal cord segment|segment of cervical spinal cord", "Ruggenmerg",
+      lambda n: "halsdeel" if "cervical" in n else "borstdeel" if "thoracic" in n else "lendendeel" if "lumbar" in n else "heiligbeendeel", "zenuwen")
+eerst(r"dura mater", "Hersenvliezen", "harde hersenvlies", "zenuwen")
+eerst(r"cerebell|vermis", "Kleine hersenen", None, "zenuwen")
+eerst(r"pons|pontine|medulla oblongata|midbrain|peduncle|tegment|tectum|colliculus|substantia nigra|red nucleus|periaqueductal", "Hersenstam", None, "zenuwen")
+eerst(r"ventricle|aqueduct|horn of lateral|atrium of lateral|choroid plexus|central canal", "Hersenholten", None, "zenuwen")
+eerst(r"hypothal|\bhth\b|mammillary|preoptic|supraoptic|paraventricular|tuberal", "Hypothalamus", None, "zenuwen")
+eerst(r"thalam|geniculate|nuclear complex|nuclear group|centromedian|pulvinar", "Thalamus", None, "zenuwen")
+eerst(r"zona incerta", "Thalamus", "onder de thalamus", "zenuwen")
+eerst(r"pretectal|inferior olive", "Hersenstam", None, "zenuwen")
+eerst(r"planum|subcallosal|piriform", "Grote hersenen", None, "zenuwen")
+eerst(r"optic (radiation|chiasma|nerve|tract)", "Oogzenuw", None, "zenuwen")
+eerst(r"aqueous humor", "Oog", "oogvocht", "zintuigen")
+eerst(r"humor of .*vitreous", "Oog", "glasachtig lichaam", "zintuigen")
+eerst(r"conjunctiva", "Oog", "bindvlies", "zintuigen")
+eerst(r"ciliary (body|processes)", "Oog", "straallichaam", "zintuigen")
+eerst(r"ciliary muscle", "Oog", "accommodatiespier", "zintuigen")
+eerst(r"fovea|macula", "Oog", "gele vlek", "zintuigen")
+eerst(r"optic disc", "Oog", "blinde vlek", "zintuigen")
+eerst(r"^pupil$", "Oog", "pupil", "zintuigen")
+eerst(r"ora serrata|trabecular meshwork|scleral venous sinus|corneoscleral", "Oog", None, "zintuigen")
+eerst(r"^(cornea|iris|lens|sclera|choroid|retina)$", "Oog", lambda n: {"cornea": "hoornvlies", "iris": "regenboogvlies (iris)", "lens": "lens", "sclera": "harde oogvlies", "choroid": "vaatvlies", "retina": "netvlies"}[n], "zintuigen")
+eerst(r"^(inferior|superior) (oblique|rectus)$|^(lateral|medial) rectus$", "Oogspieren", None, "zintuigen")
+eerst(r"cortex|gyrus|gyri|lobule|sulcus|cuneus|precuneus|operculum|insula|pole|amygd|hippocamp|caudate|putamen|pallidus|claustrum|accumbens|forebrain|septal|fornix|commissure|corpus callosum|stria|olfactory|cingulate|white matter|capsule|paracentral|subiculum|entorhinal|cortical nucleus|basal nucleus|basolateral|basomedial|lateral nucleus|central nucleus|medial nucleus|transition area|periamygdaloid", "Grote hersenen", None, "zenuwen")
+eerst(r"vertebra|vertebral bone", "Wervelkolom", lambda n: ("halswervel " if "cervical" in n else "borstwervel " if "thoracic" in n else "lendenwervel " if "lumbar" in n else "wervel ") + (re.findall(r"\d+", n) or [""])[0], "skelet")
+eerst(r"fused sacrum", "Wervelkolom", "heiligbeen", "skelet")
+eerst(r"^coccyx$", "Wervelkolom", "staartbeen", "skelet")
+eerst(r"cruciate|collateral ligament|articular disk of knee|anterolateral ligament of knee|enthesis|patellar ligament|perichondular", "Kniegewricht", None, "skelet")
+eerst(r"femur|condyle", "Dijbeen", None, "skelet")
+eerst(r"compact bone tissue|trabecular bone tissue", "Botweefsel", None, "skelet")
+eerst(r"vein of heart|vein of left atrium|marginal (vein|artery)$", "Kransvaten", lambda n: "kransslagader" if "artery" in n else "kransader", "hart")
+eerst(r"ophthalmic|retinal (artery|vein)|ciliary artery", "Bloedvaten van het oog", None, "bloedvaten")
+eerst(r"uterine (artery|vein)", "Bloedvaten van de baarmoeder", None, "bloedvaten")
+eerst(r"tendon of .*quadriceps", "Band of pees", "pees van de quadriceps", "spieren")
 
 # Regels: (regex op de Engelse naam zonder links/rechts, orgaan, detail of None, stelsel of None)
 # Eerste regel die past wint. detail mag een functie zijn.
@@ -288,11 +368,13 @@ def vertaal(naam: str):
     if m: zijde = "links" if m.group(1) == "left" else "rechts"
     elif re.search(r"\bof left\b|\bleft (lens|eye)", n): zijde = "links"
     elif re.search(r"\bof right\b", n): zijde = "rechts"
-    kaal = re.sub(r"\b(left|right) ", "", n)
+    m2 = re.search(r"\((left|right)\)", n)
+    if m2 and not zijde: zijde = "links" if m2.group(1) == "left" else "rechts"
+    kaal = re.sub(r"\s*\((left|right)\)", "", re.sub(r"\b(left|right) ", "", n)).strip()
     # Bloedvaten herken je aan het woord; zo komen spieren (digastricus, puborectalis) en botten
     # (middenhandsbeentjes) niet bij de vaten en hersenslagaders niet bij de hersenen terecht.
-    vat = bool(VAT.search(n))
-    for pat, orgaan, det, stelsel in R:
+    vat = bool(VAT.search(n)) and not re.search(r"lactiferous sinus|scleral venous sinus", n)
+    for pat, orgaan, det, stelsel in (R_EERST if VROUW else []) + R:
         if vat != (stelsel == "bloedvaten" or orgaan == "Kransvaten"):
             continue
         if pat.search(n) or pat.search(kaal):
@@ -306,11 +388,16 @@ FALLBACK = {"spieren": "Spier", "skelet": "Bot", "bloedvaten": "Bloedvat", "zenu
 
 
 def main():
-    atlas = json.loads((BRON / "public/models/atlas.json").read_text())
+    atlas = json.loads((BRON / "public/models" / ("atlas-female.json" if VROUW else "atlas.json")).read_text())
     chunks = [(BRON / "public/models" / Path(c["url"]).name).read_bytes() for c in atlas["chunks"]]
     per = {s: [] for s in STELSELS}
     onvertaald = []
     for p in atlas["parts"]:
+        if p["system"] == "pregnancy":
+            n = p["name"].lower()
+            orgaan = "Vruchtvlies" if "amnion" in n else "Navelstreng" if "umbilical" in n else "Placenta"
+            per["zwangerschap"].append((p, orgaan, None, ""))
+            continue
         orgaan, detail, stelsel, zijde = vertaal(p["name"])
         stelsel = stelsel or BRON_STELSEL[p["system"]]
         if orgaan is None:
@@ -318,8 +405,10 @@ def main():
             onvertaald.append(f'{stelsel}: {p["name"]}')
         per[stelsel].append((p, orgaan, detail, zijde))
     DOEL.mkdir(parents=True, exist_ok=True)
-    index = {"bron": "BodyParts3D 4.0 (DBCLS, CC BY 4.0) via Human Atlas (MIT)", "stelsels": []}
+    index = {"bron": ("HuBMAP 3D Reference Organ Set for Female v1.5 (CC BY 4.0) via Human Atlas (MIT)" if VROUW
+                      else "BodyParts3D 4.0 (DBCLS, CC BY 4.0) via Human Atlas (MIT)"), "stelsels": []}
     for s, lijst in per.items():
+        if not lijst: continue
         buf = bytearray(); delen = []
         for p, orgaan, detail, zijde in lijst:
             raw = chunks[p["chunk"]]
@@ -346,7 +435,9 @@ def main():
                  "b": [list(lo), list(hi)]}
             if detail: d["d"] = detail
             if zijde and s != "hart": d["z"] = zijde
-            if p["system"] in ("arterial", "venous") and s in ("bloedvaten", "hart"): d["v"] = "s" if p["system"] == "arterial" else "a"
+            nl = p["name"].lower()
+            if s in ("bloedvaten", "hart") and VAT.search(nl):
+                d["v"] = "s" if re.search(r"arter|aorta|trunk", nl) else "a"
             delen.append(d)
         while len(buf) % 4: buf.append(0)
         naam = f"{s}.bin.gz"
