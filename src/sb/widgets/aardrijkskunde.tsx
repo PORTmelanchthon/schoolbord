@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState,useId} from 'react';
-import {Layers,Plus,Minus,RotateCcw,X,Eye,EyeOff,Target,Pause,Play,Check,Globe,Map as MapIcon,CirclePlay,Compass,ChevronDown} from 'lucide-react';
+import {Layers,Plus,Minus,RotateCcw,X,Eye,EyeOff,Target,Pause,Play,Check,Globe,Map as MapIcon,CirclePlay,ChevronDown} from 'lucide-react';
 import type {ReactNode} from 'react';
 import {Button} from '@/components/ui/button';
 import {cn} from '@/lib/utils';
@@ -74,14 +74,14 @@ function GeoAnimaties({vak}:{vak:ReactNode}) {
  const [wrapRef,setWrapRef]=useState<HTMLDivElement|null>(null);const [fit,setFit]=useState(1);
  useEffect(()=>{if(!keuze||!wrapRef)return;const meet=()=>{const r=wrapRef.getBoundingClientRect();if(r.width&&r.height)setFit(Math.min(r.width/keuze.w,r.height/keuze.h));};meet();const ro=new ResizeObserver(meet);ro.observe(wrapRef);return()=>ro.disconnect();},[keuze,wrapRef]);
  if(!keuze)return null;
- return <AnimationScreen title={keuze.naam} kop={<>{vak}<label className="relative flex min-w-0 shrink items-center"><span className="sr-only">Kies een animatie</span><select value={keuze.id} onChange={e=>{const a=ANIMATIES.find(x=>x.id===e.target.value);if(!a||a.id===keuze.id)return;setKeuze(a);setLaden(true)}} className="h-10 min-w-0 max-w-full cursor-pointer appearance-none truncate rounded-full border bg-background pl-4 pr-9 font-semibold shadow-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" style={{fontSize:'clamp(13px,1.4cqi,18px)'}}>{ANIMATIES.map(a=><option key={a.id} value={a.id}>{a.naam}</option>)}</select><ChevronDown aria-hidden className="pointer-events-none absolute right-3 size-4 opacity-70"/></label></>}>
+ return <AnimationScreen title={keuze.naam} kop={groot=><>{!groot&&vak}<label className="relative flex min-w-0 shrink items-center"><span className="sr-only">Kies een animatie</span><select value={keuze.id} onChange={e=>{const a=ANIMATIES.find(x=>x.id===e.target.value);if(!a||a.id===keuze.id)return;setKeuze(a);setLaden(true)}} className="h-10 min-w-0 max-w-full cursor-pointer appearance-none truncate rounded-full border bg-background pl-4 pr-9 font-semibold shadow-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" style={{fontSize:'clamp(13px,1.4cqi,18px)'}}>{ANIMATIES.map(a=><option key={a.id} value={a.id}>{a.naam}</option>)}</select><ChevronDown aria-hidden className="pointer-events-none absolute right-3 size-4 opacity-70"/></label></>}>
  <div ref={setWrapRef} className="relative min-h-40 min-w-0 w-full flex-1 overflow-hidden bg-background">{laden&&<div className="absolute inset-0 z-10 flex items-center justify-center">Animatie laden…</div>}<iframe key={keuze.id} src={keuze.url} title={keuze.naam} className={keuze.responsief?"absolute inset-0 h-full w-full border-0":"absolute left-1/2 top-1/2 border-0"} style={keuze.responsief?undefined:{width:keuze.w,height:keuze.h,transform:`translate(-50%, -50%) scale(${fit})`}} onLoad={()=>setLaden(false)} allowFullScreen/>
  {!keuze.responsief&&<Bron tekst={keuze.bron??"De Geobronnen"} lang={keuze.bron?`Bronnen: ${keuze.bron}.`:"Animatie: De Geobronnen (geobronnen.com)."} href={keuze.bronUrl??keuze.url}/>}</div></AnimationScreen>
 }
 const EDUGIS='https://kaart.edugis.nl/v2/mapbox.html#configurl=maps/world.json';
 function EduGis({vak}:{vak:ReactNode}) {
  const [laden,setLaden]=useState(true);
- return <AnimationScreen title="EduGIS wereldkaart" kop={vak}><div className="relative min-h-64 w-full flex-1 overflow-hidden bg-background">{laden&&<div className="absolute inset-0 z-10 flex items-center justify-center">EduGIS laden…</div>}<iframe src={EDUGIS} title="EduGIS wereldkaart" className="absolute inset-0 h-full w-full border-0" onLoad={()=>setLaden(false)} allow="fullscreen; geolocation" allowFullScreen/>
+ return <AnimationScreen title="EduGIS wereldkaart" kop={groot=>groot?null:vak}><div className="relative min-h-64 w-full flex-1 overflow-hidden bg-background">{laden&&<div className="absolute inset-0 z-10 flex items-center justify-center">EduGIS laden…</div>}<iframe src={EDUGIS} title="EduGIS wereldkaart" className="absolute inset-0 h-full w-full border-0" onLoad={()=>setLaden(false)} allow="fullscreen; geolocation" allowFullScreen/>
  <Bron tekst="EduGIS" lang="Kaart: EduGIS (edugis.nl)." href={EDUGIS}/></div></AnimationScreen>
 }
 function Bron({tekst,lang,href}:{tekst:string;lang:string;href?:string}) {
@@ -94,11 +94,13 @@ function Bron({tekst,lang,href}:{tekst:string;lang:string;href?:string}) {
 }
 
 const TOOL='h-10 shrink-0 gap-1.5 rounded-full px-3';const TOOLF={fontSize:'clamp(13px,1.4cqi,18px)'};
-const VAKKEN:[string,string,typeof Globe][]=[['kaart','Wereld & lagen',Globe],['topografie','Topografie',MapIcon],['animaties','Animaties',CirclePlay],['edugis','EduGIS',Compass]];
+const VAKKEN:[string,string,typeof Globe][]=[['kaart','Wereld & lagen',Globe],['topografie','Topografie',MapIcon],['animaties','Animaties',CirclePlay],['edugis','EduGIS',GisIcoon as unknown as typeof Globe]];
 /** Vaste vakkeuze: altijd links op dezelfde plek, alleen icoontjes op smalle vensters. */
 function VakTabs({tab,setTab}:{tab:string;setTab:(t:string)=>void}) {
  const ref=useRef<HTMLDivElement>(null);
  return <div ref={ref} role="tablist" aria-label="Aardrijkskunde" className="ak-tabs flex shrink-0 items-center gap-0.5 rounded-full bg-muted p-1" onKeyDown={e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;e.preventDefault();const i=VAKKEN.findIndex(v=>v[0]===tab);const next=VAKKEN[(i+(e.key==='ArrowRight'?1:3))%4]![0];setTab(next);requestAnimationFrame(()=>ref.current?.closest('.ak-widget')?.querySelector<HTMLButtonElement>(`[data-tab="${next}"]`)?.focus())}}>
- {VAKKEN.map(([id,naam,Icoon])=>{const aan=tab===id;return <button key={id} type="button" role="tab" data-tab={id} aria-selected={aan} tabIndex={aan?0:-1} aria-label={naam} title={naam} onClick={()=>setTab(id)} className={cn('flex h-9 min-w-10 items-center justify-center gap-1.5 rounded-full px-2.5 font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',aan?'bg-card text-foreground shadow-sm':'text-muted-foreground hover:text-foreground')} style={{fontSize:'clamp(13px,1.4cqi,17px)'}}><Icoon className="size-[1.15em] shrink-0" aria-hidden/><span className={cn('hidden whitespace-nowrap',aan?'@[30rem]:inline':'@[52rem]:inline')}>{naam}</span></button>})}
+ {VAKKEN.map(([id,naam,Icoon])=>{const aan=tab===id;return <button key={id} type="button" role="tab" data-tab={id} aria-selected={aan} tabIndex={aan?0:-1} aria-label={naam} title={naam} onClick={()=>setTab(id)} className={cn('flex h-9 min-w-10 items-center justify-center gap-1.5 rounded-full px-2.5 font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',aan?'bg-card text-foreground shadow-sm':'text-muted-foreground hover:text-foreground')} style={{fontSize:'clamp(13px,1.4cqi,17px)'}}><Icoon className={cn('size-[1.15em] shrink-0',id==='edugis'&&(aan?'@[30rem]:hidden':'@[52rem]:hidden'))} aria-hidden/><span className={cn('hidden whitespace-nowrap',aan?'@[30rem]:inline':'@[52rem]:inline')}>{naam}</span></button>})}
  </div>;
 }
+/** Kompas was niet te raden: in smalle vensters staat er gewoon "GIS". */
+function GisIcoon({className}:{className?:string}) {return <span aria-hidden className={cn(className,'!w-auto text-[0.85em] font-extrabold leading-none tracking-tight')}>GIS</span>}
