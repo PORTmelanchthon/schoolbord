@@ -31,3 +31,15 @@ test("Waar leggie dan? opent met startscherm", async ({ page }) => {
   await expect(page.getByRole("button", { name: /Twee teams/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /Hele klas samen/ })).toBeVisible();
 });
+
+test("Menselijk lichaam opent met stelselknoppen en laadt het model", async ({ page }) => {
+  const kapot: string[] = [];
+  page.on("response", (r) => { if (r.status() >= 400 && /anatomie/.test(r.url())) kapot.push(`${r.status()} ${r.url()}`); });
+  await page.goto("./");
+  await page.getByRole("button", { name: "Widgets" }).first().click();
+  await page.getByRole("button", { name: /Menselijk lichaam/ }).first().click();
+  await expect(page.getByRole("button", { name: "Skelet" })).toBeVisible();
+  await expect(page.getByPlaceholder("Zoek orgaan")).toBeVisible();
+  await page.waitForResponse((r) => r.url().includes("anatomie/skelet.bin.gz"));
+  expect(kapot, kapot.join("\n")).toEqual([]);
+});
