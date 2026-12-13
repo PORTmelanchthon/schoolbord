@@ -54,7 +54,7 @@ export interface Settings {
   logo: string | null; // data URL
   school?: string | undefined; // schoolpreset-id of "eigen"
   leegBordVerborgen?: boolean;
-  dockPlek?: "links" | "rechts" | "onder"; // waar de menubalk staat (standaard links)
+  menuPlek?: "zwevend" | "links" | "rechts" | "onder"; // waar het menu staat (standaard een zwevende knop)
   themakleur?: string | undefined; // globale huisstijl (#hex), geldt voor alle klassen // melding "Een leeg bord voor …" weggeklikt
 }
 

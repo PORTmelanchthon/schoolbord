@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, LayoutGrid, WandSparkles, PenTool, Plus, Search, GripVertical, X } from "lucide-react";
 import { useActiveTab, useBoard } from "../store";
 import { HEADER_H, MOBILE_BP } from "../geometry";
-import { viewW } from "../uiscale";
+import { uiZoom, viewH, viewW } from "../uiscale";
 import { CATEGORIEEN, WIDGET_LIST, type Categorie } from "../registry";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -19,10 +19,12 @@ export function Dock() {
   const [zoek, setZoek] = useState("");
   const floating = useFloatingPosition();
   const tekenPos = useFloatingPosition();
-  const dockPlek = useBoard((s) => s.settings.dockPlek ?? "links");
+  const [snel, setSnel] = useState(false);
+  const menuPlek = useBoard((s) => s.settings.menuPlek ?? "zwevend");
   const [smal, setSmal] = useState(false);
   useEffect(() => { const r = () => setSmal(viewW() < MOBILE_BP); r(); window.addEventListener("resize", r); return () => window.removeEventListener("resize", r); }, []);
-  const opzij = !smal && dockPlek !== "onder" ? dockPlek : null;
+  const opzij = !smal && (menuPlek === "links" || menuPlek === "rechts") ? menuPlek : null;
+  const zweef = !smal && menuPlek === "zwevend";
   const menuRef = useRef<HTMLDivElement>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
 
@@ -48,6 +50,33 @@ export function Dock() {
       setTimeout(() => el?.classList.remove("sb-nieuw"), 1600);
     });
   };
+
+  const tekenbalk = (
+    /* Tekenbalk: los en verschuifbaar met de greep, zodat hij niet over je werk blijft liggen. */
+    <div ref={tekenPos.ref} className={cn("sb-dock-teken fixed bottom-3 left-1/2 z-[60] flex -translate-x-1/2 items-stretch rounded-2xl border bg-card/95 shadow-[var(--sb-shadow)] backdrop-blur-xl", !drawing && "hidden")}
+      style={{ width: "min(720px, calc((100vw/var(--sb-zoom,1)) - 24px))", ...tekenPos.style }}>
+      <Button variant="ghost" aria-label="Tekenbalk verplaatsen" title="Tekenbalk verplaatsen" className="h-auto w-9 shrink-0 touch-none cursor-grab rounded-l-2xl rounded-r-none px-0 text-muted-foreground" {...tekenPos.handle}><GripVertical className="h-5 w-5" /></Button>
+      <div id="sb-draw-tools" className="min-w-0 flex-1" />
+    </div>
+  );
+
+  const picker = menu && createPortal(
+        <WidgetPicker menuRef={menuRef} onClose={() => setMenu(false)}>{pickerInhoud()}</WidgetPicker>, document.body);
+
+  if (zweef) {
+    return (
+      <>
+        <Menuknop open={snel} setOpen={setSnel} drawing={drawing} aantal={tab.widgets.length}
+          items={[
+            { label: "Widgets", icon: LayoutGrid, active: menu, onClick: () => { setSnel(false); setMenu((m) => !m); } },
+            { label: "Tekenen", icon: PenTool, active: drawing, onClick: () => { setSnel(false); setUI({ drawing: !drawing }); } },
+            { label: "Rangschikken", icon: WandSparkles, onClick: () => { setSnel(false); arrangeAll(); } },
+          ]} knopRef={btnRef} />
+        {tekenbalk}
+        {picker}
+      </>
+    );
+  }
 
   if (collapsed && opzij) {
     // ingeklapt aan de zijkant: het lipje blijft aan dezelfde rand
@@ -113,8 +142,6 @@ export function Dock() {
         </>);
   }
 
-  const picker = menu && createPortal(
-        <WidgetPicker menuRef={menuRef} onClose={() => setMenu(false)}>{pickerInhoud()}</WidgetPicker>, document.body);
 
   if (opzij) {
     const Inklap = opzij === "links" ? ChevronLeft : ChevronRight;
@@ -130,12 +157,7 @@ export function Dock() {
             <Inklap className="h-5 w-5" />
           </Button>
         </nav>
-        {/* Tekenbalk: los en verschuifbaar met de greep, zodat hij niet over je werk blijft liggen. */}
-        <div ref={tekenPos.ref} className={cn("sb-dock-teken fixed bottom-3 left-1/2 z-[60] flex -translate-x-1/2 items-stretch rounded-2xl border bg-card/95 shadow-[var(--sb-shadow)] backdrop-blur-xl", !drawing && "hidden")}
-          style={{ width: "min(720px, calc((100vw/var(--sb-zoom,1)) - 200px))", ...tekenPos.style }}>
-          <Button variant="ghost" aria-label="Tekenbalk verplaatsen" title="Tekenbalk verplaatsen" className="h-auto w-9 shrink-0 touch-none cursor-grab rounded-l-2xl rounded-r-none px-0 text-muted-foreground" {...tekenPos.handle}><GripVertical className="h-5 w-5" /></Button>
-          <div id="sb-draw-tools" className="min-w-0 flex-1" />
-        </div>
+        {tekenbalk}
         {picker}
       </>
     );
@@ -196,3 +218,60 @@ const DockBtn = forwardRef<HTMLButtonElement, { active?: boolean; onClick: () =>
   ),
 );
 DockBtn.displayName = "DockBtn";
+
+/* Zwevende menuknop: doorschijnend, overal neer te zetten (plek blijft bewaard). Tik = menuutje, slepen = verplaatsen. */
+type MenuItem = { label: string; icon: typeof Plus; active?: boolean; onClick: () => void };
+const KNOP = 60;
+function Menuknop({ open, setOpen, drawing, aantal, items, knopRef }: { open: boolean; setOpen: (v: boolean) => void; drawing: boolean; aantal: number; items: MenuItem[]; knopRef: React.RefObject<HTMLButtonElement | null> }) {
+  const [pos, setPos] = useState<{ fx: number; fy: number }>(() => {
+    try { const p = JSON.parse(localStorage.getItem("schoolbord:menuknop") ?? ""); if (typeof p?.fx === "number" && typeof p?.fy === "number") return p; } catch { /* standaardplek */ }
+    return { fx: 0, fy: 1 };
+  });
+  const [maat, setMaat] = useState({ w: 1280, h: 720 });
+  useEffect(() => { const r = () => setMaat({ w: viewW(), h: viewH() }); r(); window.addEventListener("resize", r); return () => window.removeEventListener("resize", r); }, []);
+  const vrijW = maat.w - KNOP - 24, vrijH = maat.h - HEADER_H - KNOP - 24;
+  const x = 12 + pos.fx * vrijW, y = HEADER_H + 12 + pos.fy * vrijH;
+  const sleep = useRef<{ px: number; py: number; x: number; y: number; bewogen: boolean } | null>(null);
+  const paneel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const weg = (e: PointerEvent) => { if (!paneel.current?.contains(e.target as Node) && !knopRef.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("pointerdown", weg); document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", weg); document.removeEventListener("keydown", esc); };
+  }, [open, setOpen, knopRef]);
+  const rechts = x > maat.w / 2, onder = y > (maat.h + HEADER_H) / 2;
+  return (
+    <>
+      <button ref={knopRef} type="button" aria-label="Menu" aria-haspopup="menu" aria-expanded={open} title="Menu (sleep om te verplaatsen)"
+        className={cn("sb-menuknop fixed z-[65] flex touch-none select-none items-center justify-center rounded-full border shadow-[var(--sb-shadow)] backdrop-blur-md transition-[background-color,opacity,transform] active:scale-95",
+          open || drawing ? "bg-primary text-primary-foreground opacity-100" : "bg-card/55 text-foreground opacity-80 hover:bg-card/90 hover:opacity-100")}
+        style={{ left: x, top: y, width: KNOP, height: KNOP }}
+        onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); sleep.current = { px: e.clientX, py: e.clientY, x, y, bewogen: false }; }}
+        onPointerMove={(e) => {
+          const s = sleep.current; if (!s) return;
+          const k = uiZoom(), dx = (e.clientX - s.px) / k, dy = (e.clientY - s.py) / k;
+          if (!s.bewogen && Math.hypot(dx, dy) < 6) return;
+          s.bewogen = true;
+          setPos({ fx: Math.max(0, Math.min(1, (s.x + dx - 12) / vrijW)), fy: Math.max(0, Math.min(1, (s.y + dy - HEADER_H - 12) / vrijH)) });
+        }}
+        onPointerUp={() => { const s = sleep.current; sleep.current = null; if (!s) return; if (s.bewogen) { setPos((p) => { localStorage.setItem("schoolbord:menuknop", JSON.stringify(p)); return p; }); } else setOpen(!open); }}
+        onPointerCancel={() => { sleep.current = null; }}
+        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(!open); } }}>
+        {drawing && !open ? <PenTool className="h-7 w-7" /> : <LayoutGrid className="h-7 w-7" strokeWidth={1.75} />}
+        {aantal > 0 && !open && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-foreground px-1 text-[11px] font-semibold text-background">{aantal}</span>}
+      </button>
+      {open && (
+        <div ref={paneel} role="menu" aria-label="Menu" className="sb-pop fixed z-[66] flex flex-col gap-1 rounded-2xl border bg-card/95 p-1.5 shadow-[var(--sb-shadow)] backdrop-blur-xl"
+          style={{ [rechts ? "right" : "left"]: rechts ? maat.w - x + 8 : x + KNOP + 8, [onder ? "bottom" : "top"]: onder ? maat.h - y - KNOP : y }}>
+          {items.map((it) => (
+            <button key={it.label} type="button" role="menuitem" onClick={it.onClick} aria-pressed={it.active}
+              className={cn("flex h-12 min-w-44 items-center gap-3 rounded-xl px-3 text-left text-[15px] font-medium transition", it.active ? "bg-primary/10 text-primary" : "text-foreground hover:bg-muted")}>
+              <it.icon className="h-5 w-5" strokeWidth={1.75} />{it.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}

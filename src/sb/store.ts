@@ -87,7 +87,7 @@ export function validateState(x: unknown): BoardState | null {
       logo: typeof s.logo === "string" ? s.logo : null,
       school: typeof s.school === "string" ? s.school : undefined,
       leegBordVerborgen: s.leegBordVerborgen === true,
-      dockPlek: s.dockPlek === "rechts" || s.dockPlek === "onder" ? s.dockPlek : "links",
+      menuPlek: s.menuPlek === "links" || s.menuPlek === "rechts" || s.menuPlek === "onder" ? s.menuPlek : "zwevend",
       themakleur: typeof s.themakleur === "string" && /^#[0-9a-f]{6}$/i.test(s.themakleur) ? s.themakleur : undefined,
     },
     tabs,
@@ -130,8 +130,14 @@ export function dockOpzij(): "links" | "rechts" | null {
   if (typeof window === "undefined" || viewW() < MOBILE_BP) return null;
   const s = useBoard.getState();
   if (s.dockCollapsed) return null;
-  const plek = s.settings.dockPlek ?? "links";
-  return plek === "onder" ? null : plek;
+  const plek = s.settings.menuPlek ?? "zwevend";
+  return plek === "links" || plek === "rechts" ? plek : null;
+}
+
+/** Zwevende menuknop: geen balk, het bord krijgt het hele scherm. */
+export function zwevend() {
+  if (typeof window === "undefined" || viewW() < MOBILE_BP) return false;
+  return (useBoard.getState().settings.menuPlek ?? "zwevend") === "zwevend";
 }
 
 export function boardSize() {
@@ -139,7 +145,7 @@ export function boardSize() {
   const opzij = dockOpzij();
   return {
     w: viewW() - (opzij ? SIDE_W : 0),
-    h: viewH() - HEADER_H - (opzij ? 0 : dockReserve()) - SAFE_BOTTOM - (opzij ? 6 : 0),
+    h: viewH() - HEADER_H - (opzij || zwevend() ? 0 : dockReserve()) - SAFE_BOTTOM - (opzij || zwevend() ? 6 : 0),
     mobile: viewW() < MOBILE_BP,
   };
 }
