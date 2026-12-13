@@ -34,7 +34,7 @@
   .keuzes .chip{min-height:40px;background:rgba(255,255,255,.85);box-shadow:none;font-size:calc(var(--fs)*.72)}
   .keuzes .chip.aan{background:rgba(255,255,255,.95)}
   .pauze{position:absolute;right:10px;bottom:10px;z-index:2;font:inherit;font-size:16px;width:44px;height:44px;border:0;border-radius:10px;background:rgba(255,255,255,.85);color:var(--acc);cursor:pointer}
-  .inklap{font:inherit;font-size:calc(var(--fs)*.62);border:0;border-radius:8px;min-height:32px;padding:0 .6em;background:rgba(255,255,255,.7);color:var(--zacht);cursor:pointer}
+  .inklap{font:inherit;font-size:calc(var(--fs)*.72);font-weight:600;border:0;border-radius:10px;min-height:40px;padding:0 .7em;background:rgba(255,255,255,.85);color:var(--acc);cursor:pointer}
   .keuzes.dicht .chip,.keuzes.dicht .bron{display:none}
   .bron{font-size:11px;color:var(--zacht);padding:2px 4px}
   .bron a{color:inherit}
@@ -168,14 +168,14 @@ el("path",{d:band(T0,TROG-0.002,()=>ZEE,t=>topLinks(t)),fill:"#7fb9e2",opacity:.
 const L1=laag("teksten");
 {let [x,y]=P(-0.28,R+20);tekst(L1,"continentale korst\n(ca. 40 km dik)",x-40,y-84,{maat:22});lijn(L1,x-40,y-32,x-40,y);
  [x,y]=P(-0.02,R+10);tekst(L1,"oceanische korst\n(ca. 5–10 km dik)",x,y-74,{maat:22});lijn(L1,x,y-24,x,y);
- [x,y]=P(-0.11,R-LITHO/2);tekst(L1,"lithosfeer",x+24,y+8,{anker:"start",maat:22});
+ [x,y]=P(-0.07,R-LITHO/2);tekst(L1,"lithosfeer",x+24,y+8,{anker:"start",maat:22});
  [x,y]=P(-0.28,R-LITHO/2);tekst(L1,"lithosfeer",x,y+6,{maat:22});
  [x,y]=P(-0.24,R-80);tekst(L1,"lithosferische\nmantel",x,y,{maat:22});
  [x,y]=P(-0.07,R-112);tekst(L1,"asthenosfeer",x,y,{klas:"vet",maat:24});
  el("path",{d:boog(T0,T1,R-104),stroke:"#c9a46a","stroke-width":1.5,"stroke-dasharray":"3 6",fill:"none",opacity:.8},L1);
  [x,y]=P(0,R-330);tekst(L1,"mantel",x,y,{klas:"groot",maat:34});
  [x,y]=P(0,RKERN-10);tekst(L1,"kern",x,y+60,{klas:"groot",maat:34});
- [x,y]=P(0.4,RKERN+16);tekst(L1,"grens met de kern\nop ca. 2900 km diepte",x+20,y-10,{anker:"start",maat:20});}
+ [x,y]=P(0.4,RKERN+16);tekst(L1,"grens met de kern\nop ca. 2900 km diepte",x+40,y-30,{anker:"start",maat:20});{const [gx,gy]=P(0.4,RKERN);lijn(L1,x+36,y-36,gx,gy);}}
 
 /* ---------- 2. mid-oceanische rug ---------- */
 const L2=laag("rug");
