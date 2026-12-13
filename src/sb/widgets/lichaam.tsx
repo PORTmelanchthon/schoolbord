@@ -12,9 +12,15 @@ import {
 } from "../lichaam3d";
 import { cn } from "@/lib/utils";
 
+/** Standaard aan per model. Bij Vrouw geen skelet: dat is onvolledig (geen schedel, ribben, armen). */
+const STANDAARD: Record<Model, string[]> = {
+  man: ["skelet", "hart", "ademhaling", "vertering", "uitscheiding"],
+  vrouw: ["hart", "ademhaling", "vertering", "uitscheiding", "voortplanting"],
+};
+
 export const lichaamDefaults = () => ({
   model: "man",
-  stelsels: ["skelet", "hart", "ademhaling", "vertering", "uitscheiding"],
+  stelsels: [...STANDAARD.man],
   orgaan: null,
   deel: null,
   alleen: false,
@@ -291,44 +297,60 @@ export function Lichaam({ data, update }: WidgetProps) {
         ref={boven}
         className="pointer-events-none absolute inset-x-2 top-2 flex items-start gap-2"
       >
-        <div className="sb-tool-scroll pointer-events-auto flex min-w-0 flex-1 flex-wrap gap-1.5 @max-[600px]:flex-nowrap @max-[600px]:overflow-x-auto @max-[600px]:pb-1">
-          {STELSELS.filter((s) =>
-            index ? index.stelsels.some((x) => x.id === s.id) : s.id !== "zwangerschap",
-          ).map((s) => {
-            const aan = stelsels.includes(s.id);
-            return (
-              <button
-                key={s.id}
-                onClick={() => zetStelsel(s.id)}
-                aria-pressed={aan}
-                className={cn(
-                  "flex items-center gap-1.5 rounded-full border px-2.5 font-semibold shadow-sm transition !min-h-0",
-                  aan
-                    ? "border-transparent bg-card text-foreground ring-2 ring-primary/70"
-                    : "border-border/70 bg-card/80 text-muted-foreground hover:bg-card",
-                )}
-                style={{
-                  fontSize: "clamp(12px, 2.1cqmin, 22px)",
-                  height: "clamp(42px, 5.6cqmin, 56px)",
-                }}
-              >
-                <span
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
+          <div className="sb-tool-scroll pointer-events-auto flex min-w-0 max-w-full flex-wrap gap-1.5 @max-[600px]:flex-nowrap @max-[600px]:overflow-x-auto @max-[600px]:pb-1">
+            {STELSELS.filter((s) =>
+              index ? index.stelsels.some((x) => x.id === s.id) : s.id !== "zwangerschap",
+            ).map((s) => {
+              const aan = stelsels.includes(s.id);
+              return (
+                <button
+                  key={s.id}
+                  onClick={() => zetStelsel(s.id)}
+                  aria-pressed={aan}
                   className={cn(
-                    "h-3 w-3 shrink-0 rounded-full",
-                    laden.has(s.id) && "animate-pulse",
+                    "flex items-center gap-1.5 rounded-full border px-2.5 font-semibold shadow-sm transition !min-h-0",
+                    aan
+                      ? "border-transparent bg-card text-foreground ring-2 ring-primary/70"
+                      : "border-border/70 bg-card/80 text-muted-foreground hover:bg-card",
                   )}
                   style={{
-                    background:
-                      s.id === "bloedvaten"
-                        ? "linear-gradient(90deg,#C8423A 50%,#3E6FB0 50%)"
-                        : s.kleur,
-                    opacity: aan ? 1 : 0.45,
+                    fontSize: "clamp(12px, 2.1cqmin, 22px)",
+                    height: "clamp(42px, 5.6cqmin, 56px)",
                   }}
-                />
-                {s.naam}
-              </button>
-            );
-          })}
+                >
+                  <span
+                    className={cn(
+                      "h-3 w-3 shrink-0 rounded-full",
+                      laden.has(s.id) && "animate-pulse",
+                    )}
+                    style={{
+                      background:
+                        s.id === "bloedvaten"
+                          ? "linear-gradient(90deg,#C8423A 50%,#3E6FB0 50%)"
+                          : s.kleur,
+                      opacity: aan ? 1 : 0.45,
+                    }}
+                  />
+                  {s.naam}
+                </button>
+              );
+            })}
+          </div>
+          {model === "vrouw" && (
+            <p
+              className="rounded-full bg-amber-50/95 px-3 py-1 leading-snug text-amber-900 shadow-sm"
+              style={{ fontSize: "clamp(12px, 1.8cqmin, 18px)" }}
+            >
+              <span className="@max-[600px]:hidden">
+                Dit model toont vooral de organen in borst, buik en bekken. Schedel, ribben, armen,
+                maag en schildklier zitten alleen in Man.
+              </span>
+              <span className="hidden @max-[600px]:inline">
+                Zonder schedel, ribben, armen en maag
+              </span>
+            </p>
+          )}
         </div>
         <div className="pointer-events-auto relative shrink-0">
           <label
@@ -409,7 +431,14 @@ export function Lichaam({ data, update }: WidgetProps) {
             <button
               key={m}
               onClick={() => {
-                if (m !== model) update({ model: m, orgaan: null, deel: null, alleen: false });
+                if (m !== model)
+                  update({
+                    model: m,
+                    stelsels: [...STANDAARD[m]],
+                    orgaan: null,
+                    deel: null,
+                    alleen: false,
+                  });
               }}
               aria-pressed={model === m}
               className={cn(
