@@ -44,8 +44,8 @@ def regel(pat, orgaan, detail=None, stelsel=None):
 
 # --- Hersenholten en hersenen (in de bron deels bij het hart) ---
 regel(r"central canal of spinal cord", "Ruggenmerg", "centraal kanaal (alleen dit deel zit in het model)", "zenuwen")
-regel(r"(third|fourth|lateral) ventricle$|interventricular foramen|cerebral aqueduct", "Hersenen", "hersenholte (gevuld met hersenvocht)", "zenuwen")
-regel(r"choroid plexus", "Hersenen", "plexus choroideus (maakt hersenvocht)", "zenuwen")
+regel(r"(third|fourth|lateral) ventricle$|interventricular foramen|cerebral aqueduct", "Hersenholten", None, "zenuwen")
+regel(r"choroid plexus", "Hersenholten", "plexus choroideus (maakt hersenvocht)", "zenuwen")
 regel(r"cerebellum|tentorium cerebelli", "Kleine hersenen", None, "zenuwen")
 regel(r"medulla oblongata", "Hersenstam", "verlengde merg", "zenuwen")
 regel(r"^pons$", "Hersenstam", "pons (hersenbrug)", "zenuwen")
@@ -138,7 +138,7 @@ regel(r"duodenum", "Dunne darm", "twaalfvingerige darm", "vertering")
 regel(r"jejunum|ileum$|ileum", "Dunne darm", None, "vertering")
 regel(r"mesentery|mesocolon", "Darmscheil", "houdt de darmen op hun plek", "vertering")
 regel(r"ileocecal", "Dikke darm", "overgang van dunne naar dikke darm", "vertering")
-regel(r"appendix|mesoappendix", "Blindedarm", "wormvormig aanhangsel", "vertering")
+regel(r"appendix|mesoappendix", "Wormvormig aanhangsel", None, "vertering")
 regel(r"ascending colon", "Dikke darm", "opstijgende dikke darm", "vertering")
 regel(r"transverse colon", "Dikke darm", "dwarse dikke darm", "vertering")
 regel(r"descending colon", "Dikke darm", "dalende dikke darm", "vertering")
@@ -236,10 +236,10 @@ regel(r"talus", "Voetwortelbeentjes", "sprongbeen", "skelet")
 regel(r"navicular|cuboid|cuneiform bone", "Voetwortelbeentjes", None, "skelet")
 regel(r"metatarsal bone", "Middenvoetsbeentjes", None, "skelet")
 regel(r"phalanx of .*toe", "Teenkootjes", None, "skelet")
-regel(r"calcaneal tendon", "Achillespees", None, "skelet")
-regel(r"interosseous membrane", "Band of pees", "vlies tussen twee botten", "skelet")
-regel(r"linea alba", "Band of pees", "witte lijn van de buik", "skelet")
-regel(r"ligament|tendon|raphe|retinaculum|iliotibial|membrane|tendinous arch|intermediate tendon", "Band of pees", None, "skelet")
+regel(r"calcaneal tendon", "Achillespees", None, "spieren")
+regel(r"interosseous membrane", "Band of pees", "vlies tussen twee botten", "spieren")
+regel(r"linea alba", "Band of pees", "witte lijn van de buik", "spieren")
+regel(r"ligament|tendon|raphe|retinaculum|iliotibial|membrane|tendinous arch|intermediate tendon", "Band of pees", None, "spieren")
 
 # --- Spieren ---
 SP = [
@@ -278,6 +278,9 @@ for pat, org, det in SP:
     regel(pat, org, det, "spieren")
 
 
+VAT = re.compile(r"\b(arter(y|ies|ial|ia)|veins?|venous|aorta|vena|sinus|trunk|plantar arch|palmar arch)\b")
+
+
 def vertaal(naam: str):
     n = naam.lower().strip()
     zijde = ""
@@ -286,7 +289,12 @@ def vertaal(naam: str):
     elif re.search(r"\bof left\b|\bleft (lens|eye)", n): zijde = "links"
     elif re.search(r"\bof right\b", n): zijde = "rechts"
     kaal = re.sub(r"\b(left|right) ", "", n)
+    # Bloedvaten herken je aan het woord; zo komen spieren (digastricus, puborectalis) en botten
+    # (middenhandsbeentjes) niet bij de vaten en hersenslagaders niet bij de hersenen terecht.
+    vat = bool(VAT.search(n))
     for pat, orgaan, det, stelsel in R:
+        if vat != (stelsel == "bloedvaten" or orgaan == "Kransvaten"):
+            continue
         if pat.search(n) or pat.search(kaal):
             d = det(kaal) if callable(det) else det
             return orgaan, d, stelsel, zijde

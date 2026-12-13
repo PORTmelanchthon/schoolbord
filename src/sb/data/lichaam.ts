@@ -41,7 +41,7 @@ export const STELSELS: StelselInfo[] = [
     naam: "Ademhaling",
     kleur: "#D88C98",
     uitleg:
-      "Via neus, keelholte, strottenhoofd, luchtpijp en bronchiën komt lucht in de longen. Daar vindt de gaswisseling plaats: zuurstof in het bloed, koolstofdioxide eruit.",
+      "Via neus, keelholte, strottenhoofd, luchtpijp en bronchiën komt lucht in de longen. Daar vindt de gaswisseling plaats: zuurstof in het bloed, koolstofdioxide eruit. Het longweefsel zelf zit niet in dit model, alleen de luchtwegen.",
   },
   {
     id: "vertering",
@@ -75,7 +75,7 @@ export const STELSELS: StelselInfo[] = [
     naam: "Hormonen en afweer",
     kleur: "#8DAF79",
     uitleg:
-      "Hormoonklieren geven hormonen af aan het bloed. Milt en zwezerik horen bij het afweersysteem.",
+      "Hormoonklieren geven hormonen af aan het bloed. Milt en zwezerik horen bij het afweersysteem. De schildklier zit niet in dit model.",
   },
   {
     id: "voortplanting",
@@ -100,7 +100,7 @@ export const ORGAAN_KLEUR: Record<string, string> = {
   Alvleesklier: "#E8C47C",
   "Dunne darm": "#EAA88F",
   "Dikke darm": "#C68C66",
-  Blindedarm: "#C68C66",
+  "Wormvormig aanhangsel": "#C68C66",
   Endeldarm: "#B67C58",
   Slokdarm: "#D79A86",
   Tong: "#D7837E",
@@ -117,7 +117,7 @@ export const ORGAAN_KLEUR: Record<string, string> = {
   Hersenstam: "#D4A38A",
   Thalamus: "#E0C07A",
   Hypothalamus: "#E0C07A",
-  Hersenen: "#8FB9D6",
+  Hersenholten: "#8FB9D6",
   Ruggenmerg: "#8FB9D6",
   Oogzenuw: "#E3BE5C",
   Milt: "#7D3B57",
@@ -196,8 +196,8 @@ export const UITLEG: Record<string, string> = {
   "Dikke darm":
     "Neemt water en zouten op uit de onverteerde resten. Bacteriën in de dikke darm maken onder andere vitamine K." +
     ONTBREEKT,
-  Blindedarm:
-    "Het wormvormig aanhangsel aan het begin van de dikke darm. Een ontsteking ervan heet in de volksmond blindedarmontsteking.",
+  "Wormvormig aanhangsel":
+    "De blindedarm is het eerste stukje van de dikke darm. Daaraan hangt het wormvormig aanhangsel; een ontsteking daarvan heet in de volksmond blindedarmontsteking.",
   Endeldarm:
     "Laatste deel van de dikke darm. Hier wordt ontlasting bewaard tot je naar de wc gaat; een kringspier sluit de anus af.",
   Darmscheil:
@@ -253,7 +253,7 @@ export const UITLEG: Record<string, string> = {
     "Regelt onder andere lichaamstemperatuur, honger en dorst, en stuurt de hypofyse aan.",
   Thalamus:
     "Schakelstation dat informatie van de zintuigen doorstuurt naar de juiste plek in de hersenschors.",
-  Hersenen:
+  Hersenholten:
     "In de hersenholten zit hersenvocht. Dat beschermt de hersenen tegen schokken en voert stoffen aan en af.",
   Ruggenmerg:
     "Het ruggenmerg loopt in de wervelkolom en verbindt de hersenen met de rest van het lichaam. Ook reflexen lopen via het ruggenmerg. In dit model zit alleen het smalle kanaal in het midden.",
@@ -270,7 +270,7 @@ export const UITLEG: Record<string, string> = {
   Wervelkolom:
     "7 halswervels, 12 borstwervels, 5 lendenwervels, het heiligbeen en het staartbeen. Beschermt het ruggenmerg; tussenwervelschijven van kraakbeen vangen schokken op.",
   Ribben:
-    "Twaalf paar ribben beschermen hart en longen en bewegen mee bij de borstademhaling. Met ribkraakbeen zitten ze vast aan het borstbeen.",
+    "Twaalf paar ribben beschermen hart en longen en bewegen mee bij de borstademhaling. De meeste zitten met ribkraakbeen vast aan het borstbeen; ribpaar 11 en 12 niet (zwevende ribben).",
   Borstbeen: "Plat bot midden op de borst waar de ribben via kraakbeen aan vastzitten.",
   Sleutelbeen: "Verbindt het schouderblad met het borstbeen.",
   Schouderblad:
@@ -322,3 +322,16 @@ export function uitlegVoor(stelsel: string, orgaan: string): string {
     (stelsel === "spieren" ? SPIER_UITLEG : (STELSELS.find((s) => s.id === stelsel)?.uitleg ?? ""))
   );
 }
+
+/** Organen waar leerlingen naar zoeken maar die niet in het model zitten. */
+export const ONTBREKEND: Record<string, string> = {
+  Longen: "Het longweefsel zit niet in dit model. Zet Ademhaling aan voor luchtpijp en bronchiën.",
+  Schildklier: "De schildklier zit niet in dit model.",
+  Baarmoeder: "Het model is van een man; vrouwelijke voortplantingsorganen zitten er niet in.",
+  Eierstok: "Het model is van een man; vrouwelijke voortplantingsorganen zitten er niet in.",
+  Eileider: "Het model is van een man; vrouwelijke voortplantingsorganen zitten er niet in.",
+  Vagina: "Het model is van een man; vrouwelijke voortplantingsorganen zitten er niet in.",
+  Middenoor: "Het middenoor (gehoorbeentjes, trommelvlies) zit niet in dit model.",
+  Trommelvlies: "Het middenoor (gehoorbeentjes, trommelvlies) zit niet in dit model.",
+  Slakkenhuis: "Het binnenoor zit niet in dit model.",
+};

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Eye, Minus, Plus, RotateCw, Search, X } from "lucide-react";
 import type { WidgetProps } from "../registry";
-import { STELSELS, deelKleur, uitlegVoor } from "../data/lichaam";
+import { ONTBREKEND, STELSELS, deelKleur, uitlegVoor } from "../data/lichaam";
 import {
   laadIndex,
   type AnatomieIndex,
@@ -191,6 +191,11 @@ export function Lichaam({ data, update }: WidgetProps) {
       )
       .slice(0, 7);
   }, [zoek, organen, index]);
+  const ontbreekt = useMemo(() => {
+    const q = zoek.trim().toLowerCase();
+    if (q.length < 3) return [] as [string, string][];
+    return Object.entries(ONTBREKEND).filter(([k]) => k.toLowerCase().startsWith(q));
+  }, [zoek]);
   const kiesOrgaan = (k: string) => {
     const st = k.split(":")[0]!;
     update({
@@ -273,7 +278,7 @@ export function Lichaam({ data, update }: WidgetProps) {
                 )}
                 style={{
                   fontSize: "clamp(12px, 2.1cqmin, 22px)",
-                  height: "clamp(30px, 5.4cqmin, 52px)",
+                  height: "clamp(42px, 5.6cqmin, 56px)",
                 }}
               >
                 <span
@@ -297,7 +302,7 @@ export function Lichaam({ data, update }: WidgetProps) {
         <div className="pointer-events-auto relative shrink-0">
           <label
             className="flex items-center gap-1.5 rounded-full border bg-card/95 px-3 shadow-sm"
-            style={{ height: "clamp(30px, 5.4cqmin, 52px)" }}
+            style={{ height: "clamp(42px, 5.6cqmin, 56px)" }}
           >
             <Search className="h-4 w-4 text-muted-foreground" />
             <input
@@ -320,23 +325,38 @@ export function Lichaam({ data, update }: WidgetProps) {
               style={{ fontSize: "clamp(12px, 2.1cqmin, 22px)" }}
             />
           </label>
-          {zoekOpen && treffers.length > 0 && (
-            <div className="absolute right-0 top-full z-10 mt-1 w-64 overflow-hidden rounded-xl border bg-card shadow-lg">
+          {zoekOpen && (treffers.length > 0 || ontbreekt.length > 0) && (
+            <div
+              className="absolute right-0 top-full z-10 mt-1 w-72 overflow-hidden rounded-xl border bg-card shadow-lg"
+              style={{ fontSize: "clamp(13px, 1.9cqmin, 18px)" }}
+            >
               {treffers.map((t) => (
                 <button
                   key={t.k}
                   onClick={() => kiesOrgaan(t.k)}
-                  className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-muted"
+                  className="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left hover:bg-muted"
                 >
                   <span
                     className="h-2.5 w-2.5 shrink-0 rounded-full"
                     style={{ background: deelKleur(t.s, t.o) }}
                   />
                   <span className="font-semibold">{t.o}</span>
-                  <span className="ml-auto truncate text-xs text-muted-foreground">
+                  <span
+                    className="ml-auto truncate text-muted-foreground"
+                    style={{ fontSize: "0.8em" }}
+                  >
                     {stelselNaam(t.s)}
                   </span>
                 </button>
+              ))}
+              {ontbreekt.map(([k, t]) => (
+                <div
+                  key={k}
+                  className="border-t px-3 py-2 leading-snug text-muted-foreground"
+                  style={{ fontSize: "0.9em" }}
+                >
+                  <span className="font-semibold text-foreground">{k}</span>: {t}
+                </div>
               ))}
             </div>
           )}
@@ -354,7 +374,7 @@ export function Lichaam({ data, update }: WidgetProps) {
               key={a}
               onClick={() => viewer.current?.aanzicht(a)}
               className="rounded-full px-3 font-semibold capitalize hover:bg-muted !min-h-0"
-              style={{ height: "clamp(28px, 4.8cqmin, 46px)" }}
+              style={{ height: "clamp(42px, 5cqmin, 52px)" }}
             >
               {a === "zij" ? "Zij" : a === "voor" ? "Voor" : "Achter"}
               <span className="@max-[600px]:hidden">kant</span>
@@ -369,7 +389,7 @@ export function Lichaam({ data, update }: WidgetProps) {
               "flex items-center gap-1 rounded-full px-3 font-semibold !min-h-0",
               draai ? "bg-primary text-primary-foreground" : "hover:bg-muted",
             )}
-            style={{ height: "clamp(28px, 4.8cqmin, 46px)" }}
+            style={{ height: "clamp(42px, 5cqmin, 52px)" }}
           >
             <RotateCw className="h-4 w-4" />
             <span className="@max-[600px]:hidden">Draaien</span>
@@ -378,7 +398,7 @@ export function Lichaam({ data, update }: WidgetProps) {
             onClick={() => viewer.current?.zoom(0.8)}
             aria-label="Inzoomen"
             className="grid place-items-center rounded-full hover:bg-muted !min-h-0 @max-[600px]:hidden"
-            style={{ height: "clamp(28px, 4.8cqmin, 46px)", width: "clamp(28px, 4.8cqmin, 46px)" }}
+            style={{ height: "clamp(42px, 5cqmin, 52px)", width: "clamp(42px, 5cqmin, 52px)" }}
           >
             <Plus className="h-4 w-4" />
           </button>
@@ -386,14 +406,14 @@ export function Lichaam({ data, update }: WidgetProps) {
             onClick={() => viewer.current?.zoom(1.25)}
             aria-label="Uitzoomen"
             className="grid place-items-center rounded-full hover:bg-muted !min-h-0 @max-[600px]:hidden"
-            style={{ height: "clamp(28px, 4.8cqmin, 46px)", width: "clamp(28px, 4.8cqmin, 46px)" }}
+            style={{ height: "clamp(42px, 5cqmin, 52px)", width: "clamp(42px, 5cqmin, 52px)" }}
           >
             <Minus className="h-4 w-4" />
           </button>
         </div>
         <label
           className="pointer-events-auto flex items-center gap-2 rounded-full border bg-card/95 px-3 font-semibold shadow-sm"
-          style={{ fontSize: "clamp(12px, 2cqmin, 20px)", height: "clamp(36px, 5.8cqmin, 56px)" }}
+          style={{ fontSize: "clamp(12px, 2cqmin, 20px)", height: "clamp(52px, 6cqmin, 62px)" }}
         >
           Uit elkaar
           <input
@@ -458,7 +478,7 @@ export function Lichaam({ data, update }: WidgetProps) {
             <button
               onClick={() => update({ orgaan: null, deel: null, alleen: false })}
               aria-label="Sluiten"
-              className="grid h-8 w-8 shrink-0 place-items-center rounded-full hover:bg-muted !min-h-0"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-muted !min-h-0"
             >
               <X className="h-4 w-4" />
             </button>
@@ -473,7 +493,7 @@ export function Lichaam({ data, update }: WidgetProps) {
             <button
               onClick={() => update({ alleen: !alleen })}
               className={cn(
-                "flex items-center gap-1.5 rounded-full px-3 py-1.5 font-semibold !min-h-0",
+                "flex min-h-11 items-center gap-1.5 rounded-full px-4 font-semibold",
                 alleen ? "bg-muted" : "bg-primary text-primary-foreground",
               )}
             >
