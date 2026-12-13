@@ -81,13 +81,21 @@ export const STELSELS: StelselInfo[] = [
     id: "voortplanting",
     naam: "Voortplanting",
     kleur: "#C69C8B",
-    uitleg: "Het model is van een volwassen man: zaadballen maken zaadcellen en testosteron.",
+    uitleg:
+      "Zaadballen maken zaadcellen en testosteron; eierstokken maken eicellen en de hormonen oestrogeen en progesteron.",
   },
   {
     id: "huid",
     naam: "Huid",
     kleur: "#E8BFA2",
     uitleg: "De huid beschermt het lichaam en helpt de temperatuur te regelen.",
+  },
+  {
+    id: "zwangerschap",
+    naam: "Zwangerschap",
+    kleur: "#C98BA0",
+    uitleg:
+      "Placenta, navelstreng en vruchtvlies van een zwangerschap. Het kind zelf zit niet in dit model.",
   },
 ];
 
@@ -124,6 +132,21 @@ export const ORGAAN_KLEUR: Record<string, string> = {
   Zwezerik: "#B7A27A",
   Bijnier: "#D8A64C",
   Middenrif: "#9A4A43",
+  Longen: "#E79AA6",
+  Baarmoeder: "#C9707C",
+  Eierstok: "#E4B07A",
+  Eileider: "#D99A8C",
+  Vagina: "#C98290",
+  Borst: "#EFC1A6",
+  "Banden van baarmoeder en eierstok": "#E8D3C8",
+  Lymfeknoop: "#8DAF79",
+  Keelamandel: "#C78A86",
+  Hersenvliezen: "#D9C7B8",
+  Kniegewricht: "#DCE6E1",
+  Botweefsel: "#E6DCC3",
+  Placenta: "#A8485A",
+  Navelstreng: "#C9C2E0",
+  Vruchtvlies: "#BFD8E6",
   Achillespees: "#E9E4D6",
   "Band of pees": "#DCE6E1",
 };
@@ -313,6 +336,38 @@ export const UITLEG: Record<string, string> = {
   Rugstrekkers: "Lange spieren langs de wervelkolom die de rug rechtop houden.",
 };
 
+Object.assign(UITLEG, {
+  Longen:
+    "Twee longen in de borstholte, elk opgedeeld in kwabben en segmenten. In de longblaasjes gaat zuurstof uit de lucht het bloed in en koolstofdioxide eruit (gaswisseling). Doorzichtig getekend, zodat je bronchiën en hart ziet.",
+  Baarmoeder:
+    "Holle spier waarin een bevruchte eicel innestelt en uitgroeit tot een baby. Het slijmvlies groeit elke cyclus aan en wordt bij de menstruatie afgestoten. De baarmoederhals sluit de baarmoeder af naar de vagina.",
+  Eierstok:
+    "Maakt eicellen en de hormonen oestrogeen en progesteron. Bij de eisprong komt een rijpe eicel vrij.",
+  Eileider:
+    "Vangt met de franjes de eicel op en brengt hem naar de baarmoeder. Meestal vindt de bevruchting in de eileider plaats.",
+  Vagina: "Verbindt de baarmoederhals met de buitenkant. Ook het geboortekanaal.",
+  Borst:
+    "In de borst liggen melkklieren in kwabben, omgeven door vetweefsel. Na een bevalling maken de melkklieren moedermelk, die via melkgangen naar de tepel gaat.",
+  "Banden van baarmoeder en eierstok":
+    "Banden en vliezen die baarmoeder, eileiders en eierstokken op hun plek houden.",
+  Lymfeknoop:
+    "In lymfeknopen worden ziekteverwekkers uit de lymfe gefilterd en door witte bloedcellen aangepakt. Bij een infectie kunnen ze opzwellen.",
+  Keelamandel:
+    "Afweerorgaan achter in de keel dat ziekteverwekkers uit voedsel en lucht onderschept.",
+  Blindedarm:
+    "Het eerste stukje van de dikke darm, waar de dunne darm in uitkomt. Daaraan hangt het wormvormig aanhangsel.",
+  Hersenvliezen:
+    "Vliezen rond hersenen en ruggenmerg die ze beschermen. Een ontsteking heet hersenvliesontsteking.",
+  Kniegewricht:
+    "Scharniergewricht tussen dijbeen en scheenbeen. Kruisbanden en zijbanden houden het stabiel, de menisci vangen schokken op.",
+  Botweefsel:
+    "Bot bestaat uit compact botweefsel aan de buitenkant en sponsachtig botweefsel aan de binnenkant.",
+  Placenta:
+    "Hier wisselen het bloed van moeder en kind stoffen uit, zonder dat het bloed zich mengt: zuurstof en voedingsstoffen naar het kind, afvalstoffen naar de moeder.",
+  Navelstreng: "Verbindt het kind met de placenta. Twee slagaders en één ader lopen erdoorheen.",
+  Vruchtvlies: "Vlies rond het kind, gevuld met vruchtwater dat het kind beschermt tegen stoten. Het kind zelf zit niet in dit model, daarom zie je hier alleen de lege zak.",
+} satisfies Record<string, string>);
+
 export const SPIER_UITLEG =
   "Skeletspier: trekt samen en beweegt zo via een pees een bot. Een spier kan alleen trekken, niet duwen; daarom werken spieren in paren.";
 
@@ -334,4 +389,23 @@ export const ONTBREKEND: Record<string, string> = {
   Middenoor: "Het middenoor (gehoorbeentjes, trommelvlies) zit niet in dit model.",
   Trommelvlies: "Het middenoor (gehoorbeentjes, trommelvlies) zit niet in dit model.",
   Slakkenhuis: "Het binnenoor zit niet in dit model.",
+};
+
+/** Delen die doorzichtig getekend worden, zodat je de organen erachter ziet. */
+export function isDoorzichtig(stelsel: string, d: { o: string; d?: string }) {
+  return stelsel === "huid" || d.o === "Longen" || (d.o === "Borst" && d.d === "vetweefsel");
+}
+
+/** Wat ontbreekt in het vrouwelijke model (HuBMAP-organenset). */
+export const ONTBREKEND_VROUW: Record<string, string> = {
+  Schildklier: "De schildklier zit niet in dit model.",
+  Schedel:
+    "Het vrouwelijke model heeft alleen wervelkolom en benen als skelet. Kies Man voor het hele skelet.",
+  Ribben:
+    "Het vrouwelijke model heeft alleen wervelkolom en benen als skelet. Kies Man voor het hele skelet.",
+  Spieren: "Het vrouwelijke model heeft bijna geen spieren. Kies Man voor alle spieren.",
+  Maag: "De maag zit niet in het vrouwelijke model. Kies Man.",
+  Slokdarm: "De slokdarm zit niet in het vrouwelijke model. Kies Man.",
+  Zaadbal: "Kies Man voor de mannelijke voortplantingsorganen.",
+  Prostaat: "Kies Man voor de mannelijke voortplantingsorganen.",
 };

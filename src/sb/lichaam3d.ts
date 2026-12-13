@@ -4,7 +4,7 @@
 // in een kleine GPU-textuur te zetten (één tekenopdracht per stelsel) komt uit Human Atlas.
 // Ombouw naar losse stelselbestanden met Nederlandse namen: scripts/anatomie/maak-anatomie.py.
 import type * as THREE_NS from "three";
-import { deelKleur } from "./data/lichaam";
+import { deelKleur, isDoorzichtig } from "./data/lichaam";
 
 type T = typeof THREE_NS;
 
@@ -31,14 +31,18 @@ export interface StelselBron {
 }
 export interface AnatomieIndex {
   bron: string;
+  model: Model;
   stelsels: StelselBron[];
   delen: Deel[];
 }
 
-const BASIS = `${import.meta.env.BASE_URL}anatomie/`;
-let indexBelofte: Promise<AnatomieIndex> | null = null;
-export function laadIndex(): Promise<AnatomieIndex> {
-  indexBelofte ??= fetch(`${BASIS}anatomie.json`)
+export type Model = "man" | "vrouw";
+const basis = (m: Model) => `${import.meta.env.BASE_URL}anatomie/${m === "vrouw" ? "vrouw/" : ""}`;
+const indexBeloftes = new Map<Model, Promise<AnatomieIndex>>();
+export function laadIndex(model: Model = "man"): Promise<AnatomieIndex> {
+  const bestaand = indexBeloftes.get(model);
+  if (bestaand) return bestaand;
+  const indexBelofte: Promise<AnatomieIndex> = fetch(`${basis(model)}anatomie.json`)
     .then((r) => {
       if (!r.ok) throw new Error("Het lichaamsmodel kon niet worden geladen.");
       return r.json();
@@ -51,20 +55,20 @@ export function laadIndex(): Promise<AnatomieIndex> {
           d.i = delen.length;
           delen.push(d);
         }
-      return { ...j, delen };
+      return { ...j, model, delen };
     });
-  indexBelofte.catch(() => {
-    indexBelofte = null;
-  });
+  indexBeloftes.set(model, indexBelofte);
+  indexBelofte.catch(() => indexBeloftes.delete(model));
   return indexBelofte;
 }
 
 const bufferCache = new Map<string, Promise<ArrayBuffer>>();
-async function laadBuffer(s: StelselBron): Promise<ArrayBuffer> {
-  let b = bufferCache.get(s.id);
+async function laadBuffer(model: Model, s: StelselBron): Promise<ArrayBuffer> {
+  const sleutel = `${model}/${s.id}`;
+  let b = bufferCache.get(sleutel);
   if (!b) {
     b = (async () => {
-      const r = await fetch(BASIS + s.bestand);
+      const r = await fetch(basis(model) + s.bestand);
       if (!r.ok) throw new Error("Een deel van het lichaamsmodel kon niet worden geladen.");
       const raw = await r.arrayBuffer();
       const kop = new Uint8Array(raw, 0, 2);
@@ -79,8 +83,8 @@ async function laadBuffer(s: StelselBron): Promise<ArrayBuffer> {
         throw new Error("Het lichaamsmodel is niet volledig binnengekomen. Probeer het opnieuw.");
       return data;
     })();
-    bufferCache.set(s.id, b);
-    b.catch(() => bufferCache.delete(s.id));
+    bufferCache.set(sleutel, b);
+    b.catch(() => bufferCache.delete(sleutel));
   }
   return b;
 }
@@ -110,7 +114,7 @@ export class Lichaam3D {
   private selData: Uint8Array;
   private selTex: THREE_NS.DataTexture;
   private breedte: number;
-  private meshes = new Map<string, THREE_NS.Mesh>();
+  private meshes = new Map<string, THREE_NS.Mesh[]>();
   private laden = new Map<string, Promise<void>>();
   private centra: Float32Array;
   private pickMat: THREE_NS.ShaderMaterial;
@@ -258,16 +262,16 @@ export class Lichaam3D {
     this.vuil = true;
   }
 
-  private materiaal(stelsel: string) {
+  private materiaal(doorzichtig: boolean, opacity: number) {
     const THREE = this.THREE;
-    const huid = stelsel === "huid";
+    const huid = doorzichtig;
     const m = new THREE.MeshStandardMaterial({
       vertexColors: true,
       metalness: 0.05,
       roughness: 0.55,
       side: THREE.DoubleSide,
       transparent: huid,
-      opacity: huid ? 0.16 : 1,
+      opacity: huid ? opacity : 1,
       depthWrite: !huid,
     });
     m.onBeforeCompile = (sh) => {
@@ -305,60 +309,20 @@ export class Lichaam3D {
     const s = this.index.stelsels.find((x) => x.id === id);
     if (!s) return Promise.resolve();
     p = (async () => {
-      const buf = await laadBuffer(s);
+      const buf = await laadBuffer(this.index.model, s);
       if (this.weg) return;
-      const THREE = this.THREE;
-      let nv = 0,
-        ni = 0;
-      for (const d of s.delen) {
-        nv += d.p[3];
-        ni += d.p[4];
+      const groepen: [Deel[], boolean][] = [
+        [s.delen.filter((d) => !isDoorzichtig(s.id, d)), false],
+        [s.delen.filter((d) => isDoorzichtig(s.id, d)), true],
+      ];
+      const lijst: THREE_NS.Mesh[] = [];
+      for (const [delen, doorzichtig] of groepen) {
+        if (!delen.length) continue;
+        const mesh = this.bouwMesh(s.id, delen, buf, doorzichtig);
+        this.scene.add(mesh);
+        lijst.push(mesh);
       }
-      const pos = new Float32Array(nv * 3),
-        nor = new Int8Array(nv * 3),
-        kleur = new Uint8Array(nv * 3),
-        idx = new Float32Array(nv);
-      const ind = new Uint32Array(ni);
-      let v0 = 0,
-        i0 = 0;
-      const kl = new THREE.Color();
-      for (const d of s.delen) {
-        const [po, no, io, vc, ic] = d.p;
-        const [lo, hi] = d.b;
-        const q = new Uint16Array(buf, po, vc * 3);
-        for (let k = 0; k < vc * 3; k++) {
-          const a = k % 3;
-          pos[v0 * 3 + k] = lo[a]! + (q[k]! / 65535) * (hi[a]! - lo[a]! || 1);
-        }
-        nor.set(new Int8Array(buf, no, vc * 3), v0 * 3);
-        kl.set(deelKleur(s.id, d.o, d.v)); // three zet hex om naar lineaire kleur, zoals vertex-kleuren verwachten
-        const r = Math.round(kl.r * 255),
-          g = Math.round(kl.g * 255),
-          b = Math.round(kl.b * 255);
-        for (let k = 0; k < vc; k++) {
-          kleur[(v0 + k) * 3] = r;
-          kleur[(v0 + k) * 3 + 1] = g;
-          kleur[(v0 + k) * 3 + 2] = b;
-          idx[v0 + k] = d.i;
-        }
-        const src = new Uint16Array(buf, io, ic);
-        for (let k = 0; k < ic; k++) ind[i0 + k] = src[k]! + v0;
-        v0 += vc;
-        i0 += ic;
-      }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-      g.setAttribute("normal", new THREE.BufferAttribute(nor, 3, true));
-      const kleurAttr = new THREE.BufferAttribute(kleur, 3, true);
-      g.setAttribute("color", kleurAttr);
-      g.setAttribute("partIndex", new THREE.BufferAttribute(idx, 1));
-      g.setIndex(new THREE.BufferAttribute(ind, 1));
-      const mesh = new THREE.Mesh(g, this.materiaal(s.id));
-      mesh.frustumCulled = false;
-      mesh.renderOrder = s.id === "huid" ? 5 : 0;
-      mesh.name = s.id;
-      this.scene.add(mesh);
-      this.meshes.set(s.id, mesh);
+      this.meshes.set(s.id, lijst);
       if (!this.aangeraakt) this.aanzicht("voor");
       this.zetToestand(this.toestand);
       this.vuil = true;
@@ -369,6 +333,60 @@ export class Lichaam3D {
     });
     this.laden.set(id, p);
     return p;
+  }
+
+  private bouwMesh(stelsel: string, delen: Deel[], buf: ArrayBuffer, doorzichtig: boolean) {
+    const THREE = this.THREE;
+    let nv = 0,
+      ni = 0;
+    for (const d of delen) {
+      nv += d.p[3];
+      ni += d.p[4];
+    }
+    const pos = new Float32Array(nv * 3),
+      nor = new Int8Array(nv * 3),
+      kleur = new Uint8Array(nv * 3),
+      idx = new Float32Array(nv);
+    const ind = new Uint32Array(ni);
+    let v0 = 0,
+      i0 = 0;
+    const kl = new THREE.Color();
+    for (const d of delen) {
+      const [po, no, io, vc, ic] = d.p;
+      const [lo, hi] = d.b;
+      const q = new Uint16Array(buf, po, vc * 3);
+      for (let k = 0; k < vc * 3; k++) {
+        const a = k % 3;
+        pos[v0 * 3 + k] = lo[a]! + (q[k]! / 65535) * (hi[a]! - lo[a]! || 1);
+      }
+      nor.set(new Int8Array(buf, no, vc * 3), v0 * 3);
+      kl.set(deelKleur(stelsel, d.o, d.v)); // three zet hex om naar lineaire kleur, zoals vertex-kleuren verwachten
+      const r = Math.round(kl.r * 255),
+        g = Math.round(kl.g * 255),
+        b = Math.round(kl.b * 255);
+      for (let k = 0; k < vc; k++) {
+        kleur[(v0 + k) * 3] = r;
+        kleur[(v0 + k) * 3 + 1] = g;
+        kleur[(v0 + k) * 3 + 2] = b;
+        idx[v0 + k] = d.i;
+      }
+      const src = new Uint16Array(buf, io, ic);
+      for (let k = 0; k < ic; k++) ind[i0 + k] = src[k]! + v0;
+      v0 += vc;
+      i0 += ic;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    g.setAttribute("normal", new THREE.BufferAttribute(nor, 3, true));
+    g.setAttribute("color", new THREE.BufferAttribute(kleur, 3, true));
+    g.setAttribute("partIndex", new THREE.BufferAttribute(idx, 1));
+    g.setIndex(new THREE.BufferAttribute(ind, 1));
+    const mesh = new THREE.Mesh(g, this.materiaal(doorzichtig, stelsel === "huid" ? 0.16 : 0.38));
+    mesh.frustumCulled = false;
+    mesh.renderOrder = doorzichtig ? (stelsel === "huid" ? 6 : 5) : 0;
+    mesh.name = stelsel;
+    mesh.userData["doorzichtig"] = doorzichtig;
+    return mesh;
   }
 
   geladen(id: string) {
@@ -541,9 +559,18 @@ export class Lichaam3D {
       dpr = r.getPixelRatio();
     const n = Math.max(1, Math.round(straal * 2 * dpr) | 1);
     if (this.pickTarget.width !== n) this.pickTarget.setSize(n, n);
-    const huid = this.meshes.get("huid"),
-      anders = [...this.meshes.keys()].some((k) => k !== "huid" && this.toestand.zichtbaar.has(k));
-    if (huid && anders) huid.visible = false;
+    // Eerst zonder doorzichtige delen (huid, longen) kiezen, zodat je erdoorheen kunt tikken.
+    const doorzichtig = [...this.meshes.values()].flat().filter((m) => m.userData["doorzichtig"]);
+    for (const m of doorzichtig) m.visible = false;
+    let best = this.kiesPas(x, y, n, w, h, dpr);
+    for (const m of doorzichtig) m.visible = true;
+    if (best < 0 && doorzichtig.length) best = this.kiesPas(x, y, n, w, h, dpr);
+    this.vuil = true;
+    return best;
+  }
+
+  private kiesPas(x: number, y: number, n: number, w: number, h: number, dpr: number): number {
+    const r = this.renderer;
     this.camera.setViewOffset(w * dpr, h * dpr, x * dpr - n / 2, y * dpr - n / 2, n, n);
     this.scene.overrideMaterial = this.pickMat;
     const oudeKleur = r.getClearAlpha();
@@ -555,7 +582,6 @@ export class Lichaam3D {
     r.setClearColor(0x000000, oudeKleur);
     this.scene.overrideMaterial = null;
     this.camera.clearViewOffset();
-    if (huid) huid.visible = true;
     const px = new Uint8Array(n * n * 4);
     r.readRenderTargetPixels(this.pickTarget, 0, 0, n, n, px);
     let best = -1,
@@ -572,7 +598,6 @@ export class Lichaam3D {
           best = id - 1;
         }
       }
-    this.vuil = true;
     return best;
   }
 
@@ -597,7 +622,7 @@ export class Lichaam3D {
     cancelAnimationFrame(this.raf);
     this.ro.disconnect();
     this.controls.dispose();
-    for (const m of this.meshes.values()) {
+    for (const m of [...this.meshes.values()].flat()) {
       m.geometry.dispose();
       (m.material as THREE_NS.Material).dispose();
     }

@@ -43,5 +43,9 @@ test("Menselijk lichaam opent met stelselknoppen en laadt het model", async ({ p
   await expect(page.getByRole("button", { name: "Skelet" })).toBeVisible();
   await expect(page.getByPlaceholder("Zoek orgaan")).toBeVisible();
   await skelet;
+  const vrouw = page.waitForResponse((r) => r.url().includes("anatomie/vrouw/anatomie.json"));
+  await page.getByRole("button", { name: "Vrouw", exact: true }).click();
+  await vrouw;
+  await expect(page.getByRole("button", { name: "Voortplanting" })).toBeVisible();
   expect(kapot, kapot.join("\n")).toEqual([]);
 });
