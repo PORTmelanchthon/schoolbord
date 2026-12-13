@@ -230,6 +230,8 @@ function Zweefbalk({ items }: { items: MenuItem[] }) {
   const balk = useRef<HTMLDivElement>(null);
   const [bw, setBw] = useState(260);
   useEffect(() => { const r = () => { setMaat({ w: viewW(), h: viewH() }); setBw(balk.current ? balk.current.getBoundingClientRect().width / uiZoom() : 260); }; r(); window.addEventListener("resize", r); return () => window.removeEventListener("resize", r); }, []);
+  useEffect(() => { if (balk.current) setBw(balk.current.getBoundingClientRect().width / uiZoom()); }, [maat.w]);
+  const breed = maat.w >= 1600; // genoeg ruimte bovenaan: ook Tekenen en Rangschikken met tekst
   const vrijW = Math.max(1, maat.w - bw - 16), vrijH = Math.max(1, maat.h - BALK_H - 16);
   // standaard: bovenaan rechts, links van de chip met volledig scherm en ☰
   const x = pos ? 8 + pos.fx * vrijW : Math.max(8, maat.w - bw - 132), y = pos ? 8 + pos.fy * vrijH : 10;
@@ -253,7 +255,7 @@ function Zweefbalk({ items }: { items: MenuItem[] }) {
         <button key={it.label} ref={it.ref} type="button" onClick={it.onClick} aria-pressed={it.active} aria-label={it.label} title={it.label}
           className={cn("relative flex h-12 items-center gap-2 rounded-xl px-3 text-[15px] font-semibold transition",
             i === 0 ? (it.active ? "bg-primary/85 text-primary-foreground" : "bg-primary text-primary-foreground hover:bg-primary/90") : it.active ? "bg-primary/10 text-primary" : "text-foreground hover:bg-muted")}>
-          <it.icon className="h-5 w-5" strokeWidth={1.9} />{i === 0 && <span>{it.label}</span>}
+          <it.icon className="h-5 w-5" strokeWidth={1.9} />{(i === 0 || breed) && <span>{it.label}</span>}
           {!!it.badge && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-foreground px-1 text-[11px] font-semibold text-background">{it.badge}</span>}
         </button>
       ))}

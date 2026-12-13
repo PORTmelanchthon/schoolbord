@@ -294,7 +294,9 @@ export const useBoard = create<Store>((set, get) => ({
       const verdeel = collision || t0(tab);
       return mapActive(s, (t) => ({ ...t, viewport:{w:b.w,h:b.h}, arranged: verdeel || t.arranged, widgets: verdeel ? arrange(all,b.w,b.h,b.mobile,t.arrangeVariant ?? 0) : all }));
     }),
-  updateWidget: (id, patch) => set((s) => {const b=boardSize();return mapActive(s,t=>({...t,viewport:{w:b.w,h:b.h},widgets:t.widgets.map(w=>w.id===id?{...w,...patch}:w)}));}),
+  // Zelf verschuiven of schalen = eigen indeling: bij een andere schermmaat schaalt die naar verhouding mee
+  // in plaats van opnieuw gerangschikt te worden.
+  updateWidget: (id, patch) => set((s) => {const b=boardSize();const eigen=["x","y","w","h"].some(k=>k in patch);return mapActive(s,t=>({...t,viewport:{w:b.w,h:b.h},arranged:eigen?false:t.arranged,widgets:t.widgets.map(w=>w.id===id?{...w,...patch}:w)}));}),
   updateGeometry: (widgets) => set(s => {
     const b = boardSize();
     const rects = new Map(widgets.map(w => [w.id, w]));
