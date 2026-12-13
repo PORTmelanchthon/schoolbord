@@ -21,7 +21,7 @@
   .trij{display:flex;align-items:center;gap:.4em;justify-content:center}.buis{width:.5em;height:2.4em;border-radius:1em;background:#eef2f7;border:1px solid #c9d3df;position:relative;overflow:hidden}.vul{position:absolute;left:0;right:0;bottom:0;height:0;background:var(--warmte);transition:height .3s}
   .vgl{right:10px;top:calc(10px + 6.5em);padding:.5em .8em;font-size:max(12px,calc(var(--fs)*.6));min-width:16em}.vgl[hidden]{display:none}.vgl .lbl{color:var(--zacht);margin-bottom:.3em}.vgl .rij{display:grid;grid-template-columns:5.5em 1fr 4.5em;align-items:center;gap:.5em;margin:.2em 0}.vgl .staaf{height:.7em;background:#eef2f7;border-radius:1em;overflow:hidden}.vgl .staaf div{height:100%;background:var(--gas);border-radius:1em}
   .thermo .src{font-size:max(10px,.45em);color:var(--zacht);max-width:14em;margin:auto}
-  .keuzes{position:absolute;left:10px;bottom:10px;z-index:2;display:flex;flex-direction:column;flex-wrap:wrap;align-content:flex-start;align-items:flex-start;column-gap:6px;gap:2px;font-size:var(--fs);max-height:calc(100% - var(--kapH,20px))}
+  .keuzes{position:absolute;left:10px;bottom:10px;z-index:2;display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-size:var(--fs);max-height:calc(100% - var(--kapH,20px));overflow:hidden}
   .kop{font-size:calc(var(--fs)*.5);font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--zacht);margin:4px 4px 0;background:rgba(255,255,255,.75);border-radius:6px;padding:1px 6px}
   .chip,.inklap,.knop{font:inherit;font-size:max(13px,calc(var(--fs)*.68));border:0;border-radius:10px;min-height:34px;padding:0 .7em;cursor:pointer;background:rgba(255,255,255,.88);color:var(--tekst);display:inline-flex;align-items:center;gap:.5em;user-select:none;position:relative}
   .chip input{position:absolute;opacity:0;pointer-events:none}
@@ -39,7 +39,8 @@
   .bron{font-size:11px;color:var(--zacht);padding:2px 4px;background:rgba(255,255,255,.75);border-radius:6px}
   .bron a,.bron button{color:inherit;font:inherit;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
   @media (max-width:560px){.caption{max-width:calc(100% - 20px)}.thermo{top:auto;bottom:64px;min-width:0}}
-  @media (max-height:700px){.kop{display:none}}@media (max-height:460px){.chip,.inklap{min-height:30px}}
+  @media (max-height:700px){.kop{display:none}}
+  @media (max-height:560px){.chip,.inklap{min-height:27px;font-size:12px;padding:0 .55em}.keuzes{gap:1px}}@media (max-height:460px){.chip,.inklap{min-height:30px}}
   .modal{position:fixed;inset:0;background:rgba(15,30,60,.35);display:none;align-items:center;justify-content:center;z-index:10;padding:12px}
   .modal.on{display:flex}
   .modal .box{background:#fff;border-radius:16px;padding:1.2em 1.4em;width:min(900px,100%);max-height:100%;overflow:auto;font-size:clamp(15px,1.4vw,24px);box-shadow:0 10px 40px rgba(15,30,60,.2)}
@@ -80,6 +81,7 @@
     <button class="knop" id="b_reset" title="Alles uit">Reset</button>
     <button class="knop" id="b_all" title="Alles aan">Alles aan</button>
     <button class="knop" id="b_q">Vraag</button>
+    <button class="knop" id="b_src2">Bronnen</button>
     <button class="knop hoofd" id="b_p" aria-label="Pauze" title="Pauze (P)">❚❚</button>
   </div>
 </div>
@@ -143,7 +145,7 @@ bk.onclick=()=>inklap(!kz.classList.contains("dicht"));
 if(innerWidth<600||innerHeight<420)inklap(true);
 $("b_reset").onclick=()=>{["sun","heat","gas","fab","car","cow","tree"].forEach(k=>O[k].checked=false);refresh();};
 $("b_all").onclick=()=>{["sun","heat","gas","fab","car","cow","tree"].forEach(k=>O[k].checked=true);refresh();};
-$("b_src").onclick=()=>$("m_src").classList.add("on");
+$("b_src").onclick=$("b_src2").onclick=()=>$("m_src").classList.add("on");
 document.querySelectorAll(".close").forEach(b=>b.onclick=()=>b.closest(".modal").classList.remove("on"));
 document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)m.classList.remove("on")}));
 
@@ -173,14 +175,15 @@ function resize(){
   S=Math.max(.5,Math.min(W/1600,H/900));staand=H>W*1.05;
   earth={x:W/2,r:Math.max(W,H)*6};earth.y=H*(staand?.86:.83)+earth.r;
   atmTop=H*(staand?.40:.33);atmBot=H*(staand?.62:.56);
-  sun={x:W*(staand?.70:.56),y:H*(staand?.30:.17)};
+  sun={x:W*(staand?.70:.66),y:H*(staand?.30:.19)};
   const x0=staand?.12:.30; KOL=[0,1,2,3].map(i=>W*(x0+i*(staand?.24:.17))); // vier warmtestromen
 }
 new ResizeObserver(resize).observe(cv);resize();
 const gy=x=>{const dx=x-earth.x;return earth.y-Math.sqrt(earth.r*earth.r-dx*dx)};
 const px=v=>Math.max(12,v*S);
 let gasA=0,humA=0,warmA=0,tijd=0,tempNu=null;
-function label(t,x,y,c="#1e2a3a",sz=24,al="left"){ctx.font=`700 ${px(sz)}px ${FONT}`;ctx.textAlign=al;ctx.lineJoin="round";ctx.lineWidth=Math.max(4,7*S);ctx.strokeStyle="rgba(255,255,255,.92)";ctx.strokeText(t,x,y);ctx.fillStyle=c;ctx.fillText(t,x,y);ctx.textAlign="left";}
+let VAKKEN=[];function vrij(x0,y0,x1,y1){return !VAKKEN.some(r=>x1>r.left-4&&x0<r.right+4&&y1>r.top-4&&y0<r.bottom+4)}
+function label(t,x,y,c="#1e2a3a",sz=24,al="left"){ctx.font=`700 ${px(sz)}px ${FONT}`;{const w=ctx.measureText(t).width,h=px(sz),x0=al==="right"?x-w:al==="center"?x-w/2:x;if(!vrij(x0,y-h,x0+w,y+h*.3))return;}ctx.textAlign=al;ctx.lineJoin="round";ctx.lineWidth=Math.max(4,7*S);ctx.strokeStyle="rgba(255,255,255,.92)";ctx.strokeText(t,x,y);ctx.fillStyle=c;ctx.fillText(t,x,y);ctx.textAlign="left";}
 function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
 function kop(x,y,a,L,c){ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-L*Math.cos(a-.55),y-L*Math.sin(a-.55));ctx.lineTo(x-L*Math.cos(a+.55),y-L*Math.sin(a+.55));ctx.closePath();ctx.fill();}
 /* golvende warmtestroom van (x,y0) naar y1, met bewegende streepjes */
@@ -210,7 +213,7 @@ function koe(x,y,k){ctx.fillStyle="#f7f7f2";ctx.strokeStyle="#5b6b80";ctx.lineWi
   ctx.fillStyle="#5b6b80";[-24,-12,8,16].forEach(d=>ctx.fillRect(x+d*k,y-18*k,4*k,18*k));}
 
 function draw(){
-  tijd+=16;
+  tijd+=16;VAKKEN=["cap","thermo","vgl","keuzes"].map(id=>$(id)).filter(e=>e&&!e.hidden&&e.style.display!=="none").map(e=>e.getBoundingClientRect()).concat([...document.querySelectorAll(".knoppen")].map(e=>e.getBoundingClientRect()));
   gasA+=((O.gas.checked?1:0)-gasA)*.05;
   humA+=(human()/4-humA)*.05;
   const sunOn=O.sun.checked,heatOn=O.heat.checked,lbl=O.lbl.checked;
@@ -233,7 +236,7 @@ function draw(){
   // bronnen van de mens + bos
   const k=Math.max(.6,S*1.15);
   const plek=f=>{const x=W*f;return [x,gy(x)+3]};
-  const fab=plek(staand?.22:.36),car=plek(staand?.44:.50),cow=plek(staand?.62:.62),bos=plek(staand?.78:.76);
+  const fab=plek(staand?.22:.36),car=plek(staand?.44:.50),cow=plek(staand?.62:.62),bos=plek(staand?.78:.72);
   if(O.fab.checked)fabriek(...fab,k);if(O.car.checked)auto(...car,k);if(O.cow.checked)koe(...cow,k);
   if(!O.tree.checked){den(bos[0]-38*k,bos[1],k);boom(bos[0],bos[1],k);den(bos[0]+36*k,bos[1],k);}else{[-36,0,36].forEach(d=>stronk(bos[0]+d*k,bos[1],k));}
   // extra CO2 stijgt op uit de bronnen
@@ -286,15 +289,15 @@ function draw(){
     label("ruimte",W*(staand?.25:.14),H*(staand?.24:.12),"#ffffff",26,"center");
     ctx.save();ctx.font=`700 ${px(26)}px ${FONT}`;ctx.restore();
     if(!staand)label("atmosfeer",W-14,atmTop-8*S,"#27466e",22,"right");
-    if(sunOn){label("zonlicht",sun.x+R*1.1,sun.y+R*.2,"#9a6a00",24);label("± 30% weerkaatst",wolkX-W*.06-14*S,H*.24+8*S,"#9a6a00",20,"right");label("door wolken en ijs",wolkX-W*.06-14*S,H*.24+34*S,"#9a6a00",20,"right");}
-    if(heatOn){staand?label("warmtestraling",KOL[0]+16*S,gy(KOL[0])-90*S,"#c0392b",20):label("warmtestraling",KOL[0]-18*S,gy(KOL[0])-40*S,"#c0392b",22,"right");
+    if(sunOn){label("zonlicht",sun.x+R*1.1,sun.y+R*.2,"#9a6a00",24);label("± 30% weerkaatst",wolkX-W*.06-16*S,H*.24+18*S,"#9a6a00",20,"right");label("door wolken en ijs",wolkX-W*.06-16*S,H*.24+18*S+px(20)*1.15,"#9a6a00",20,"right");}
+    if(heatOn){label("warmtestraling",KOL[1]+22*S,gy(KOL[1])-(staand?110:70)*S,"#c0392b",22);
       const ont=KOL[Math.min(3,vast)];if(vast<4||humA<.05)label("ontsnapt naar de ruimte",(vast<4?KOL[3]:KOL[3])+20*S,Math.max(30,atmTop-band*.6),"#c0392b",20,staand?"right":"left");}
     const gx=staand?W*.5:(KOL[1]+KOL[2])/2;if(heatOn&&gasA>.5){label("gassen nemen warmte op en stralen",gx,atmTop-30*S,"#1f5f57",20,"center");label("die alle kanten op, ook terug naar de aarde",gx,atmTop-4*S,"#1f5f57",20,"center");}
     else if(gasA>.5)label("broeikasgassen: waterdamp, CO₂",gx,atmTop-8*S,"#1f5f57",20,"center");
     if(humA>.05)label("extra broeikasgassen door de mens",W-14,atmBot+band*.38,"#6b3fa0",20,"right");
     const nm=(aan,[x,y],t)=>{if(aan)label(t,x,y+26*k,"#1e2a3a",18,"center")};
     nm(O.fab.checked,fab,"industrie");nm(O.car.checked,car,"verkeer");nm(O.cow.checked,cow,staand?"vee":"veehouderij");
-    nm(true,bos,O.tree.checked?(staand?"gekapt":"gekapt: geen CO₂-opname"):(staand?"bos":"bos neemt CO₂ op"));
+    nm(true,bos,O.tree.checked?(W<1400?"gekapt":"gekapt: geen CO₂-opname"):(W<900?"bos":"bos neemt CO₂ op"));
   }
   {const c=$("cap");document.body.style.setProperty("--kapH",(c.offsetTop+c.offsetHeight+18)+"px");}
   {const th=$("thermo"),v=$("vgl");if(!v.hidden)v.style.top=(th.style.display==="none"?10:th.offsetTop>H/2?th.offsetTop-v.offsetHeight-8:th.offsetTop+th.offsetHeight+8)+"px";}
