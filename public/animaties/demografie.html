@@ -45,7 +45,7 @@
   .laag{transition:opacity .4s}
   .uit{opacity:0;pointer-events:none}
   .teken{transition:stroke-dashoffset 1.6s ease-in-out}
-  #knip rect{transition:width .9s ease-in-out}
+  #knip rect.schuif{transition:width .9s ease-in-out}
   /* smal of staand: vinkjes boven, tekening eronder */
   @media (max-aspect-ratio:1/1){.wrap{flex-direction:column}.keuzes{max-width:none;flex-direction:row;flex-wrap:wrap}.keuzes .chip{flex:1 1 auto}.kop,.bron{display:none}.fasen{flex:1 1 100%}}
   @media (max-height:520px) and (min-aspect-ratio:1/1){.keuzes .chip{min-height:30px}.kop{display:none}}
@@ -80,10 +80,6 @@ function el(tag,attr,ouder=svg){const e=document.createElementNS(NS,tag);for(con
 function tekst(g,t,x,y,{anker="middle",maat=22,vet=false,kleur}={}){const e=el("text",{x,y,"text-anchor":anker,"font-size":maat,"font-weight":vet?700:400,...(kleur?{fill:kleur}:{})},g);t.split("\n").forEach((r,i)=>{const s=el("tspan",{x,dy:i?maat*1.15:0},e);s.textContent=r});return e}
 const f=n=>n.toFixed(1);
 
-/* Assen: tijd in fases (0..5), waarde in promille (0..45) */
-const X0=210,X1=1010,Y0=360,PY=7.4;
-const X=u=>X0+(X1-X0)*u/5, Y=v=>Y0-v*PY;
-
 /* Schematisch verloop (zelfde vorm als het origineel). [fase-positie, promille] */
 const GEB=[[0,39.5],[.3,40.6],[.65,39.2],[.85,39.6],[1,39.4],[1.2,40],[1.42,38.6],[1.6,39.5],[1.8,38.4],[2,38.6],[2.25,36],[2.5,30.5],[2.75,23.5],[3,17.5],[3.3,12.5],[3.6,9.8],[4,8],[4.5,6.4],[5,4.2]];
 const STER=[[0,37],[.35,39],[.6,37.2],[.85,38.6],[1,37.4],[1.2,35.2],[1.4,30.5],[1.6,24],[1.8,19.5],[2,16],[2.35,12.5],[2.65,10.6],[3,9.4],[3.5,8.5],[4,8],[5,8]];
@@ -93,96 +89,125 @@ function cr(pts,u){let i=0;while(i<pts.length-2&&pts[i+1][0]<u)i++;const p0=pts[
   return .5*((2*p1[1])+(-p0[1]+p2[1])*t+(2*p0[1]-5*p1[1]+4*p2[1]-p3[1])*t2+(-p0[1]+3*p1[1]-3*p2[1]+p3[1])*t3)}
 const N=400,us=[...Array(N+1)].map((_,i)=>5*i/N);
 const geb=us.map(u=>cr(GEB,u)),ster=us.map(u=>cr(STER,u)),tot=us.map(u=>cr(TOT,u));
-const pad=arr=>"M"+arr.map((v,i)=>f(X(us[i]))+" "+f(Y(v))).join("L");
-
-const defs=el("defs",{});
-const knip=el("clipPath",{id:"knip"},defs);const knipR=el("rect",{x:0,y:-40,width:1040,height:840},knip);
-
-/* raster en assen */
-const G=el("g",{});
-for(const v of [10,20,30,40]){el("path",{d:`M${X0} ${Y(v)}H${X1}`,class:"raster"},G);}
-for(const v of [0,10,20,30,40])tekst(G,String(v),X0-12,Y(v)+7,{anker:"end",maat:20});
-el("path",{d:`M${X0} ${Y(45.5)}V${Y0}H${X1}V${Y(45.5)}`,class:"as"},G);
-el("path",{d:`M${X0} ${Y(45.5)-14}l-6 12h12z`,fill:"var(--tekst)"},G);
-tekst(G,"geboorte en sterfte\nper duizend per jaar",X0-14,Y(45.5)-36,{anker:"end",maat:18});
-tekst(G,"tijd",X1,Y0+34,{anker:"end",maat:20});el("path",{d:`M${X1-60} ${Y0+27}h-50`,class:"as"},G);el("path",{d:`M${X1-56} ${Y0+27}l-12 -6v12z`,fill:"var(--tekst)"},G);
-
-/* vlakken: groei (geboorte boven sterfte) en krimp (sterfte boven geboorte) */
-function vlak(boven,onder){let d="";let open=false;let terug=[];
-  for(let i=0;i<=N;i++){const a=boven[i],b=onder[i];if(a>b){if(!open){d+="M";open=true;terug=[]}else d+="L";d+=f(X(us[i]))+" "+f(Y(a));terug.push(f(X(us[i]))+" "+f(Y(b)))}
-    else if(open){d+="L"+terug.reverse().join("L")+"Z";open=false}}
-  if(open)d+="L"+terug.reverse().join("L")+"Z";return d}
-const LGROEI=el("g",{class:"laag uit","data-laag":"groei","clip-path":"url(#knip)"});el("path",{d:vlak(geb,ster),fill:"var(--groei)",opacity:.85},LGROEI);
-const LKRIMP=el("g",{class:"laag uit","data-laag":"krimp","clip-path":"url(#knip)"});el("path",{d:vlak(ster,geb),fill:"var(--krimp)",opacity:.9},LKRIMP);
-
-/* lijnen: worden van links naar rechts getekend als je het vinkje aanzet */
-const LIJN={};
-for(const [naam,arr,kleur] of [["tot",tot,"var(--tot)"],["ster",ster,"var(--ster)"],["geb",geb,"var(--geb)"]]){
-  const g=el("g",{class:"laag uit","data-laag":naam,"clip-path":"url(#knip)"});
-  const p=el("path",{d:pad(arr),class:"curve teken",stroke:kleur},g);LIJN[naam]=p;}
-for(const p of Object.values(LIJN)){const l=p.getTotalLength();p.style.strokeDasharray=l;p.style.strokeDashoffset=l;}
-
-/* fases: scheidingslijnen, koppen en tabel */
 const RIJ=[["geboortecijfer",["hoog","hoog","afnemend","laag","erg laag"]],["sterftecijfer",["hoog","snelle daling","langzame daling","laag","laag"]],["natuurlijke\nbevolkingsgroei",["weinig of\ngeen groei","snelle groei","afnemende groei","weinig of\ngeen groei","langzame krimp"]]];
-const RIJY=[Y0+80,Y0+120,Y0+160];
-const LFASEN=el("g",{class:"laag uit","data-laag":"fasen"});
-const KOLOM=[];
-for(let k=0;k<5;k++){const g=el("g",{class:"kol"},LFASEN);KOLOM.push(g);
-  if(k>0)el("path",{d:`M${X(k)} ${Y(45.5)}V${Y0}`,class:"kolom"},g);
-  tekst(g,"fase "+(k+1),X(k+.5),Y(43),{maat:22,vet:true});
-  RIJ.forEach(([,w],r)=>tekst(g,w[k],X(k+.5),RIJY[r],{maat:19,vet:true}));}
-RIJ.forEach(([n],r)=>tekst(LFASEN,n,X0-14,RIJY[r],{anker:"end",maat:18,vet:true}));
-
 /* bevolkingspiramides: halve breedte per leeftijd (0 = geboren, 1 = oudste), schematisch */
-const VORM=[
-  [[0,1],[.1,.74],[.25,.52],[.5,.28],[.75,.12],[.97,0]],
-  [[0,1],[.25,.74],[.5,.48],[.75,.23],[.97,0]],
+const VORM=[null,null,
   [[0,1],[.3,.98],[.55,.9],[.75,.72],[.9,.46],[1,0]],
   [[0,.8],[.2,.93],[.45,1],[.7,.93],[.85,.72],[.95,.42],[1,0]],
   [[0,.46],[.15,.52],[.35,.76],[.55,.95],[.72,1],[.85,.86],[.95,.52],[1,0]]];
-const PB=Y0+425,PH=190,PW=66; // onderkant, hoogte, max halve breedte
-const LPIR=el("g",{class:"laag uit","data-laag":"pir"});
-const PIR=[];
-for(let k=0;k<5;k++){const g=el("g",{class:"kol"},LPIR);PIR.push(g);const cx=X(k+.5),v=VORM[k];
-  const pts=[];for(let i=0;i<=60;i++){const h=i/60;pts.push([h,k===0?Math.pow(1-h,2.3):k===1?1-h:Math.max(0,cr(v,h))])}
-  const links="M"+f(cx)+" "+PB+pts.map(([h,w])=>"L"+f(cx-w*PW)+" "+f(PB-h*PH)).join("")+"Z";
-  const rechts="M"+f(cx)+" "+PB+pts.map(([h,w])=>"L"+f(cx+w*PW)+" "+f(PB-h*PH)).join("")+"Z";
-  el("path",{d:links,fill:"var(--man)"},g);el("path",{d:rechts,fill:"var(--vrouw)"},g);
-  for(const [lft,y] of [[65,PB-PH*65/82],[15,PB-PH*15/82]]){el("path",{d:`M${f(cx-80)} ${f(y)}H${f(cx+80)}`,stroke:"#55606e","stroke-width":1.2,opacity:.8},g);}
-  if(k===0)for(const [lft,y] of [[65,PB-PH*65/82],[15,PB-PH*15/82]])tekst(g,String(lft),cx-84,y+6,{anker:"end",maat:17});
-  if(k===0)tekst(g,"leeftijd",cx-84,PB-PH+4,{anker:"end",maat:15,kleur:"#55606e"});
-}
-{const g=el("g",{},LPIR);const x=X0-150;
- el("rect",{x:x-2,y:PB-30,width:14,height:12,fill:"var(--man)"},g);tekst(g,"mannen",x+18,PB-19,{anker:"start",maat:15,kleur:"#55606e"});
- el("rect",{x:x-2,y:PB-12,width:14,height:12,fill:"var(--vrouw)"},g);tekst(g,"vrouwen",x+18,PB-2,{anker:"start",maat:15,kleur:"#55606e"});}
+const breedte=(k,h)=>k===0?Math.pow(1-h,2.3):k===1?1-h:Math.max(0,cr(VORM[k],h));
 
-/* ---------- vinkjes ---------- */
 const $=s=>document.querySelector(s);
 const vak=n=>$(`input[data-laag="${n}"]`);
 const faseVak=[...document.querySelectorAll("input[data-fase]")];
 function totFase(){let n=0;faseVak.forEach((v,i)=>{if(v.checked)n=i+1});return n} // 0 = alle fases
-function teken(){
+const stage=$(".stage");
+
+/* De tekening wordt opnieuw opgebouwd als het vak van vorm verandert of als tabel/piramides aan of uit gaan:
+   zo vult hij het vak (breed en laag vak: bredere grafiek) en blijft de tekst leesbaar. */
+let LIJN={},KOLOM=[],PIR=[],knipR,X;
+function bouw(){
+  svg.replaceChildren();
+  const r=stage.getBoundingClientRect(),asp=Math.max(.6,(r.width||1000)/(r.height||800));
+  const metTabel=vak("fasen").checked,metPir=vak("pir").checked;
+  const smal=asp<1.15;
+  const GH=asp>1.8?250:asp>1.4?290:330;           // hoogte van de grafiek
+  const TOP=74,Y0=TOP+GH,PY=GH/45.5;
+  let y=Y0+46;                                      // onder de tijd-as
+  const RIJY=[];if(metTabel){[y+30,y+68,y+106].forEach(v=>RIJY.push(v));y+=150}
+  const PH=asp>1.8?150:175,PB=metPir?y+28+PH:0;if(metPir)y=PB+12;
+  const H=Math.max(y,smal?0:0);
+  const W=Math.min(2600,Math.max(smal?900:1000,H*asp));
+  const X0=240,X1=W-28;
+  X=u=>X0+(X1-X0)*u/5;const Y=v=>Y0-v*PY;
+  svg.setAttribute("viewBox",`0 0 ${f(W)} ${f(H)}`);
+  const kolW=(X1-X0)/5,F=smal?.85:1;                // smal (staand): iets kleinere letters, anders past de tabel niet
+
+  const defs=el("defs",{});const knip=el("clipPath",{id:"knip"},defs);knipR=el("rect",{x:0,y:0,width:W,height:H},knip);
+
+  /* raster en assen */
+  const G=el("g",{});
+  for(const v of [10,20,30,40])el("path",{d:`M${X0} ${f(Y(v))}H${f(X1)}`,class:"raster"},G);
+  for(const v of [0,10,20,30,40])tekst(G,String(v),X0-12,Y(v)+8,{anker:"end",maat:22});
+  el("path",{d:`M${X0} ${f(Y(45.5))}V${Y0}H${f(X1)}V${f(Y(45.5))}`,class:"as"},G);
+  el("path",{d:`M${X0} ${f(Y(45.5)-14)}l-6 12h12z`,fill:"var(--tekst)"},G);
+  tekst(G,"geboorte en sterfte\nper duizend per jaar",X0-14,24,{anker:"end",maat:20});
+  tekst(G,"tijd",X1,Y0+36,{anker:"end",maat:22});el("path",{d:`M${f(X1-62)} ${Y0+28}h-54`,class:"as"},G);el("path",{d:`M${f(X1-58)} ${Y0+28}l-12 -6v12z`,fill:"var(--tekst)"},G);
+
+  /* vlakken: groei (geboorte boven sterfte) en krimp (sterfte boven geboorte) */
+  function vlak(boven,onder){let d="";let open=false;let terug=[];
+    for(let i=0;i<=N;i++){const a=boven[i],b=onder[i];if(a>b){if(!open){d+="M";open=true;terug=[]}else d+="L";d+=f(X(us[i]))+" "+f(Y(a));terug.push(f(X(us[i]))+" "+f(Y(b)))}
+      else if(open){d+="L"+terug.reverse().join("L")+"Z";open=false}}
+    if(open)d+="L"+terug.reverse().join("L")+"Z";return d}
+  const LG=el("g",{class:"laag","data-laag":"groei","clip-path":"url(#knip)"});el("path",{d:vlak(geb,ster),fill:"var(--groei)",opacity:.85},LG);
+  const LK=el("g",{class:"laag","data-laag":"krimp","clip-path":"url(#knip)"});el("path",{d:vlak(ster,geb),fill:"var(--krimp)",opacity:.9},LK);
+
+  /* lijnen: worden van links naar rechts getekend als je het vinkje aanzet */
+  LIJN={};
+  const pad=arr=>"M"+arr.map((v,i)=>f(X(us[i]))+" "+f(Y(v))).join("L");
+  for(const [naam,arr,kleur] of [["tot",tot,"var(--tot)"],["ster",ster,"var(--ster)"],["geb",geb,"var(--geb)"]]){
+    const g=el("g",{class:"laag","data-laag":naam,"clip-path":"url(#knip)"});
+    const p=el("path",{d:pad(arr),class:"curve",stroke:kleur},g);LIJN[naam]=p;
+    const l=p.getTotalLength();p.style.strokeDasharray=l;p.style.strokeDashoffset=vak(naam).checked?0:l;}
+
+  /* fases: scheidingslijnen, koppen en tabel */
+  const LF=el("g",{class:"laag","data-laag":"fasen"});
+  KOLOM=[];
+  const tMaat=Math.min(24,kolW/9.2);
+  for(let k=0;k<5;k++){const g=el("g",{},LF);KOLOM.push(g);
+    if(k>0)el("path",{d:`M${f(X(k))} ${f(Y(45.5))}V${Y0}`,class:"kolom"},g);
+    tekst(g,"fase "+(k+1),X(k+.5),Y(43.2),{maat:24*F,vet:true});
+    RIJ.forEach(([,w],r)=>tekst(g,w[k],X(k+.5),RIJY[r]||0,{maat:tMaat,vet:true}));}
+  RIJ.forEach(([n],r)=>tekst(LF,n,X0-14,RIJY[r]||0,{anker:"end",maat:20*F,vet:true}));
+
+  /* bevolkingspiramides */
+  const LP=el("g",{class:"laag","data-laag":"pir"});
+  PIR=[];
+  const PW=Math.min(80,kolW*.4),l65=PB-PH*65/82,l15=PB-PH*15/82;
+  for(let k=0;k<5;k++){const g=el("g",{},LP);PIR.push(g);const cx=X(k+.5);
+    const pts=[];for(let i=0;i<=60;i++){const h=i/60;pts.push([h,breedte(k,h)])}
+    for(const kant of [-1,1])el("path",{d:"M"+f(cx)+" "+f(PB)+pts.map(([h,w])=>"L"+f(cx+kant*w*PW)+" "+f(PB-h*PH)).join("")+"Z",fill:kant<0?"var(--man)":"var(--vrouw)"},g);
+    for(const yy of [l65,l15])el("path",{d:`M${f(cx-kolW*.47)} ${f(yy)}H${f(cx+kolW*.47)}`,stroke:"#55606e","stroke-width":1.4,opacity:.8},g);}
+  for(const [lft,yy] of [[65,l65],[15,l15]])tekst(LP,String(lft),X0-12,yy+8,{anker:"end",maat:22});
+  tekst(LP,"leeftijd",X0-12,PB-PH+4,{anker:"end",maat:18,kleur:"#55606e"});
+  if(!smal){const x=X0-176;
+    el("rect",{x,y:PB-44,width:18,height:16,fill:"var(--man)"},LP);tekst(LP,"mannen",x+26,PB-30,{anker:"start",maat:19,kleur:"#55606e"});
+    el("rect",{x,y:PB-20,width:18,height:16,fill:"var(--vrouw)"},LP);tekst(LP,"vrouwen",x+26,PB-6,{anker:"start",maat:19,kleur:"#55606e"});}
+
+  // huidige stand van de vinkjes, zonder animatie
+  document.querySelectorAll("input[data-laag]").forEach(i=>svg.querySelectorAll(`g[data-laag="${i.dataset.laag}"]`).forEach(g=>g.classList.toggle("uit",!i.checked)));
+  fasen();
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{Object.values(LIJN).forEach(p=>p.classList.add("teken"));svg.querySelector("#knip rect")?.classList.add("schuif")}));
+}
+function fasen(){
   const n=totFase(),tot=n||5;
-  knipR.style.width=(n?X(n)+2:1040)+"px";
+  knipR.style.width=(n?X(n)+2:99999)+"px";
   KOLOM.forEach((g,k)=>g.style.display=k<tot?"":"none");
   PIR.forEach((g,k)=>g.style.display=k<tot?"":"none");
 }
+
+/* ---------- vinkjes ---------- */
 document.querySelectorAll("input[data-laag]").forEach(inp=>inp.addEventListener("change",()=>{
   const n=inp.dataset.laag;inp.closest(".chip").classList.toggle("aan",inp.checked);
-  document.querySelectorAll(`g[data-laag="${n}"]`).forEach(g=>g.classList.toggle("uit",!inp.checked));
+  if(n==="fasen"||n==="pir"){bouw();return}         // tabel of piramides erbij: indeling opnieuw
+  svg.querySelectorAll(`g[data-laag="${n}"]`).forEach(g=>g.classList.toggle("uit",!inp.checked));
   const p=LIJN[n];if(p){const l=p.getTotalLength();p.style.strokeDashoffset=inp.checked?0:l;}
 }));
 // fases tonen stap voor stap: fase 3 aan = fase 1 t/m 3; fase 2 uit = fase 2 t/m 5 uit
 faseVak.forEach((inp,i)=>inp.addEventListener("change",()=>{
   if(inp.checked)faseVak.forEach((v,j)=>{if(j<i)v.checked=true});else faseVak.forEach((v,j)=>{if(j>i)v.checked=false});
   faseVak.forEach(v=>v.closest(".chip").classList.toggle("aan",v.checked));
-  teken();
+  fasen();
 }));
-teken();
+let vorm="";
+new ResizeObserver(()=>{const r=stage.getBoundingClientRect();const v=Math.round(r.width/8)+"x"+Math.round(r.height/8);if(v!==vorm){vorm=v;bouw()}}).observe(stage);
+bouw();
 const bk=$("#b_k");
 function zetDicht(dicht){$(".keuzes").classList.toggle("dicht",dicht);bk.textContent=dicht?"▸ vinkjes":"▾ vinkjes";bk.setAttribute("aria-expanded",String(!dicht))}
 bk.onclick=()=>zetDicht(!$(".keuzes").classList.contains("dicht"));
 if(innerWidth<600&&innerHeight<600)zetDicht(true);
+// telefoon: na het aanvinken klapt het menu vanzelf in, zodat je de grafiek weer ziet
+if(innerWidth<600)document.querySelector(".keuzes").addEventListener("change",()=>setTimeout(()=>zetDicht(true),700));
 </script>
 <script src="bewaar.js"></script>
 </body>
