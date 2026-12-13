@@ -80,9 +80,6 @@
   .modal h3{margin:0 0 .4em;color:var(--acc)}
   .modal a{color:var(--acc)}
   .modal li{margin:.25em 0}
-  .vraag{font-size:1.3em;font-weight:700;margin:.4em 0 .8em}
-  .antw{display:none;background:#e7f6ee;color:#145c36;padding:.6em .8em;border-radius:10px;margin-bottom:.8em}
-  .antw.on{display:block}
   .mrow{display:flex;gap:8px;flex-wrap:wrap}
   .mrow button{font:inherit;min-height:44px;padding:0 1em;border:0;border-radius:10px;background:var(--acc);color:#fff;font-weight:600;cursor:pointer}
   .mrow button.sec{background:#e8eef6;color:var(--tekst)}
@@ -129,17 +126,10 @@
     <button class="knop zoom" id="z_in" aria-label="Inzoomen" title="Inzoomen (+)">+</button>
     <button class="knop tekst" id="b_reset" title="Alleen aardplaten, kaart terug (0)">Reset</button>
     <button class="knop tekst" id="b_all">Alles aan</button>
-    <button class="knop" id="b_q">Vraag</button>
     <button class="knop tekst" id="b_src2">Bronnen</button>
   </div>
 </div>
 
-<div class="modal" id="m_q" role="dialog" aria-modal="true" aria-labelledby="q_nr"><div class="box">
-  <h3 id="q_nr"></h3>
-  <div class="vraag" id="q_txt"></div>
-  <div class="antw" id="q_ans"></div>
-  <div class="mrow"><button id="q_show">Toon antwoord</button><button id="q_zet" class="sec">Zet de lagen aan</button><button id="q_next" class="sec">Volgende vraag</button><button class="sec close">Sluiten</button></div>
-</div></div>
 
 <div class="modal" id="m_src" role="dialog" aria-modal="true" aria-label="Bronnen"><div class="box">
   <h3>Bronnen</h3>
@@ -384,21 +374,6 @@ $("b_all").onclick=()=>{document.querySelectorAll(".chip input").forEach(i=>i.ch
 const kap=$("keuzes");
 $("b_k").onclick=()=>{const d=kap.classList.toggle("dicht");$("b_k").textContent=(d?"▸":"▾")+" vinkjes";$("b_k").setAttribute("aria-expanded",String(!d));};
 if(innerWidth<600||innerHeight<420)$("b_k").click();
-const VRAGEN=[
-  {v:"Zet aardbevingen en plaatgrenzen aan. Wat valt je op?",a:"Bijna alle zware aardbevingen liggen op of vlak bij een plaatgrens. De meeste liggen bij convergente grenzen, vooral rond de Grote Oceaan.",zet:["bevingen","con","div","tra","onz"]},
-  {v:"Waarom noemen we de rand van de Grote Oceaan de ‘Ring van Vuur’?",a:"Rond de Pacifische plaat duiken platen onder elkaar (subductie). Daar liggen de meeste actieve vulkanen en veel zware aardbevingen.",zet:["con","actief"]},
-  {v:"Bij welk soort plaatgrens ontstaat nieuwe oceaanbodem?",a:"Bij een divergente grens in de oceaan: een oceanische rug. Magma stroomt omhoog, stolt en vormt nieuwe bodem.",zet:["div","pijlen"]},
-  {v:"Mauna Loa (Hawaï) ligt niet op een plaatgrens. Hoe kan daar toch een vulkaan zijn?",a:"Onder Hawaï ligt een hotspot: heet gesteente stijgt op uit de mantel. De Pacifische plaat schuift eroverheen.",zet:["typen","con","div","tra"]},
-  {v:"Welke plaatgrens loopt dwars door IJsland? Wat gebeurt daar?",a:"De Midden-Atlantische Rug, een divergente grens. De Noord-Amerikaanse en de Euraziatische plaat gaan er uit elkaar.",zet:["div","pijlen","namen"]},
-  {v:"Waarom zijn er in Nederland bijna geen zware aardbevingen?",a:"Nederland ligt midden op de Euraziatische plaat, ver van een plaatgrens.",zet:["bevingen","con","div","tra","namen"]},
-  {v:"Waarom liggen er in de Himalaya veel aardbevingen, maar bijna geen vulkanen?",a:"Daar botsen twee continenten (convergent). Continentale korst duikt niet ver de mantel in, dus er ontstaat weinig magma. De korst wordt wel samengedrukt en omhoog geduwd.",zet:["bevingen","con","actief","namen"]},
-];
-let vi=-1;
-function nieuweVraag(){vi=(vi+1)%VRAGEN.length;$("q_nr").textContent=`Vraag ${vi+1} van ${VRAGEN.length}`;$("q_txt").textContent=VRAGEN[vi].v;$("q_ans").textContent=VRAGEN[vi].a;$("q_ans").classList.remove("on");}
-$("b_q").onclick=()=>{nieuweVraag();$("m_q").classList.add("on");};
-$("q_show").onclick=()=>$("q_ans").classList.add("on");
-$("q_next").onclick=nieuweVraag;
-$("q_zet").onclick=()=>{for(const k of VRAGEN[vi].zet)O[k].checked=true;lagen();$("m_q").classList.remove("on");};
 const bronnen=()=>$("m_src").classList.add("on");$("b_src").onclick=bronnen;$("b_src2").onclick=bronnen;
 document.querySelectorAll(".modal").forEach(m=>{m.addEventListener("click",e=>{if(e.target===m||e.target.classList.contains("close"))m.classList.remove("on");});});
 const TOETS={"1":"platen","2":"namen","4":"pijlen","5":"bevingen","6":"actief","7":"typen"};
