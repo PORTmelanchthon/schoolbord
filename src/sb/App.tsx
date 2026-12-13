@@ -106,7 +106,12 @@ export function SchoolbordApp() {
     let t: ReturnType<typeof setTimeout>;
     const onResize = () => { clearTimeout(t); t = setTimeout(() => useBoard.getState().clampAll(), 100); };
     window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
+    // iPad/iPhone: de werkelijke hoogte verandert als de adresbalk in- of uitklapt
+    window.visualViewport?.addEventListener("resize", onResize);
+    const bord = document.querySelector(".sb-board");
+    const ro = bord ? new ResizeObserver(onResize) : null;
+    if (bord) ro?.observe(bord);
+    return () => { window.removeEventListener("resize", onResize); window.visualViewport?.removeEventListener("resize", onResize); ro?.disconnect(); };
   }, []);
 
   return (

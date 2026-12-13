@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doorsnede van de aarde: platentektoniek</title>
+<!--
+  Eigen nabouw voor Schoolbord, naar de animatie "Platentektoniek: doorsnede aarde" van Anton van Tetering
+  (www.studio-haverstraat.nl, via De Geobronnen), CC BY-NC-SA 4.0. Dezelfde onderdelen en vinkjes, eigen tekening.
+  Deze bewerking valt daarom ook onder CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/deed.nl).
+-->
+<style>
+  @font-face{font-family:"Lexend";font-weight:400 700;font-display:swap;src:url("lexend-latin.woff2") format("woff2")}
+  :root{--bg:#f4f7fb;--card:#fff;--tekst:#1e2a3a;--zacht:#5b6b80;--acc:#00447C;
+    --zee:#8fc3e8;--lucht:#eaf6fc;--korstC:#c8714f;--litho:#e6b878;--lithoRand:#a87842;--mantelB:#fbf3cf;--mantelO:#efe1c0;--kern:#f2d98f;
+    --llsvp:#d9a88e;--pluim:#dcb89c;--warm:#b0303a;--pijl:#1e2a3a}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--tekst);font-family:"Lexend",system-ui,sans-serif;overflow:hidden}
+  body{--fs:clamp(13px,min(1.9vw,3vh),28px)}
+  .wrap{position:fixed;inset:0;display:flex;flex-direction:column;padding:0}
+  .balk{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:var(--fs)}
+  button,.chip{font:inherit;font-size:calc(var(--fs)*.78);border:0;border-radius:10px;min-height:44px;padding:0 .7em;cursor:pointer;background:var(--card);color:var(--tekst);box-shadow:0 1px 3px rgba(15,30,60,.08);display:inline-flex;align-items:center;gap:.45em;font-weight:600;user-select:none}
+  button.hoofd{background:var(--acc);color:#fff;min-width:44px;justify-content:center}
+  .chip{position:relative}
+  .chip input{position:absolute;opacity:0;pointer-events:none}
+  .chip .vink{width:1em;height:1em;border-radius:5px;border:2px solid currentColor;flex:none;display:inline-flex;align-items:center;justify-content:center;font-size:.9em;line-height:1}
+  .chip.aan{background:color-mix(in oklab,var(--acc) 12%,white);color:var(--acc)}
+  .chip.aan .vink{background:currentColor}
+  .chip.aan .vink::after{content:"";width:.28em;height:.55em;border:solid #fff;border-width:0 .14em .14em 0;transform:translateY(-.06em) rotate(45deg)}
+  .chip:focus-within{outline:3px solid color-mix(in oklab,var(--acc) 40%,white)}
+  .stage{position:relative;flex:1;min-height:120px;overflow:hidden;background:var(--lucht)}
+  svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .keuzes{position:absolute;left:10px;bottom:10px;z-index:2;display:flex;flex-direction:column;align-items:flex-start;gap:3px;font-size:var(--fs)}
+  .keuzes .chip{min-height:40px;background:rgba(255,255,255,.85);box-shadow:none;font-size:calc(var(--fs)*.72)}
+  .keuzes .chip.aan{background:rgba(255,255,255,.95)}
+  .pauze{position:absolute;right:10px;bottom:10px;z-index:2;font:inherit;font-size:16px;width:44px;height:44px;border:0;border-radius:10px;background:rgba(255,255,255,.85);color:var(--acc);cursor:pointer}
+  .bron{font-size:11px;color:var(--zacht);padding:2px 4px}
+  .bron a{color:inherit}
+  @media (max-height:420px){.keuzes .chip{min-height:32px}}
+  text{font-family:"Lexend",system-ui,sans-serif;paint-order:stroke;stroke:rgba(255,255,255,.85);stroke-width:5px;stroke-linejoin:round;fill:var(--tekst)}
+  text.vet{font-weight:700}
+  text.schuin{font-style:italic;font-weight:700}
+  text.groot{font-size:34px}
+  .laag{transition:opacity .35s}
+  .uit{opacity:0;pointer-events:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="stage">
+    <svg id="s" viewBox="0 140 1600 920" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Doorsnede van de aarde met korst, mantel en kern"></svg>
+    <div class="keuzes" role="group" aria-label="Wat laat je zien?">
+      <label class="chip"><input type="checkbox" data-laag="teksten"><span class="vink"></span>toon teksten</label>
+      <label class="chip"><input type="checkbox" data-laag="rug"><span class="vink"></span>wat gebeurt er bij de mid-oceanische rug?</label>
+      <label class="chip"><input type="checkbox" data-laag="subductie"><span class="vink"></span>wat gebeurt er bij de subductiezone?</label>
+      <label class="chip"><input type="checkbox" data-laag="hotspot"><span class="vink"></span>wat gebeurt er bij een hotspot?</label>
+      <label class="chip"><input type="checkbox" data-laag="mantel"><span class="vink"></span>structuur van de mantel</label>
+      <div class="bron">Naar Anton van Tetering, <a href="https://www.studio-haverstraat.nl" target="_blank" rel="noopener">studio-haverstraat.nl</a> · CC BY-NC-SA 4.0</div>
+    </div>
+    <button class="pauze" id="b_p" aria-label="Pauze" title="Pauze">❚❚</button>
+  </div>
+</div>
+<script>
+/* Doorsnede als stuk van een cirkel. Hoek t (radialen) vanaf de top, r = straal in tekeneenheden.
+   Aardstraal R = 1500 → 1 px ≈ 4,2 km. Diepte van de korst en lithosfeer is overdreven, zodat je ze ziet. */
+const NS="http://www.w3.org/2000/svg", svg=document.getElementById("s");
+const CX=800, CY=1760, R=1500;
+const R660=R-160, RKERN=R*3480/6371;             // discontinuïteit (ca. 660 km) en kern (ca. 2900 km diep)
+const LITHO=34, T0=-0.62, T1=0.62;
+const P=(t,r)=>[CX+r*Math.sin(t), CY-r*Math.cos(t)];
+const f=n=>n.toFixed(1);
+const boog=(t0,t1,r)=>{const n=Math.max(2,Math.ceil(Math.abs(t1-t0)*90));let d="";for(let i=0;i<=n;i++){const [x,y]=P(t0+(t1-t0)*i/n,r);d+=(i?"L":"M")+f(x)+" "+f(y)}return d};
+const boogTerug=(t0,t1,r)=>boog(t1,t0,r).replace(/^M/,"L");
+const ring=(t0,t1,r0,r1)=>boog(t0,t1,r1)+boogTerug(t0,t1,r0)+"Z";
+function el(tag,attr,ouder=svg){const e=document.createElementNS(NS,tag);for(const k in attr)e.setAttribute(k,attr[k]);ouder.appendChild(e);return e}
+function laag(naam){return el("g",{class:"laag uit","data-laag":naam})}
+function tekst(g,t,x,y,{anker="middle",klas="",maat=24}={}){const regels=t.split("\n");const e=el("text",{x,y,"text-anchor":anker,class:klas,"font-size":maat},g);regels.forEach((r,i)=>{const s=el("tspan",{x,dy:i?maat*1.15:0},e);s.textContent=r});return e}
+function pijl(g,x0,y0,x1,y1,{kleur="var(--pijl)",dik=4,kop=14}={}){
+  const a=Math.atan2(y1-y0,x1-x0);
+  el("path",{d:`M${f(x0)} ${f(y0)}L${f(x1-Math.cos(a)*kop*.6)} ${f(y1-Math.sin(a)*kop*.6)}`,stroke:kleur,"stroke-width":dik,"stroke-linecap":"round",fill:"none"},g);
+  el("path",{d:`M${f(x1)} ${f(y1)}L${f(x1-Math.cos(a-.45)*kop)} ${f(y1-Math.sin(a-.45)*kop)}L${f(x1-Math.cos(a+.45)*kop)} ${f(y1-Math.sin(a+.45)*kop)}Z`,fill:kleur},g)}
+const lijn=(g,x0,y0,x1,y1)=>el("path",{d:`M${f(x0)} ${f(y0)}L${f(x1)} ${f(y1)}`,stroke:"var(--tekst)","stroke-width":1.6,fill:"none"},g);
+
+/* Plaatsen op de doorsnede (hoeken) */
+const TROG=-0.47, CONT0=-0.455, CONT1=-0.16, RUG=0.12, HOT=0.37;
+
+/* ---------- basis: altijd zichtbaar ---------- */
+const basis=el("g",{});
+el("path",{d:`M${CX} ${CY}`+boog(T0,T1,R).replace(/^M/,"L")+"Z",fill:"var(--mantelB)"},basis);
+el("path",{d:`M${CX} ${CY}`+boog(T0,T1,R660).replace(/^M/,"L")+"Z",fill:"var(--mantelO)"},basis);
+el("path",{d:`M${CX} ${CY}`+boog(T0,T1,RKERN).replace(/^M/,"L")+"Z",fill:"var(--kern)"},basis);
+// oceaan: dunne blauwe laag boven de oceanische korst
+el("path",{d:ring(T0,TROG,R,R+10),fill:"var(--zee)"},basis);
+el("path",{d:ring(CONT1,T1,R,R+10),fill:"var(--zee)"},basis);
+// lithosfeer (oceanisch), met de rug iets hoger
+el("path",{d:ring(T0,TROG-0.004,R-LITHO,R),fill:"var(--litho)",stroke:"var(--lithoRand)","stroke-width":2},basis);
+el("path",{d:ring(CONT1-0.02,T1,R-LITHO,R),fill:"var(--litho)",stroke:"var(--lithoRand)","stroke-width":2},basis);
+// continent: dikke korst die boven zeeniveau uitsteekt
+{const pts=[];const n=60;for(let i=0;i<=n;i++){const t=CONT0+(CONT1-CONT0)*i/n;const k=Math.sin(Math.PI*Math.min(1,(t-CONT0)/0.06))*(t<CONT0+0.06?1:1);const hoog=t>CONT1-0.03?18*(CONT1-t)/0.03:18;pts.push(P(t,R+Math.max(0,hoog)*(t<CONT0+0.02?(t-CONT0)/0.02:1)))}
+ const onder=[];for(let i=n;i>=0;i--){const t=CONT0+(CONT1-CONT0)*i/n;onder.push(P(t,R-LITHO-22))}
+ el("path",{d:"M"+pts.map(p=>f(p[0])+" "+f(p[1])).join("L")+"L"+onder.map(p=>f(p[0])+" "+f(p[1])).join("L")+"Z",fill:"var(--korstC)",stroke:"#9c4f33","stroke-width":2},basis);
+ el("path",{d:ring(CONT0+0.01,CONT1-0.02,R-LITHO-22,R-LITHO+4),fill:"var(--litho)",opacity:.7},basis);}
+// rug: kleine verhoging
+{const [x,y]=P(RUG,R);el("path",{d:`M${f(x-60)} ${f(y+6)}Q${f(x)} ${f(y-22)} ${f(x+60)} ${f(y+8)}`,fill:"var(--litho)",stroke:"var(--lithoRand)","stroke-width":2},basis);}
+// subducerende plaat (bovenste deel, tot de discontinuïteit)
+const SLAB=[[TROG,R],[TROG+0.03,R-50],[TROG+0.08,R-105],[TROG+0.14,R-150],[TROG+0.19,R-175]];
+const slabPad=(pts,dik)=>{const boven=pts.map(([t,r])=>P(t,r)),onder=pts.map(([t,r])=>P(t-0.002,r-dik)).reverse();return "M"+boven.map(p=>f(p[0])+" "+f(p[1])).join("L")+"L"+onder.map(p=>f(p[0])+" "+f(p[1])).join("L")+"Z"};
+// lijn van de plaat: we tekenen de plaat als een dikke band langs de punten
+const slabLijn=pts=>{const q=pts.map(([t,r])=>P(t,r));let d=`M${f(q[0][0])} ${f(q[0][1])}`;for(let i=1;i<q.length;i++){const m=[(q[i-1][0]+q[i][0])/2,(q[i-1][1]+q[i][1])/2];d+=`Q${f(q[i-1][0])} ${f(q[i-1][1])} ${f(m[0])} ${f(m[1])}`}const l=q.at(-1);return d+`L${f(l[0])} ${f(l[1])}`};
+el("path",{d:slabLijn(SLAB.map(([t,r])=>[t,r-LITHO/2])),stroke:"var(--lithoRand)","stroke-width":LITHO+4,fill:"none","stroke-linecap":"butt"},basis);
+el("path",{d:slabLijn(SLAB.map(([t,r])=>[t,r-LITHO/2])),stroke:"var(--litho)","stroke-width":LITHO,fill:"none","stroke-linecap":"butt"},basis);
+// vulkaan op het continent
+{const [x,y]=P(TROG+0.035,R+18);el("path",{d:`M${f(x-34)} ${f(y+6)}L${f(x-6)} ${f(y-40)}L${f(x+8)} ${f(y-40)}L${f(x+36)} ${f(y+6)}Z`,fill:"#a85a3d",stroke:"#7a3d27","stroke-width":2},basis);}
+// hotspotvulkaan en oudere, uitgedoofde eilanden (de plaat schuift naar rechts)
+[[HOT,1,38],[HOT+0.035,0.75,26],[HOT+0.07,0.6,22],[HOT+0.1,0.5,18]].forEach(([t,s,h])=>{const [x,y]=P(t,R+8);const a=t*180/Math.PI;el("path",{d:`M${-34*s} 6L${-6*s} ${-h}L${6*s} ${-h}L${34*s} 6Z`,fill:t===HOT?"#a85a3d":"#b98a5e",stroke:"#7a3d27","stroke-width":2,transform:`translate(${f(x)} ${f(y)}) rotate(${f(a)})`},basis)});
+
+/* ---------- 1. toon teksten ---------- */
+const L1=laag("teksten");
+{let [x,y]=P(-0.33,R+20);tekst(L1,"continentale korst\n(ca. 40 km dik)",x-40,y-84,{maat:22});lijn(L1,x-40,y-32,x-40,y);
+ [x,y]=P(-0.02,R+10);tekst(L1,"oceanische korst\n(ca. 10 km dik)",x,y-74,{maat:22});lijn(L1,x,y-24,x,y);
+ [x,y]=P(-0.11,R-LITHO/2);tekst(L1,"lithosfeer",x+24,y+8,{anker:"start",maat:22});
+ [x,y]=P(-0.28,R-LITHO/2);tekst(L1,"lithosfeer",x,y+6,{maat:22});
+ [x,y]=P(-0.1,R-LITHO-46);tekst(L1,"lithosferische\nmantel",x,y,{maat:22});
+ [x,y]=P(0,R-330);tekst(L1,"mantel",x,y,{klas:"groot",maat:34});
+ [x,y]=P(0,RKERN-10);tekst(L1,"kern",x,y+60,{klas:"groot",maat:34});
+ [x,y]=P(0.4,RKERN+16);tekst(L1,"(ca. 2900 km)",x+20,y,{anker:"start",maat:20});}
+
+/* ---------- 2. mid-oceanische rug ---------- */
+const L2=laag("rug");
+{const [x,y]=P(RUG,R);tekst(L2,"mid-oceanische\nrug",x+70,y-78,{anker:"start",klas:"schuin",maat:24});lijn(L2,x+66,y-62,x+8,y-14);
+ tekst(L2,"ridge\npush",x-42,y-82,{klas:"vet",maat:22});
+ tekst(L2,"heet vast\nmantelgesteente",x+70,y+118,{anker:"start",maat:22});
+ // opstijgend heet gesteente onder de rug en uiteenwijkende stroming
+ pijl(L2,x,y+120,x,y+44,{kleur:"var(--warm)",dik:5});pijl(L2,x-8,y+88,x-48,y+42,{kleur:"var(--warm)",dik:4});pijl(L2,x+8,y+88,x+48,y+42,{kleur:"var(--warm)",dik:4});}
+
+/* ---------- 3. subductiezone ---------- */
+const L3=laag("subductie");
+{let [x,y]=P(TROG,R+8);tekst(L3,"trog",x-58,y-10,{maat:22});lijn(L3,x-34,y-8,x-4,y+4);
+ [x,y]=P(TROG+0.035,R+60);tekst(L3,"stratovulkaan",x,y-40,{maat:22});
+ [x,y]=P(TROG+0.01,R-60);tekst(L3,"subductie-\nzone",x-20,y,{klas:"schuin",maat:23});
+ [x,y]=P(TROG+0.13,R-190);tekst(L3,"slab pull",x-10,y+30,{klas:"vet",maat:22});
+ // magma dat opstijgt uit de wegduikende plaat naar de vulkaan
+ [x,y]=P(TROG+0.04,R-40);[[0,0,9],[10,22,7],[-6,40,6]].forEach(([dx,dy,r])=>el("circle",{cx:x+dx,cy:y+dy,r,fill:"var(--warm)",opacity:.85},L3));
+ const [vx,vy]=P(TROG+0.035,R-2);el("path",{d:`M${f(x)} ${f(y)}Q${f(x+6)} ${f((y+vy)/2)} ${f(vx)} ${f(vy-30)}`,stroke:"var(--warm)","stroke-width":5,fill:"none","stroke-dasharray":"8 6"},L3);}
+
+/* ---------- 4. hotspot ---------- */
+const L4=laag("hotspot");
+const BRON=[0.14,RKERN+105];
+{const pts=[[HOT-0.005,R-LITHO-6],[HOT-0.03,R-200],[0.25,R-420],[0.18,R-620],BRON];
+ const q=pts.map(([t,r])=>P(t,r));let d=`M${f(q[0][0])} ${f(q[0][1])}`;for(let i=1;i<q.length;i++){const m=[(q[i-1][0]+q[i][0])/2,(q[i-1][1]+q[i][1])/2];d+=`Q${f(q[i-1][0])} ${f(q[i-1][1])} ${f(m[0])} ${f(m[1])}`}d+=`L${f(q.at(-1)[0])} ${f(q.at(-1)[1])}`;
+ el("path",{d,stroke:"var(--pluim)","stroke-width":30,fill:"none","stroke-linecap":"round",opacity:.95},L4);
+ const [hx,hy]=P(HOT-0.01,R-LITHO-28);el("ellipse",{cx:hx,cy:hy,rx:70,ry:30,fill:"var(--pluim)",transform:`rotate(${f(HOT*180/Math.PI)} ${f(hx)} ${f(hy)})`},L4);
+ const [x,y]=P(HOT,R+8);tekst(L4,"hotspot",x-30,y-82,{klas:"schuin",maat:24});lijn(L4,x-20,y-72,x-4,y-40);
+ tekst(L4,"mantelpluim",hx-20,hy+70,{maat:22});
+ [[0.2,R-560],[0.24,R-380],[0.3,R-210]].forEach(([t,r],i)=>{const [a,b]=P(t,r);pijl(L4,a,b+30,a+(i===2?8:4),b-20,{kleur:"var(--warm)",dik:4})});}
+
+/* ---------- 5. structuur van de mantel ---------- */
+const L5=laag("mantel");
+el("path",{d:boog(T0,T1,R660),stroke:"#9c4652","stroke-width":3,"stroke-dasharray":"12 9",fill:"none"},L5);
+{// LLSVP: grote, lage, warme gebieden op de kern-mantelgrens
+ const pts=[];const n=40;const a0=-0.12,a1=0.36;for(let i=0;i<=n;i++){const t=a0+(a1-a0)*i/n;const h=110*Math.pow(Math.sin(Math.PI*i/n),0.55);pts.push(P(t,RKERN+h))}
+ const onder=[];for(let i=n;i>=0;i--){onder.push(P(a0+(a1-a0)*i/n,RKERN-2))}
+ el("path",{d:"M"+pts.map(p=>f(p[0])+" "+f(p[1])).join("L")+"L"+onder.map(p=>f(p[0])+" "+f(p[1])).join("L")+"Z",fill:"var(--llsvp)",opacity:.9},L5);
+ const [x,y]=P(0.13,RKERN+70);tekst(L5,"LLSVP",x,y,{maat:30});
+ // de plaat zakt in brokken door tot op de kern
+ [[0.2,0.25,190,300],[0.26,0.31,330,450],[0.32,0.37,480,610]].forEach(([q0,q1,d0,d1])=>{const a=P(TROG+q0,R-d0),b=P(TROG+q1,R-d1);el("path",{d:`M${f(a[0])} ${f(a[1])}L${f(b[0])} ${f(b[1])}`,stroke:"var(--litho)","stroke-width":LITHO,fill:"none"},L5);el("path",{d:`M${f(a[0])} ${f(a[1])}L${f(b[0])} ${f(b[1])}`,stroke:"var(--lithoRand)","stroke-width":2,fill:"none","stroke-linecap":"butt",opacity:0},L5)});
+ const [dx,dy]=P(-0.08,R660);tekst(L5,"discontinuïteit\n(mineralogische overgang\nin de mantel op ca. 660 km)",dx,dy+56,{maat:21});lijn(L5,dx,dy+34,dx+10,dy+4);}
+
+/* ---------- bewegende pijlen: platen schuiven van de rug weg, naar de trog ---------- */
+const BEWEEG=el("g",{});
+const banen=[{t0:RUG-0.02,t1:CONT1+0.01,r:R-LITHO/2,dir:-1},{t0:RUG+0.02,t1:T1,r:R-LITHO/2,dir:1},{t0:CONT0+0.02,t1:CONT1-0.01,r:R-LITHO-10,dir:-1}];
+const slabBaan=SLAB.map(([t,r])=>P(t,r-LITHO/2));
+const pijlen=[];
+banen.forEach(b=>{for(let i=0;i<4;i++)pijlen.push({b,fase:i/4,e:el("path",{d:"M-12 -6L6 0L-12 6Z",fill:"var(--pijl)"},BEWEEG)})});
+for(let i=0;i<4;i++)pijlen.push({slab:true,fase:i/4,e:el("path",{d:"M-12 -6L6 0L-12 6Z",fill:"var(--pijl)"},BEWEEG)});
+function opSlab(s){const n=slabBaan.length-1,i=Math.min(n-1,Math.floor(s*n)),u=s*n-i;const a=slabBaan[i],b=slabBaan[i+1];return [a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,Math.atan2(b[1]-a[1],b[0]-a[0])]}
+let tijd=0,speel=true,vorige=performance.now();
+function frame(nu){const dt=Math.max(0,Math.min(.1,(nu-vorige)/1000));vorige=nu;if(speel)tijd+=dt*0.12;
+  for(const p of pijlen){const s=(p.fase+tijd)%1;let x,y,a;
+    if(p.slab){[x,y,a]=opSlab(s)}else{const {t0,t1,r}=p.b;const t=t0+(t1-t0)*s;[x,y]=P(t,r);a=Math.atan2(Math.cos(t),-Math.sin(t))*0+ (t1<t0?Math.PI:0)+t}
+    const zicht=Math.min(1,s*6,(1-s)*6);p.e.setAttribute("transform",`translate(${f(x)} ${f(y)}) rotate(${f(a*180/Math.PI)})`);p.e.setAttribute("opacity",f(zicht));}
+  requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+document.getElementById("b_p").onclick=e=>{speel=!speel;e.currentTarget.textContent=speel?"❚❚":"▶";e.currentTarget.setAttribute("aria-label",speel?"Pauze":"Afspelen");e.currentTarget.title=e.currentTarget.getAttribute("aria-label")};
+
+/* ---------- vinkjes ---------- */
+document.querySelectorAll("input[data-laag]").forEach(inp=>inp.addEventListener("change",()=>{
+  const n=inp.dataset.laag;inp.closest(".chip").classList.toggle("aan",inp.checked);
+  document.querySelectorAll(`g[data-laag="${n}"]`).forEach(g=>g.classList.toggle("uit",!inp.checked));
+}));
+svg.appendChild(BEWEEG);
+// staand scherm (telefoon): tekening bovenaan, vinkjes eronder in plaats van eroverheen
+const stage=document.querySelector(".stage");
+new ResizeObserver(()=>{const r=stage.getBoundingClientRect();svg.setAttribute("preserveAspectRatio",r.width/r.height<1.2?"xMidYMin meet":"xMidYMid meet")}).observe(stage);
+</script>
+</body>
+</html>
