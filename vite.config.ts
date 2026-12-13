@@ -6,8 +6,12 @@ import viteReact from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import tsConfigPaths from "vite-tsconfig-paths";
 
+// Versie in de URL van eigen animaties, zodat browsers na een update meteen de nieuwe laden.
+const versie = (process.env["GITHUB_SHA"] ?? String(Date.now())).slice(0, 8);
+
 export default defineConfig({
   base: process.env['BASE_PATH'] ?? "/",
+  define: { __VERSIE__: JSON.stringify(versie) },
   plugins: [
     tsConfigPaths({ projects: ["./tsconfig.json"] }),
     tailwindcss(),
