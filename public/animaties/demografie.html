@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Het demografisch transitiemodel</title>
+<!--
+  Eigen nabouw voor Schoolbord, naar de animatie "Demografisch transitiemodel" van Anton van Tetering
+  (www.studio-haverstraat.nl, via De Geobronnen), CC BY-NC-SA 4.0. Dezelfde onderdelen en vinkjes, eigen tekening.
+  Deze bewerking valt daarom ook onder CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/deed.nl).
+  Het model is schematisch: de lijnen tonen het verloop, geen cijfers van één land.
+-->
+<style>
+  @font-face{font-family:"Lexend";font-weight:400 700;font-display:swap;src:url("lexend-latin.woff2") format("woff2")}
+  :root{--bg:#f4f7fb;--card:#fff;--tekst:#1e2a3a;--zacht:#5b6b80;--acc:#00447C;--lijn:#cfd8e3;
+    --geb:#a8372f;--ster:#2f62b3;--tot:#8a8f96;--groei:#e9b896;--krimp:#bcd3f0;--man:#7fb0de;--vrouw:#e08a5c}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--tekst);font-family:"Lexend",system-ui,sans-serif;overflow:hidden}
+  body{--fs:clamp(13px,min(1.9vw,3vh),28px)}
+  .wrap{position:fixed;inset:0;display:flex;gap:8px;padding:8px}
+  .keuzes{flex:none;display:flex;flex-direction:column;align-items:stretch;gap:4px;font-size:var(--fs);overflow:hidden;max-width:15em}
+  .chip{position:relative;font:inherit;font-size:max(13px,calc(var(--fs)*.72));border:0;border-radius:10px;min-height:40px;padding:.25em .7em;cursor:pointer;background:var(--card);color:var(--tekst);display:flex;align-items:center;gap:.5em;font-weight:600;user-select:none;line-height:1.2}
+  .chip input{position:absolute;opacity:0;pointer-events:none}
+  .chip .vink{width:1em;height:1em;border-radius:5px;border:2px solid currentColor;flex:none;display:inline-flex;align-items:center;justify-content:center}
+  .chip.aan{background:color-mix(in oklab,var(--acc) 12%,white);color:var(--acc)}
+  .chip.aan .vink{background:currentColor}
+  .chip.aan .vink::after{content:"";width:.28em;height:.55em;border:solid #fff;border-width:0 .14em .14em 0;transform:translateY(-.06em) rotate(45deg)}
+  .chip:focus-within{outline:3px solid color-mix(in oklab,var(--acc) 40%,white)}
+  .chip .sw{width:1.3em;height:.3em;border-radius:2px;flex:none}
+  .chip .sw.vlak{height:.75em;border-radius:3px}
+  .fasen{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+  .fasen .chip{justify-content:center;padding:0 .3em;gap:.3em}
+  .kop{font-size:calc(var(--fs)*.55);font-weight:700;color:var(--zacht);text-transform:uppercase;letter-spacing:.05em;margin:4px 4px 0}
+  .inklap{font:inherit;font-size:max(13px,calc(var(--fs)*.72));font-weight:600;border:0;border-radius:10px;min-height:40px;padding:0 .7em;background:var(--card);color:var(--acc);cursor:pointer;text-align:left}
+  .keuzes.dicht>*:not(.inklap){display:none}
+  .bron{font-size:11px;color:var(--zacht);padding:2px 4px;margin-top:auto}
+  .bron a{color:inherit}
+  .stage{position:relative;flex:1;min-width:0;background:var(--card);border-radius:12px;box-shadow:0 1px 3px rgba(15,30,60,.08)}
+  svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+  text{font-family:"Lexend",system-ui,sans-serif;fill:var(--tekst)}
+  .as{stroke:var(--tekst);stroke-width:2;fill:none}
+  .raster{stroke:var(--lijn);stroke-width:1}
+  .kolom{stroke:var(--tekst);stroke-width:1.6}
+  .curve{fill:none;stroke-width:4;stroke-linejoin:round;stroke-linecap:round}
+  .laag{transition:opacity .4s}
+  .uit{opacity:0;pointer-events:none}
+  .teken{transition:stroke-dashoffset 1.6s ease-in-out}
+  #knip rect.schuif{transition:width .9s ease-in-out}
+  /* smal of staand: vinkjes boven, tekening eronder */
+  @media (max-aspect-ratio:1/1){.wrap{flex-direction:column}.keuzes{max-width:none;flex-direction:row;flex-wrap:wrap}.keuzes .chip{flex:1 1 auto}.kop,.bron{display:none}.fasen{flex:1 1 100%}}
+  @media (max-height:520px) and (min-aspect-ratio:1/1){.keuzes .chip{min-height:30px}.kop{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="keuzes" role="group" aria-label="Wat laat je zien?">
+    <button class="inklap" id="b_k" aria-expanded="true" title="Vinkjes in- of uitklappen">▾ vinkjes</button>
+    <label class="chip"><input type="checkbox" data-laag="geb"><span class="vink"></span><span class="sw" style="background:var(--geb)"></span>geboortecijfer</label>
+    <label class="chip"><input type="checkbox" data-laag="ster"><span class="vink"></span><span class="sw" style="background:var(--ster)"></span>sterftecijfer</label>
+    <label class="chip"><input type="checkbox" data-laag="tot"><span class="vink"></span><span class="sw" style="background:var(--tot)"></span>totale bevolking</label>
+    <label class="chip"><input type="checkbox" data-laag="groei"><span class="vink"></span><span class="sw vlak" style="background:var(--groei)"></span>natuurlijke bevolkingsgroei</label>
+    <label class="chip"><input type="checkbox" data-laag="krimp"><span class="vink"></span><span class="sw vlak" style="background:var(--krimp)"></span>natuurlijke bevolkingskrimp</label>
+    <label class="chip"><input type="checkbox" data-laag="pir"><span class="vink"></span>bevolkingspiramides</label>
+    <label class="chip"><input type="checkbox" data-laag="fasen"><span class="vink"></span>fases in de demografische transitie</label>
+    <div class="kop">Fase voor fase tonen</div>
+    <div class="fasen">
+      <label class="chip" title="fase 1"><input type="checkbox" data-fase="1" aria-label="fase 1"><span class="vink"></span>1</label>
+      <label class="chip" title="fase 2"><input type="checkbox" data-fase="2" aria-label="fase 2"><span class="vink"></span>2</label>
+      <label class="chip" title="fase 3"><input type="checkbox" data-fase="3" aria-label="fase 3"><span class="vink"></span>3</label>
+      <label class="chip" title="fase 4"><input type="checkbox" data-fase="4" aria-label="fase 4"><span class="vink"></span>4</label>
+      <label class="chip" title="fase 5"><input type="checkbox" data-fase="5" aria-label="fase 5"><span class="vink"></span>5</label>
+    </div>
+    <div class="bron">Naar Anton van Tetering, <a href="https://www.studio-haverstraat.nl" target="_blank" rel="noopener">studio-haverstraat.nl</a> · CC BY-NC-SA 4.0 · <a href="https://geobronnen.com/geoanimaties/demografisch_transitiemodel.html" target="_blank" rel="noopener">origineel bekijken</a></div>
+  </div>
+  <div class="stage"><svg id="s" viewBox="0 -40 1040 840" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Grafiek van het demografisch transitiemodel met geboortecijfer, sterftecijfer, totale bevolking, fases en bevolkingspiramides"></svg></div>
+</div>
+<script>
+const NS="http://www.w3.org/2000/svg",svg=document.getElementById("s");
+function el(tag,attr,ouder=svg){const e=document.createElementNS(NS,tag);for(const k in attr)e.setAttribute(k,attr[k]);ouder.appendChild(e);return e}
+function tekst(g,t,x,y,{anker="middle",maat=22,vet=false,kleur}={}){const e=el("text",{x,y,"text-anchor":anker,"font-size":maat,"font-weight":vet?700:400,...(kleur?{fill:kleur}:{})},g);t.split("\n").forEach((r,i)=>{const s=el("tspan",{x,dy:i?maat*1.15:0},e);s.textContent=r});return e}
+const f=n=>n.toFixed(1);
+
+/* Schematisch verloop (zelfde vorm als het origineel). [fase-positie, promille] */
+const GEB=[[0,39.5],[.3,40.6],[.65,39.2],[.85,39.6],[1,39.4],[1.2,40],[1.42,38.6],[1.6,39.5],[1.8,38.4],[2,38.6],[2.25,36],[2.5,30.5],[2.75,23.5],[3,17.5],[3.3,12.5],[3.6,9.8],[4,8],[4.5,6.4],[5,4.2]];
+const STER=[[0,37],[.35,39],[.6,37.2],[.85,38.6],[1,37.4],[1.2,35.2],[1.4,30.5],[1.6,24],[1.8,19.5],[2,16],[2.35,12.5],[2.65,10.6],[3,9.4],[3.5,8.5],[4,8],[5,8]];
+const TOT=[[0,4],[.7,4.4],[1,6],[1.35,10],[1.75,15.2],[2,19.5],[2.35,26],[2.7,32.5],[3,35.6],[3.5,38.6],[4,40],[4.5,39.4],[5,35.5]];
+function cr(pts,u){let i=0;while(i<pts.length-2&&pts[i+1][0]<u)i++;const p0=pts[Math.max(0,i-1)],p1=pts[i],p2=pts[i+1],p3=pts[Math.min(pts.length-1,i+2)];
+  const t=(u-p1[0])/(p2[0]-p1[0]||1),t2=t*t,t3=t2*t;
+  return .5*((2*p1[1])+(-p0[1]+p2[1])*t+(2*p0[1]-5*p1[1]+4*p2[1]-p3[1])*t2+(-p0[1]+3*p1[1]-3*p2[1]+p3[1])*t3)}
+const N=400,us=[...Array(N+1)].map((_,i)=>5*i/N);
+const geb=us.map(u=>cr(GEB,u)),ster=us.map(u=>cr(STER,u)),tot=us.map(u=>cr(TOT,u));
+const RIJ=[["geboortecijfer",["hoog","hoog","afnemend","laag","erg laag"]],["sterftecijfer",["hoog","snelle daling","langzame daling","laag","laag"]],["natuurlijke\nbevolkingsgroei",["weinig of\ngeen groei","snelle groei","afnemende groei","weinig of\ngeen groei","langzame krimp"]]];
+/* bevolkingspiramides: halve breedte per leeftijd (0 = geboren, 1 = oudste), schematisch */
+const VORM=[null,null,
+  [[0,1],[.3,.98],[.55,.9],[.75,.72],[.9,.46],[1,0]],
+  [[0,.8],[.2,.93],[.45,1],[.7,.93],[.85,.72],[.95,.42],[1,0]],
+  [[0,.46],[.15,.52],[.35,.76],[.55,.95],[.72,1],[.85,.86],[.95,.52],[1,0]]];
+const breedte=(k,h)=>k===0?Math.pow(1-h,2.3):k===1?1-h:Math.max(0,cr(VORM[k],h));
+
+const $=s=>document.querySelector(s);
+const vak=n=>$(`input[data-laag="${n}"]`);
+const faseVak=[...document.querySelectorAll("input[data-fase]")];
+function totFase(){let n=0;faseVak.forEach((v,i)=>{if(v.checked)n=i+1});return n} // 0 = alle fases
+const stage=$(".stage");
+
+/* De tekening wordt opnieuw opgebouwd als het vak van vorm verandert of als tabel/piramides aan of uit gaan:
+   zo vult hij het vak (breed en laag vak: bredere grafiek) en blijft de tekst leesbaar. */
+let LIJN={},KOLOM=[],PIR=[],knipR,X;
+function bouw(){
+  svg.replaceChildren();
+  const r=stage.getBoundingClientRect(),asp=Math.max(.6,(r.width||1000)/(r.height||800));
+  const metTabel=vak("fasen").checked,metPir=vak("pir").checked;
+  const smal=asp<1.15;
+  const GH=asp>1.8?250:asp>1.4?290:330;           // hoogte van de grafiek
+  const TOP=74,Y0=TOP+GH,PY=GH/45.5;
+  let y=Y0+46;                                      // onder de tijd-as
+  const RIJY=[];if(metTabel){[y+30,y+68,y+106].forEach(v=>RIJY.push(v));y+=150}
+  const PH=asp>1.8?150:175,PB=metPir?y+28+PH:0;if(metPir)y=PB+12;
+  const H=Math.max(y,smal?0:0);
+  const W=Math.min(2600,Math.max(smal?900:1000,H*asp));
+  const X0=240,X1=W-28;
+  X=u=>X0+(X1-X0)*u/5;const Y=v=>Y0-v*PY;
+  svg.setAttribute("viewBox",`0 0 ${f(W)} ${f(H)}`);
+  const kolW=(X1-X0)/5,F=smal?.85:1;                // smal (staand): iets kleinere letters, anders past de tabel niet
+
+  const defs=el("defs",{});const knip=el("clipPath",{id:"knip"},defs);knipR=el("rect",{x:0,y:0,width:W,height:H},knip);
+
+  /* raster en assen */
+  const G=el("g",{});
+  for(const v of [10,20,30,40])el("path",{d:`M${X0} ${f(Y(v))}H${f(X1)}`,class:"raster"},G);
+  for(const v of [0,10,20,30,40])tekst(G,String(v),X0-12,Y(v)+8,{anker:"end",maat:22});
+  el("path",{d:`M${X0} ${f(Y(45.5))}V${Y0}H${f(X1)}V${f(Y(45.5))}`,class:"as"},G);
+  el("path",{d:`M${X0} ${f(Y(45.5)-14)}l-6 12h12z`,fill:"var(--tekst)"},G);
+  tekst(G,"geboorte en sterfte\nper duizend per jaar",X0-14,24,{anker:"end",maat:20});
+  tekst(G,"tijd",X1,Y0+36,{anker:"end",maat:22});el("path",{d:`M${f(X1-62)} ${Y0+28}h-54`,class:"as"},G);el("path",{d:`M${f(X1-58)} ${Y0+28}l-12 -6v12z`,fill:"var(--tekst)"},G);
+
+  /* vlakken: groei (geboorte boven sterfte) en krimp (sterfte boven geboorte) */
+  function vlak(boven,onder){let d="";let open=false;let terug=[];
+    for(let i=0;i<=N;i++){const a=boven[i],b=onder[i];if(a>b){if(!open){d+="M";open=true;terug=[]}else d+="L";d+=f(X(us[i]))+" "+f(Y(a));terug.push(f(X(us[i]))+" "+f(Y(b)))}
+      else if(open){d+="L"+terug.reverse().join("L")+"Z";open=false}}
+    if(open)d+="L"+terug.reverse().join("L")+"Z";return d}
+  const LG=el("g",{class:"laag","data-laag":"groei","clip-path":"url(#knip)"});el("path",{d:vlak(geb,ster),fill:"var(--groei)",opacity:.85},LG);
+  const LK=el("g",{class:"laag","data-laag":"krimp","clip-path":"url(#knip)"});el("path",{d:vlak(ster,geb),fill:"var(--krimp)",opacity:.9},LK);
+
+  /* lijnen: worden van links naar rechts getekend als je het vinkje aanzet */
+  LIJN={};
+  const pad=arr=>"M"+arr.map((v,i)=>f(X(us[i]))+" "+f(Y(v))).join("L");
+  for(const [naam,arr,kleur] of [["tot",tot,"var(--tot)"],["ster",ster,"var(--ster)"],["geb",geb,"var(--geb)"]]){
+    const g=el("g",{class:"laag","data-laag":naam,"clip-path":"url(#knip)"});
+    const p=el("path",{d:pad(arr),class:"curve",stroke:kleur},g);LIJN[naam]=p;
+    const l=p.getTotalLength();p.style.strokeDasharray=l;p.style.strokeDashoffset=vak(naam).checked?0:l;}
+
+  /* fases: scheidingslijnen, koppen en tabel */
+  const LF=el("g",{class:"laag","data-laag":"fasen"});
+  KOLOM=[];
+  const tMaat=Math.min(24,kolW/9.2);
+  for(let k=0;k<5;k++){const g=el("g",{},LF);KOLOM.push(g);
+    if(k>0)el("path",{d:`M${f(X(k))} ${f(Y(45.5))}V${Y0}`,class:"kolom"},g);
+    tekst(g,"fase "+(k+1),X(k+.5),Y(43.2),{maat:24*F,vet:true});
+    RIJ.forEach(([,w],r)=>tekst(g,w[k],X(k+.5),RIJY[r]||0,{maat:tMaat,vet:true}));}
+  RIJ.forEach(([n],r)=>tekst(LF,n,X0-14,RIJY[r]||0,{anker:"end",maat:20*F,vet:true}));
+
+  /* bevolkingspiramides */
+  const LP=el("g",{class:"laag","data-laag":"pir"});
+  PIR=[];
+  const PW=Math.min(80,kolW*.4),l65=PB-PH*65/82,l15=PB-PH*15/82;
+  for(let k=0;k<5;k++){const g=el("g",{},LP);PIR.push(g);const cx=X(k+.5);
+    const pts=[];for(let i=0;i<=60;i++){const h=i/60;pts.push([h,breedte(k,h)])}
+    for(const kant of [-1,1])el("path",{d:"M"+f(cx)+" "+f(PB)+pts.map(([h,w])=>"L"+f(cx+kant*w*PW)+" "+f(PB-h*PH)).join("")+"Z",fill:kant<0?"var(--man)":"var(--vrouw)"},g);
+    for(const yy of [l65,l15])el("path",{d:`M${f(cx-kolW*.47)} ${f(yy)}H${f(cx+kolW*.47)}`,stroke:"#55606e","stroke-width":1.4,opacity:.8},g);}
+  for(const [lft,yy] of [[65,l65],[15,l15]])tekst(LP,String(lft),X0-12,yy+8,{anker:"end",maat:22});
+  tekst(LP,"leeftijd",X0-12,PB-PH+4,{anker:"end",maat:18,kleur:"#55606e"});
+  if(!smal){const x=X0-176;
+    el("rect",{x,y:PB-44,width:18,height:16,fill:"var(--man)"},LP);tekst(LP,"mannen",x+26,PB-30,{anker:"start",maat:19,kleur:"#55606e"});
+    el("rect",{x,y:PB-20,width:18,height:16,fill:"var(--vrouw)"},LP);tekst(LP,"vrouwen",x+26,PB-6,{anker:"start",maat:19,kleur:"#55606e"});}
+
+  // huidige stand van de vinkjes, zonder animatie
+  document.querySelectorAll("input[data-laag]").forEach(i=>svg.querySelectorAll(`g[data-laag="${i.dataset.laag}"]`).forEach(g=>g.classList.toggle("uit",!i.checked)));
+  fasen();
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{Object.values(LIJN).forEach(p=>p.classList.add("teken"));svg.querySelector("#knip rect")?.classList.add("schuif")}));
+}
+function fasen(){
+  const n=totFase(),tot=n||5;
+  knipR.style.width=(n?X(n)+2:99999)+"px";
+  KOLOM.forEach((g,k)=>g.style.display=k<tot?"":"none");
+  PIR.forEach((g,k)=>g.style.display=k<tot?"":"none");
+}
+
+/* ---------- vinkjes ---------- */
+document.querySelectorAll("input[data-laag]").forEach(inp=>inp.addEventListener("change",()=>{
+  const n=inp.dataset.laag;inp.closest(".chip").classList.toggle("aan",inp.checked);
+  if(n==="fasen"||n==="pir"){bouw();return}         // tabel of piramides erbij: indeling opnieuw
+  svg.querySelectorAll(`g[data-laag="${n}"]`).forEach(g=>g.classList.toggle("uit",!inp.checked));
+  const p=LIJN[n];if(p){const l=p.getTotalLength();p.style.strokeDashoffset=inp.checked?0:l;}
+}));
+// fases tonen stap voor stap: fase 3 aan = fase 1 t/m 3; fase 2 uit = fase 2 t/m 5 uit
+faseVak.forEach((inp,i)=>inp.addEventListener("change",()=>{
+  if(inp.checked)faseVak.forEach((v,j)=>{if(j<i)v.checked=true});else faseVak.forEach((v,j)=>{if(j>i)v.checked=false});
+  faseVak.forEach(v=>v.closest(".chip").classList.toggle("aan",v.checked));
+  fasen();
+}));
+let vorm="";
+new ResizeObserver(()=>{const r=stage.getBoundingClientRect();const v=Math.round(r.width/8)+"x"+Math.round(r.height/8);if(v!==vorm){vorm=v;bouw()}}).observe(stage);
+bouw();
+const bk=$("#b_k");
+function zetDicht(dicht){$(".keuzes").classList.toggle("dicht",dicht);bk.textContent=dicht?"▸ vinkjes":"▾ vinkjes";bk.setAttribute("aria-expanded",String(!dicht))}
+bk.onclick=()=>zetDicht(!$(".keuzes").classList.contains("dicht"));
+if(innerWidth<600&&innerHeight<600)zetDicht(true);
+// telefoon: na het aanvinken klapt het menu vanzelf in, zodat je de grafiek weer ziet
+if(innerWidth<600)document.querySelector(".keuzes").addEventListener("change",()=>setTimeout(()=>zetDicht(true),700));
+</script>
+<script src="bewaar.js"></script>
+</body>
+</html>

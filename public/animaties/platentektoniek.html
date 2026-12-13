@@ -27,6 +27,7 @@
   #bevingen path{fill:none;stroke:var(--beving);stroke-opacity:.7;stroke-linecap:round;vector-effect:non-scaling-stroke}
   #b1{stroke-width:calc(var(--u)*2.6px)}#b2{stroke-width:calc(var(--u)*4.4px)}#b3{stroke-width:calc(var(--u)*7px)}
   #actief{fill:var(--vulk);stroke:#5a4a10;stroke-width:.8px;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+  #namen path.naar{fill:none;stroke:#2b3a4d;stroke-linecap:round;vector-effect:non-scaling-stroke;stroke-width:1.5px!important}
   #namen text{font-weight:700;fill:#2b3a4d;text-anchor:middle;dominant-baseline:middle;paint-order:stroke;stroke:rgba(255,255,255,.85);stroke-linejoin:round;letter-spacing:.02em}
   #voorbeelden g{cursor:pointer}
   #voorbeelden circle{fill:#c8322b;stroke:#fff;vector-effect:non-scaling-stroke;stroke-width:1.5px}
@@ -115,8 +116,8 @@
     <label class="chip sub"><input type="checkbox" class="soort" id="o_tra" data-s="tra"><span class="vink"></span><span class="lijn" style="--c:var(--tra)"></span>transform</label>
     <label class="chip sub"><input type="checkbox" class="soort" id="o_onz" data-s="onz"><span class="vink"></span><span class="lijn stip" style="--c:var(--onz)"></span>onzeker</label>
     <label class="chip" title="Toets 4"><input type="checkbox" id="o_pijlen"><span class="vink"></span>plaatbeweging <span class="leg"><i style="width:.7em"></i>&lt;5 <i style="width:1.1em;height:4px"></i>5–10 <i style="width:1.5em;height:5px"></i>&gt;10 cm</span></label>
-    <div class="kop">Bevingen (M&gt;6, 1971–2016) en vulkanen (actief = sinds 2000)</div>
-    <label class="chip" title="Toets 5"><input type="checkbox" id="o_bevingen"><span class="vink"></span>aardbevingen 1971–2016 <span class="leg"><b style="width:.35em;height:.35em"></b>6 <b style="width:.55em;height:.55em"></b>7 <b style="width:.8em;height:.8em"></b>8+</span></label>
+    <div class="kop">Bevingen (M&gt;6, 1971–2021) en vulkanen (actief = sinds 2000)</div>
+    <label class="chip" title="Toets 5"><input type="checkbox" id="o_bevingen"><span class="vink"></span>aardbevingen 1971–2021 <span class="leg"><b style="width:.35em;height:.35em"></b>6 <b style="width:.55em;height:.55em"></b>7 <b style="width:.8em;height:.8em"></b>8+</span></label>
     <label class="chip" title="Toets 6"><input type="checkbox" id="o_actief"><span class="vink"></span><span class="tri"></span>actieve vulkanen</label>
     <label class="chip" title="Toets 7"><input type="checkbox" id="o_typen"><span class="vink"></span><span class="rood"></span>vulkaantypes</label>
     <div class="bron">Bronnen: Bird (PB2002), USGS, Smithsonian GVP</div>
@@ -135,7 +136,7 @@
   <h3>Bronnen</h3>
   <ul>
     <li>Plaatgrenzen, soort grens en snelheid: P. Bird (2003), <a href="https://doi.org/10.1029/2001GC000252" target="_blank" rel="noopener">An updated digital model of plate boundaries</a> (PB2002), via <a href="https://github.com/fraxen/tectonicplates" target="_blank" rel="noopener">fraxen/tectonicplates</a> (ODC-BY).</li>
-    <li>Aardbevingen: USGS/NEIC-catalogus van zware aardbevingen 1965–2016, via <a href="https://github.com/plotly/datasets" target="_blank" rel="noopener">plotly/datasets</a>. Getoond: magnitude hoger dan 6, 1971–2016.</li>
+    <li>Aardbevingen: USGS/NEIC-catalogus van zware aardbevingen, 1971–2016 via <a href="https://github.com/plotly/datasets" target="_blank" rel="noopener">plotly/datasets</a> en 2017–2021 uit de <a href="https://earthquake.usgs.gov/earthquakes/search/" target="_blank" rel="noopener">USGS-catalogus</a>. Getoond: magnitude hoger dan 6, 1971–2021 (zoals het origineel).</li>
     <li>Vulkanen: Smithsonian Institution, <a href="https://volcano.si.edu/" target="_blank" rel="noopener">Global Volcanism Program</a>, via <a href="https://www.liveatlas.earth/" target="_blank" rel="noopener">Live Atlas</a> (CC BY 4.0). Actief = uitbarsting in 2000 of later.</li>
     <li>Kust en land: <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a> (publiek domein). Kaartprojectie: Equal Earth.</li>
     <li>Opzet en lagen naar de geobronnen-animatie van Anton van Tetering, <a href="https://www.studio-haverstraat.nl" target="_blank" rel="noopener">studio-haverstraat.nl</a> (CC BY-NC-SA 4.0).</li>
@@ -150,8 +151,8 @@ const NS="http://www.w3.org/2000/svg";
 const svg=$("map");
 const O={platen:$("o_platen"),namen:$("o_namen"),grenzen:$("o_grenzen"),con:$("o_con"),div:$("o_div"),tra:$("o_tra"),onz:$("o_onz"),pijlen:$("o_pijlen"),bevingen:$("o_bevingen"),actief:$("o_actief"),typen:$("o_typen")};
 const SOORTEN=["con","div","tra","onz"];
-const KLEUR={AF:"#bcd89a",SO:"#a6cf9a",AN:"#d9d3ea",AR:"#ecd08f",IA:"#f4e597",CA:"#9fc3e6",CO:"#eeb39e",EU:"#efcfbd",PS:"#f2b9c4",JF:"#c6b3e3",NZ:"#f0d9a8",NA:"#c3bfe0",PA:"#f6dcd3",SC:"#bfe0da",SA:"#b9d9ec"};
-const NAAM={AF:"Afrikaanse plaat",AN:"Antarctische plaat",AR:"Arabische plaat",IA:"Indisch-Australische plaat",CA:"Caribische plaat",CO:"Cocosplaat",EU:"Euraziatische plaat",PS:"Filipijnse plaat",JF:"Juan-de-Fucaplaat",NZ:"Nazcaplaat",NA:"Noord-Amerikaanse plaat",PA:"Pacifische plaat",SC:"Scotiaplaat",SO:"Somalische plaat",SA:"Zuid-Amerikaanse plaat"};
+const KLEUR={AF:"#bcd89a",GT:"#f2b98a",AN:"#d9d3ea",AR:"#ecd08f",IA:"#f4e597",CA:"#9fc3e6",CO:"#eeb39e",EU:"#efcfbd",PS:"#f2b9c4",JF:"#c6b3e3",NZ:"#f0d9a8",NA:"#c3bfe0",PA:"#f6dcd3",SC:"#bfe0da",SA:"#b9d9ec"};
+const NAAM={AF:"Afrikaanse plaat",AN:"Antarctische plaat",AR:"Arabische plaat",IA:"Indisch-Australische plaat",CA:"Caribische plaat",CO:"Cocosplaat",EU:"Euraziatische plaat",PS:"Filipijnse plaat",JF:"Juan-de-Fucaplaat",NZ:"Nazcaplaat",NA:"Noord-Amerikaanse plaat",PA:"Pacifische plaat",SC:"Scotiaplaat",GT:"Grieks-Turkse plaat",SA:"Zuid-Amerikaanse plaat"};
 let D=null,W=1000,H=487,view={x:0,y:0,k:1},u=1;
 
 /* ---------- schema's (dwarsdoorsneden, niet op schaal) ---------- */
@@ -237,7 +238,7 @@ function bouw(){
   for(const s of SOORTEN)$("g_"+s).setAttribute("d",D.grenzen.filter(g=>g.s===s).map(g=>g.d).join(""));
   D.grenzen.forEach((g,i)=>el("path",{d:g.d,"data-i":i},$("raak")));
   for(const kl of [1,2,3])$("b"+kl).setAttribute("d",D.bevingen.filter(b=>b[2]===kl).map(b=>`M${b[0]} ${b[1]}h.01`).join(""));
-  for(const n of D.namen){const t=el("text",{x:n.xy[0],y:n.xy[1]},$("namen"));t.textContent=n.naam;}
+  for(const n of D.namen){if(n.naar)el("path",{d:`M${n.xy[0]} ${n.xy[1]+6}L${n.naar[0]} ${n.naar[1]}`,class:"naar"},$("namen"));const t=el("text",{x:n.xy[0],y:n.xy[1]},$("namen"));t.textContent=n.naam;}
   for(const v of D.voorbeelden){const g=el("g",{"data-v":v.naam,tabindex:"0",role:"button","aria-label":"Vulkaan "+(VULKAAN[v.naam]?.naam||v.naam)},$("voorbeelden"));el("circle",{cx:v.xy[0],cy:v.xy[1]},g);el("path",{class:"dr"},g);const t=el("text",{},g);t.textContent=(VULKAAN[v.naam]?.naam||v.naam).replace(/ \(.*\)/,"");}
   $("laden").remove();
   maat();lagen();
