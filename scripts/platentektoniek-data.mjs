@@ -16,7 +16,9 @@ const W = 1000;
 
 // Kleine PB2002-platen samengevoegd tot de platen uit het lesmateriaal (zoals het geobronnen-origineel).
 const HOOFD = {
-  AM: "EU", YA: "EU", SU: "EU", AS: "EU", AT: "EU", ON: "EU", BU: "EU",
+  AM: "EU", YA: "EU", SU: "EU", ON: "EU", BU: "EU",
+  // Egeïsche en Anatolische plaat samen als "Grieks-Turkse plaat", Somalische plaat bij de Afrikaanse plaat (zoals het origineel).
+  AS: "GT", AT: "GT", SO: "AF",
   OK: "NA", AP: "SA", ND: "SA", PM: "CA", RI: "CO", GP: "NZ", JZ: "NZ", EA: "PA", CL: "PA",
   MA: "PS", SW: "SC", SL: "AN",
   IN: "IA", AU: "IA", BH: "IA", BR: "IA", BS: "IA", CR: "IA", FT: "IA", KE: "IA", MN: "IA", MO: "IA",
@@ -31,7 +33,7 @@ const NAAM = {
   AF: "Afrikaanse plaat", AN: "Antarctische plaat", AR: "Arabische plaat", IA: "Indisch-Australische plaat",
   CA: "Caribische plaat", CO: "Cocosplaat", EU: "Euraziatische plaat", PS: "Filipijnse plaat",
   JF: "Juan-de-Fucaplaat", NZ: "Nazcaplaat", NA: "Noord-Amerikaanse plaat", PA: "Pacifische plaat",
-  SC: "Scotiaplaat", SO: "Somalische plaat", SA: "Zuid-Amerikaanse plaat",
+  SC: "Scotiaplaat", GT: "Grieks-Turkse plaat", SA: "Zuid-Amerikaanse plaat",
 };
 
 const proj = geoEqualEarth().rotate([-10, 0]).fitWidth(W, { type: "Sphere" });
@@ -64,9 +66,11 @@ for (const f of plates.features) {
 const NAAMPLEK = {
   AF: [18, 8], AN: [40, -76], AR: [46, 22], IA: [105, -32], CA: [-74, 14], CO: [-95, 6],
   EU: [75, 55], PS: [134, 18], JF: [-150, 44], NZ: [-88, -22], NA: [-95, 52], PA: [172, 12],
-  SC: [-45, -58], SO: [56, -8], SA: [-55, -12],
+  SC: [-45, -58], GT: [33, 47.5], SA: [-55, -12],
 };
-const namen = Object.entries(NAAMPLEK).map(([c, [lo, la]]) => ({ code: c, naam: NAAM[c], xy: pt(lo, la) }));
+// Kleine platen: naam ernaast met een lijntje naar de plaat (zoals het origineel).
+const NAAR = { GT: [32.5, 39] };
+const namen = Object.entries(NAAMPLEK).map(([c, [lo, la]]) => ({ code: c, naam: NAAM[c], xy: pt(lo, la), ...(NAAR[c] ? { naar: pt(...NAAR[c]) } : {}) }));
 
 // Plaatgrenzen uit de PB2002-stappen, samengevoegd tot lijnstukken per grens en soort.
 const steps = JSON.parse(lees("PB2002_steps.json")).features.map((f) => f.properties).sort((a, b) => a.SEQNUM - b.SEQNUM);
@@ -133,14 +137,21 @@ for (const s of steps) {
   }
 }
 
-// Aardbevingen M > 6, 1971-2016 (USGS/NEIC).
+// Aardbevingen M > 6, 1971-2021 (USGS/NEIC): tot en met 2016 uit de plotly-catalogus,
+// 2017-2021 uit scripts/data/aardbevingen-2017-2021.txt (USGS ComCat, zelfde grens M > 6).
 const bevingen = [];
 for (const r of lees("earthquakes-23k.csv").trim().split("\n").slice(1)) {
   const [datum, la, lo, m] = r.split(",");
   const jaar = +datum.slice(-4);
-  if (jaar < 1971 || +m <= 6) continue;
+  if (jaar < 1971 || jaar > 2016 || +m <= 6) continue;
   const [x, y] = pt(+lo, +la);
   bevingen.push([x, y, +m >= 8 ? 3 : +m >= 7 ? 2 : 1]);
+}
+
+for (const r of fs.readFileSync("scripts/data/aardbevingen-2017-2021.txt", "utf8").split("\n")[1].trim().split(";")) {
+  const [la, lo, k] = r.split(",").map(Number);
+  const [x, y] = pt(lo, la);
+  bevingen.push([x, y, k]);
 }
 
 // Vulkanen (Smithsonian GVP): actief = uitbarsting in 2000 of later.
@@ -159,18 +170,21 @@ function csv(t) {
   const kop = rijen.shift();
   return rijen.map((r) => Object.fromEntries(kop.map((k, i) => [k, r[i]])));
 }
-const vulkanen = csv(lees("volcanoes_near_cities.csv"));
-const actief = vulkanen.filter((v) => v.last_eruption_year && +v.last_eruption_year >= 2000).map((v) => pt(+v.longitude, +v.latitude));
+// Zonder het GVP-bestand blijven de vulkanen uit de vorige versie van de data staan (die hangen niet af van de platen).
+const vorige = fs.existsSync("public/animaties/data/platentektoniek.json") ? JSON.parse(fs.readFileSync("public/animaties/data/platentektoniek.json", "utf8")) : null;
+const heeftGvp = fs.existsSync(path.join(dir, "volcanoes_near_cities.csv"));
+const vulkanen = heeftGvp ? csv(lees("volcanoes_near_cities.csv")) : [];
+const actief = !heeftGvp ? vorige.actief : vulkanen.filter((v) => v.last_eruption_year && +v.last_eruption_year >= 2000).map((v) => pt(+v.longitude, +v.latitude));
 
 // Voorbeeldvulkanen voor "vulkaantypes" (zelfde keuze als het origineel); type en ligging uit GVP.
 const VOORBEELD = ["Fagradalsfjall", "Vesuvius", "Santorini", "Sao Jorge", "Mauna Loa", "Popocatepetl", "Wolf", "Cameroon", "Nyamulagira", "Meru", "Fournaise, Piton de la", "Pinatubo", "Krakatau", "Semeru", "Tambora", "Hunga Tonga-Hunga Ha'apai"];
-const voorbeelden = [];
-for (const naam of VOORBEELD) {
+const voorbeelden = heeftGvp ? [] : vorige.voorbeelden;
+for (const naam of heeftGvp ? VOORBEELD : []) {
   const v = vulkanen.find((x) => x.volcano === naam);
   if (!v) continue;
   voorbeelden.push({ naam: v.volcano, xy: pt(+v.longitude, +v.latitude), type: v.volcano_type, ligging: v.tectonic_setting, laatste: v.last_eruption_year, land: v.country });
 }
-const gemist = VOORBEELD.filter((n) => !vulkanen.some((x) => x.volcano === n));
+const gemist = !heeftGvp ? [] : VOORBEELD.filter((n) => !vulkanen.some((x) => x.volcano === n));
 
 // Land (Natural Earth 1:50m) en randen
 const land50 = JSON.parse(fs.readFileSync("node_modules/world-atlas/land-50m.json", "utf8"));
