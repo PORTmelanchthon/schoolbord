@@ -69,7 +69,7 @@
 const NS="http://www.w3.org/2000/svg", svg=document.getElementById("s");
 const CX=800, CY=1760, R=1500;
 const R660=R-160, RKERN=R*3480/6371;             // discontinuïteit (ca. 660 km) en kern (ca. 2900 km diep)
-const LITHO=34, T0=-0.62, T1=0.62;
+const LITHO=34, T0=-0.95, T1=0.95;
 const P=(t,r)=>[CX+r*Math.sin(t), CY-r*Math.cos(t)];
 const f=n=>n.toFixed(1);
 const boog=(t0,t1,r)=>{const n=Math.max(2,Math.ceil(Math.abs(t1-t0)*90));let d="";for(let i=0;i<=n;i++){const [x,y]=P(t0+(t1-t0)*i/n,r);d+=(i?"L":"M")+f(x)+" "+f(y)}return d};
@@ -131,8 +131,8 @@ const onderLithoCont=t=>{const u=(t-TROG)/(CONT1-TROG);return R-100+(onderOceaan
 
 const basis=el("g",{});
 function lijnLangs(t0,t1,fn,kleur="var(--lithoRand)",dik=1.5,op=1){let d="";const n=120;for(let i=0;i<=n;i++){const t=t0+(t1-t0)*i/n;const [x,y]=P(t,fn(t));d+=(i?"L":"M")+f(x)+" "+f(y)}return el("path",{d,stroke:kleur,"stroke-width":dik,fill:"none",opacity:op,"stroke-linejoin":"round"},basis)}
-el("path",{d:`M${CX} ${CY}`+boog(T0,T1,R).replace(/^M/,"L")+"Z",fill:gMantel},basis);
-el("path",{d:`M${CX} ${CY}`+boog(T0,T1,RKERN).replace(/^M/,"L")+"Z",fill:gKern},basis);
+el("circle",{cx:CX,cy:CY,r:R,fill:gMantel},basis);
+el("circle",{cx:CX,cy:CY,r:RKERN,fill:gKern},basis);
 // oceanische lithosfeer rechts (rug, hotspot) en links (tot de trog)
 el("path",{d:band(CONT1-0.03,T1,topOceaan,onderOceaan),fill:gLitho},basis);
 lijnLangs(CONT1-0.03,T1,onderOceaan);
@@ -168,7 +168,7 @@ el("path",{d:band(T0,TROG-0.002,()=>ZEE,t=>topLinks(t)),fill:"#7fb9e2",opacity:.
 const L1=laag("teksten");
 {let [x,y]=P(-0.28,R+20);tekst(L1,"continentale korst\n(ca. 40 km dik)",x-40,y-84,{maat:22});lijn(L1,x-40,y-32,x-40,y);
  [x,y]=P(-0.02,R+10);tekst(L1,"oceanische korst\n(ca. 5–10 km dik)",x,y-74,{maat:22});lijn(L1,x,y-24,x,y);
- [x,y]=P(-0.07,R-LITHO/2);tekst(L1,"lithosfeer",x+24,y+8,{anker:"start",maat:22});
+ [x,y]=P(-0.05,R-62);tekst(L1,"lithosfeer",x,y+8,{maat:22});{const [lx,ly]=P(-0.05,R-26);lijn(L1,x,y-12,lx,ly);}
  [x,y]=P(-0.28,R-LITHO/2);tekst(L1,"lithosfeer",x,y+6,{maat:22});
  [x,y]=P(-0.24,R-80);tekst(L1,"lithosferische\nmantel",x,y,{maat:22});
  [x,y]=P(-0.07,R-112);tekst(L1,"asthenosfeer",x,y,{klas:"vet",maat:24});
@@ -242,7 +242,11 @@ document.querySelectorAll("input[data-laag]").forEach(inp=>inp.addEventListener(
   document.querySelectorAll(`g[data-laag="${n}"]`).forEach(g=>g.classList.toggle("uit",!inp.checked));
 }));
 svg.appendChild(BEWEEG);
-document.getElementById("b_k").onclick=e=>{const k=document.querySelector(".keuzes");const dicht=k.classList.toggle("dicht");e.currentTarget.textContent=dicht?"▸ vinkjes":"▾ vinkjes";e.currentTarget.setAttribute("aria-expanded",String(!dicht))};
+const bk=document.getElementById("b_k");
+function zetDicht(dicht){document.querySelector(".keuzes").classList.toggle("dicht",dicht);bk.textContent=dicht?"▸ vinkjes":"▾ vinkjes";bk.setAttribute("aria-expanded",String(!dicht))}
+bk.onclick=()=>zetDicht(!document.querySelector(".keuzes").classList.contains("dicht"));
+// klein venster (telefoon): vinkjes standaard ingeklapt, zodat je de tekening ziet
+if(innerWidth<600||innerHeight<380)zetDicht(true);
 // staand scherm (telefoon): tekening bovenaan, vinkjes eronder in plaats van eroverheen
 const stage=document.querySelector(".stage");
 new ResizeObserver(()=>{const r=stage.getBoundingClientRect();svg.setAttribute("preserveAspectRatio",r.width/r.height<1.2?"xMidYMin meet":"xMidYMid meet")}).observe(stage);
