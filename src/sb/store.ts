@@ -140,12 +140,26 @@ export function zwevend() {
   return (useBoard.getState().settings.menuPlek ?? "zwevend") === "zwevend";
 }
 
+/** Strook onderaan die vrij blijft als de zwevende balk tegen de onderrand staat (balk 58 px + marges). */
+export const BALK_STROOK = 70;
+export const BALK_KEY = "schoolbord:menubalk2";
+function balkRandStart(): "links" | "rechts" | "onder" | null {
+  if (typeof localStorage === "undefined") return "onder";
+  try { const p = JSON.parse(localStorage.getItem(BALK_KEY) ?? ""); return ["links", "rechts", "onder"].includes(p?.rand) ? p.rand : p ? null : "onder"; } catch { return "onder"; }
+}
+/** Kant waar het bord ruimte vrijhoudt voor de menubalk (vaste balk opzij of zwevende balk tegen een rand). */
+export function balkKant(): "links" | "rechts" | "onder" | null {
+  const opzij = dockOpzij();
+  if (opzij) return opzij;
+  return zwevend() ? useBoard.getState().balkRand : null;
+}
+
 export function boardSize() {
   if (typeof window === "undefined") return { w: 1280, h: 700, mobile: false };
-  const opzij = dockOpzij();
+  const opzij = dockOpzij(), zw = zwevend(), kant = balkKant();
   return {
-    w: viewW() - (opzij ? SIDE_W : 0),
-    h: viewH() - HEADER_H - (opzij || zwevend() ? 0 : dockReserve()) - SAFE_BOTTOM - (opzij || zwevend() ? 6 : 0),
+    w: viewW() - (kant === "links" || kant === "rechts" ? SIDE_W : 0),
+    h: viewH() - HEADER_H - (opzij ? 0 : zw ? (kant === "onder" ? BALK_STROOK : 0) : dockReserve()) - SAFE_BOTTOM - (opzij || zw ? 6 : 0),
     mobile: viewW() < MOBILE_BP,
   };
 }
@@ -154,6 +168,8 @@ interface UI {
   hydrated: boolean;
   drawing: boolean;
   dockCollapsed: boolean;
+  /** Rand waar de zwevende menubalk tegenaan staat; daar houdt het bord een smalle strook vrij. */
+  balkRand: "links" | "rechts" | "onder" | null;
   arranging: boolean;
 }
 
@@ -198,6 +214,7 @@ export const useBoard = create<Store>((set, get) => ({
   hydrated: false,
   drawing: false,
   dockCollapsed: false,
+  balkRand: balkRandStart(),
   arranging: false,
 
   hydrate: (s) => set({ ...s, hydrated: true }),

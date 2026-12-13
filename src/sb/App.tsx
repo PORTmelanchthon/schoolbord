@@ -6,7 +6,7 @@ import { Dock } from "./components/Dock";
 import { DrawLayer } from "./components/DrawLayer";
 import { WidgetFrame } from "./components/WidgetFrame";
 import { BoardBackground } from "./components/BoardBackground";
-import { loadState, useActiveTab, useBoard } from "./store";
+import { balkKant, loadState, useActiveTab, useBoard } from "./store";
 import { DOCK_RESERVE, HEADER_H, SIDE_W, visualSize } from "./geometry";
 import { REGISTRY } from "./registry";
 import { cn } from "@/lib/utils";
@@ -34,6 +34,8 @@ function Board() {
   const drawing = useBoard((s) => s.drawing);
   const menuPlek = useBoard((s) => s.settings.menuPlek ?? "zwevend");
   const dockCollapsed = useBoard((s) => s.dockCollapsed);
+  useBoard((s) => s.balkRand);
+  const kant = balkKant();
   const [mobile, setMobile] = useState(false);
   const [activeWidget, setActiveWidget] = useState("");
   const prevCount = useRef(tab.widgets.length);
@@ -64,7 +66,7 @@ function Board() {
   };
   return (
     <main className={cn("sb-board fixed inset-x-0 bottom-0 z-10", mobile ? "overflow-y-auto overflow-x-hidden" : "overflow-hidden", drawing && "sb-drawing-active")}
-      style={{ top: HEADER_H, ...(!mobile && !dockCollapsed && (menuPlek === "links" || menuPlek === "rechts") ? { [menuPlek === "links" ? "left" : "right"]: SIDE_W } : {}) }} data-sb-mobile={mobile ? "" : undefined} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+      style={{ top: HEADER_H, ...(!mobile && (kant === "links" || kant === "rechts") ? { [kant === "links" ? "left" : "right"]: SIDE_W } : {}) }} data-sb-mobile={mobile ? "" : undefined} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       {mobile && tab.widgets.length > 1 && <nav aria-label="Widgets wisselen" className="sb-mobile-tabs pointer-events-auto fixed inset-x-0 z-30 flex gap-1 overflow-x-auto border-b bg-card p-1" style={{ top: "calc(64px + env(safe-area-inset-top))" }}>{tab.widgets.map(w => <Button key={w.id} variant={current === w.id ? "secondary" : "ghost"} className="h-10 shrink-0" aria-pressed={current === w.id} onClick={() => setActiveWidget(w.id)}>{REGISTRY[w.type]?.naam ?? w.type}</Button>)}</nav>}
       <div className="relative w-full" style={{ height: mobile ? Math.max(contentH, 100) : "100%" }}>
         {tab.widgets.filter((w) => REGISTRY[w.type]).map((w) => <WidgetFrame key={w.id} widget={w} mobileView={mobile} mobileActive={current === w.id} mobileTabs={tab.widgets.length > 1} />)}
@@ -92,8 +94,9 @@ export function SchoolbordApp() {
   useEffect(() => { applyTheme(themakleur ?? DEFAULT_THEME); }, [themakleur]);
   const menuPlek = useBoard((s) => s.settings.menuPlek);
   const dockCollapsed = useBoard((s) => s.dockCollapsed);
+  const balkRand = useBoard((s) => s.balkRand);
   // menubalk verplaatst of ingeklapt: het bord wordt breder of hoger, widgets schalen mee
-  useEffect(() => { if (useBoard.getState().hydrated) useBoard.getState().clampAll(); }, [menuPlek, dockCollapsed]);
+  useEffect(() => { if (useBoard.getState().hydrated) useBoard.getState().clampAll(); }, [menuPlek, dockCollapsed, balkRand]);
 
   useWakeLock();
 
