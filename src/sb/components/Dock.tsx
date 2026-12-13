@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, LayoutGrid, WandSparkles, PenTool, Plus, Search, GripVertical, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, LayoutGrid, WandSparkles, PenTool, Plus, Search, GripVertical, GripHorizontal, X } from "lucide-react";
 import { useActiveTab, useBoard } from "../store";
 import { HEADER_H, MOBILE_BP } from "../geometry";
 import { uiZoom, viewH, viewW } from "../uiscale";
@@ -217,45 +217,92 @@ const DockBtn = forwardRef<HTMLButtonElement, { active?: boolean; onClick: () =>
 );
 DockBtn.displayName = "DockBtn";
 
-/* Zwevende balk: compact, overal neer te zetten (plek blijft bewaard). Standaard in de lege strook bovenaan,
-   naast de klok, zodat hij nooit over widgets ligt. Eén tik op "Widgets" opent direct het widgetmenu. */
+/* Zwevende balk: standaard midden onder. Vrij te verslepen; tegen de linker- of rechterrand wordt hij een staande
+   balk, tegen de onderrand een liggende. Na een paar tellen niets doen krimpt hij tot een half doorzichtig plusje, zodat hij zo min
+   mogelijk van de widget eronder afdekt; aanwijzen of aantikken maakt hem meteen weer helder. Eén tik op "Widgets" opent direct het menu. */
 type MenuItem = { label: string; icon: typeof Plus; active?: boolean; onClick: () => void; ref?: React.RefObject<HTMLButtonElement | null>; badge?: number };
-const BALK_H = 48;
+type Rand = "links" | "rechts" | "onder" | null;
+type BalkPos = { fx: number; fy: number; rand: Rand };
+const BALK_KEY = "schoolbord:menubalk2";
+const MARGE = 10, VANG = 56, RUST_MS = 4000;
+const STANDAARD: BalkPos = { fx: 0.5, fy: 1, rand: "onder" };
 function Zweefbalk({ items }: { items: MenuItem[] }) {
-  const [pos, setPos] = useState<{ fx: number; fy: number } | null>(() => {
-    try { const p = JSON.parse(localStorage.getItem("schoolbord:menubalk") ?? ""); if (typeof p?.fx === "number" && typeof p?.fy === "number") return p; } catch { /* standaardplek */ }
-    return null;
+  const [pos, setPos] = useState<BalkPos>(() => {
+    try {
+      const p = JSON.parse(localStorage.getItem(BALK_KEY) ?? "");
+      if (typeof p?.fx === "number" && typeof p?.fy === "number") return { fx: p.fx, fy: p.fy, rand: ["links", "rechts", "onder"].includes(p.rand) ? p.rand : null };
+    } catch { /* standaardplek */ }
+    return STANDAARD;
   });
+  const staand = pos.rand === "links" || pos.rand === "rechts";
   const [maat, setMaat] = useState({ w: 1280, h: 720 });
   const balk = useRef<HTMLDivElement>(null);
-  const [bw, setBw] = useState(260);
-  useEffect(() => { const r = () => { setMaat({ w: viewW(), h: viewH() }); setBw(balk.current ? balk.current.getBoundingClientRect().width / uiZoom() : 260); }; r(); window.addEventListener("resize", r); return () => window.removeEventListener("resize", r); }, []);
-  useEffect(() => { if (balk.current) setBw(balk.current.getBoundingClientRect().width / uiZoom()); }, [maat.w]);
-  const breed = maat.w >= 1600; // genoeg ruimte bovenaan: ook Tekenen en Rangschikken met tekst
-  const vrijW = Math.max(1, maat.w - bw - 16), vrijH = Math.max(1, maat.h - BALK_H - 16);
-  // standaard: bovenaan rechts, links van de chip met volledig scherm en ☰
-  const x = pos ? 8 + pos.fx * vrijW : Math.max(8, maat.w - bw - 132), y = pos ? 8 + pos.fy * vrijH : 10;
+  const [box, setBox] = useState({ w: 300, h: 56 });
+  const meet = () => { if (balk.current) { const r = balk.current.getBoundingClientRect(), k = uiZoom(); setBox((b) => (Math.abs(b.w - r.width / k) < 0.5 && Math.abs(b.h - r.height / k) < 0.5 ? b : { w: r.width / k, h: r.height / k })); } };
+  useEffect(() => { const r = () => { setMaat({ w: viewW(), h: viewH() }); meet(); }; r(); window.addEventListener("resize", r); return () => window.removeEventListener("resize", r); }, []);
+  useLayoutEffect(meet);
+  const breed = !staand && maat.w >= 1600; // genoeg ruimte: ook Tekenen en Rangschikken met tekst
+  const vrijW = Math.max(1, maat.w - box.w - 2 * MARGE), vrijH = Math.max(1, maat.h - box.h - 2 * MARGE);
+  const x = pos.rand === "links" ? MARGE : pos.rand === "rechts" ? maat.w - box.w - MARGE : MARGE + pos.fx * vrijW;
+  const y = pos.rand === "onder" ? maat.h - box.h - MARGE : MARGE + pos.fy * vrijH;
+
+  // half doorzichtig na even niets doen; niet zolang het widgetmenu of tekenen open is
+  const [rust, setRust] = useState(false);
+  const laatst = useRef(Date.now());
+  const hover = useRef(false);
+  const bezig = items.some((it) => it.active);
+  useEffect(() => {
+    const id = setInterval(() => setRust(!hover.current && Date.now() - laatst.current > RUST_MS), 500);
+    return () => clearInterval(id);
+  }, []);
+  const wakker = () => { laatst.current = Date.now(); setRust(false); };
+  const vaag = rust && !bezig;
+
   const sleep = useRef<{ px: number; py: number; x: number; y: number; id: number; bewogen: boolean } | null>(null);
   const negeerKlik = useRef(false);
   return (
-    <div ref={balk} role="toolbar" aria-label="Widgets en tekenen" className="sb-zweefbalk fixed z-[65] flex touch-none select-none items-center gap-0.5 rounded-2xl border bg-card/95 p-1 shadow-[var(--sb-shadow)] backdrop-blur-xl"
-      style={{ left: x, top: y, height: BALK_H + 8 }}
-      onPointerDown={(e) => { sleep.current = { px: e.clientX, py: e.clientY, x, y, id: e.pointerId, bewogen: false }; }}
-      onPointerMove={(e) => {
-        const s = sleep.current; if (!s || s.id !== e.pointerId) return;
-        const k = uiZoom(), dx = (e.clientX - s.px) / k, dy = (e.clientY - s.py) / k;
-        if (!s.bewogen) { if (Math.hypot(dx, dy) < 8) return; s.bewogen = true; e.currentTarget.setPointerCapture(e.pointerId); }
-        setPos({ fx: Math.max(0, Math.min(1, (s.x + dx - 8) / vrijW)), fy: Math.max(0, Math.min(1, (s.y + dy - 8) / vrijH)) });
+    <div ref={balk} role="toolbar" aria-label="Widgets en tekenen" aria-orientation={staand ? "vertical" : "horizontal"} data-rand={pos.rand ?? "vrij"} data-vaag={vaag || undefined}
+      className={cn("sb-zweefbalk fixed z-[65] flex touch-none select-none items-center gap-0.5 rounded-2xl border bg-card/95 p-1 shadow-[var(--sb-shadow)] backdrop-blur-xl transition-opacity duration-500",
+        staand ? "flex-col" : "flex-row", vaag && "opacity-45")}
+      style={{ left: x, top: y }}
+      onPointerEnter={(e) => { if (e.pointerType === "mouse") hover.current = true; wakker(); }}
+      onPointerLeave={() => { hover.current = false; laatst.current = Date.now(); }}
+      onFocus={wakker}
+      onPointerDown={(e) => {
+        wakker();
+        const s = { px: e.clientX, py: e.clientY, x, y, id: e.pointerId, bewogen: false };
+        sleep.current = s;
+        // luister op het venster: een snelle muisbeweging is meteen buiten de balk
+        const move = (ev: PointerEvent) => {
+          if (ev.pointerId !== s.id) return;
+          const k = uiZoom(), dx = (ev.clientX - s.px) / k, dy = (ev.clientY - s.py) / k;
+          if (!s.bewogen) { if (Math.hypot(dx, dy) < 8) return; s.bewogen = true; }
+          ev.preventDefault();
+          laatst.current = Date.now();
+          // de vinger/muis bepaalt de rand: dicht bij links, rechts of onder klikt de balk daar vast
+          const px = ev.clientX / k, py = ev.clientY / k, mw = viewW(), mh = viewH();
+          const rand: Rand = px < VANG ? "links" : px > mw - VANG ? "rechts" : py > mh - VANG ? "onder" : null;
+          setPos({ rand, fx: Math.max(0, Math.min(1, (s.x + dx - MARGE) / vrijW)), fy: Math.max(0, Math.min(1, (s.y + dy - MARGE) / vrijH)) });
+        };
+        const end = (ev: PointerEvent) => {
+          if (ev.pointerId !== s.id) return;
+          window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", end); window.removeEventListener("pointercancel", end);
+          sleep.current = null;
+          if (s.bewogen && ev.type === "pointerup") { negeerKlik.current = true; setTimeout(() => { negeerKlik.current = false; }, 0); setPos((p) => { localStorage.setItem(BALK_KEY, JSON.stringify(p)); return p; }); }
+        };
+        window.addEventListener("pointermove", move); window.addEventListener("pointerup", end); window.addEventListener("pointercancel", end);
       }}
-      onPointerUp={() => { const s = sleep.current; sleep.current = null; if (s?.bewogen) { negeerKlik.current = true; setTimeout(() => { negeerKlik.current = false; }, 0); setPos((p) => { if (p) localStorage.setItem("schoolbord:menubalk", JSON.stringify(p)); return p; }); } }}
-      onPointerCancel={() => { sleep.current = null; }}
-      onClickCapture={(e) => { if (negeerKlik.current) { e.stopPropagation(); e.preventDefault(); } }}>
-      <span aria-hidden title="Sleep om te verplaatsen" className="flex h-full w-6 cursor-grab items-center justify-center text-muted-foreground"><GripVertical className="h-5 w-5" /></span>
-      {items.map((it, i) => (
+      onClickCapture={(e) => { if (negeerKlik.current) { e.stopPropagation(); e.preventDefault(); } }}
+      onDoubleClick={(e) => { if ((e.target as HTMLElement).closest("[data-greep]")) { setPos(STANDAARD); localStorage.removeItem(BALK_KEY); } }}>
+      <span data-greep aria-hidden title="Sleep om te verplaatsen (dubbelklik: terug naar midden onder)" className={cn("flex cursor-grab items-center justify-center text-muted-foreground", staand ? "h-6 w-full" : "h-12 w-6")}>
+        {staand ? <GripHorizontal className="h-5 w-5" /> : <GripVertical className="h-5 w-5" />}
+      </span>
+      {(vaag ? items.slice(0, 1) : items).map((it, i) => (
         <button key={it.label} ref={it.ref} type="button" onClick={it.onClick} aria-pressed={it.active} aria-label={it.label} title={it.label}
-          className={cn("relative flex h-12 items-center gap-2 rounded-xl px-3 text-[15px] font-semibold transition",
+          className={cn("relative flex items-center rounded-xl font-semibold transition",
+            staand ? "h-14 w-16 flex-col justify-center gap-0.5 text-[11px]" : "h-12 gap-2 px-3 text-[15px]",
             i === 0 ? (it.active ? "bg-primary/85 text-primary-foreground" : "bg-primary text-primary-foreground hover:bg-primary/90") : it.active ? "bg-primary/10 text-primary" : "text-foreground hover:bg-muted")}>
-          <it.icon className="h-5 w-5" strokeWidth={1.9} />{(i === 0 || breed) && <span>{it.label}</span>}
+          <it.icon className="h-5 w-5 shrink-0" strokeWidth={1.9} />{!vaag && (staand || i === 0 || breed) && <span className="leading-none">{it.label}</span>}
           {!!it.badge && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-foreground px-1 text-[11px] font-semibold text-background">{it.badge}</span>}
         </button>
       ))}
