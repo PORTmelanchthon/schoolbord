@@ -645,8 +645,9 @@ export function Raadspel({ data, update }: WidgetProps) {
     zoekPlek(spel.niveau === "bekend" ? BEKENDE_PLEKKEN : RAAD_PLEKKEN, MAPILLARY_TOKEN, {
       niveau: spel.niveau,
       vermijd: (spel.historie ?? [])
-        .map((h) => h.plek.plaats)
-        .concat(spel.plek ? [spel.plek.plaats] : []),
+        .map((h) => h.plek)
+        .concat(spel.plek ? [spel.plek] : [])
+        .flatMap((p) => [p.plaats, p.land]),
     });
   const bezig = spel.fase === "spelen" && !!spel.plek && spel.ronde < spel.rondes;
   useEffect(() => {

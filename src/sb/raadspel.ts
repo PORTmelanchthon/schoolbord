@@ -210,7 +210,10 @@ export async function zoekPlek(
     niveau = "overal",
   } = opts;
   if (!token) throw new Error("geen-sleutel");
-  const kandidaten = plekken.filter((p) => !vermijd.includes(p[0]));
+  // Spreiding: liefst geen plaats of land dat dit spel al langskwam.
+  const nieuwLand = plekken.filter((p) => !vermijd.includes(p[0]) && !vermijd.includes(p[1]));
+  const kandidaten =
+    nieuwLand.length >= tegelijk ? nieuwLand : plekken.filter((p) => !vermijd.includes(p[0]));
   const bron = kandidaten.length >= tegelijk ? kandidaten : plekken;
   for (let r = 0; r < rondes; r++) {
     const starts = Array.from({ length: tegelijk }, () => bron[Math.floor(rnd() * bron.length)]!);

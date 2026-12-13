@@ -45,3 +45,38 @@ describe("raadspel richting", () => {
     expect(Math.round(richting([0, 0], [0, -1]))).toBe(270); // west
   });
 });
+
+describe("raadspel spreiding", () => {
+  it("kiest liefst een land dat nog niet langskwam", async () => {
+    const { zoekPlek } = await import("@/sb/raadspel");
+    const plekken: [string, string, number, number][] = [
+      ["Dam", "Nederland", 52, 4],
+      ["Markthal", "Nederland", 51, 4],
+      ["Big Ben", "VK", 51, 0],
+      ["Atomium", "België", 50, 4],
+      ["Colosseum", "Italië", 41, 12],
+      ["Eiffeltoren", "Frankrijk", 48, 2],
+    ];
+    const fetchFn = (async () =>
+      new Response(
+        JSON.stringify({
+          data: [
+            {
+              id: "1",
+              is_pano: true,
+              thumb_2048_url: "x",
+              computed_geometry: { coordinates: [4, 52] },
+            },
+          ],
+        }),
+      )) as typeof fetch;
+    for (let i = 0; i < 20; i++) {
+      const p = await zoekPlek(plekken, "t", {
+        fetchFn,
+        vermijd: ["Dam", "Nederland"],
+        tegelijk: 2,
+      });
+      expect(p.land).not.toBe("Nederland");
+    }
+  });
+});
