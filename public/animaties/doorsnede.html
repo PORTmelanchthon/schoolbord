@@ -242,7 +242,11 @@ document.querySelectorAll("input[data-laag]").forEach(inp=>inp.addEventListener(
   document.querySelectorAll(`g[data-laag="${n}"]`).forEach(g=>g.classList.toggle("uit",!inp.checked));
 }));
 svg.appendChild(BEWEEG);
-document.getElementById("b_k").onclick=e=>{const k=document.querySelector(".keuzes");const dicht=k.classList.toggle("dicht");e.currentTarget.textContent=dicht?"▸ vinkjes":"▾ vinkjes";e.currentTarget.setAttribute("aria-expanded",String(!dicht))};
+const bk=document.getElementById("b_k");
+function zetDicht(dicht){document.querySelector(".keuzes").classList.toggle("dicht",dicht);bk.textContent=dicht?"▸ vinkjes":"▾ vinkjes";bk.setAttribute("aria-expanded",String(!dicht))}
+bk.onclick=()=>zetDicht(!document.querySelector(".keuzes").classList.contains("dicht"));
+// klein venster (telefoon): vinkjes standaard ingeklapt, zodat je de tekening ziet
+if(innerWidth<600||innerHeight<380)zetDicht(true);
 // staand scherm (telefoon): tekening bovenaan, vinkjes eronder in plaats van eroverheen
 const stage=document.querySelector(".stage");
 new ResizeObserver(()=>{const r=stage.getBoundingClientRect();svg.setAttribute("preserveAspectRatio",r.width/r.height<1.2?"xMidYMin meet":"xMidYMid meet")}).observe(stage);
