@@ -18,6 +18,7 @@ import {
   afstandTekst,
   oordeel,
   punten,
+  verversBeeld,
   zoekPlek,
   MAPILLARY_TOKEN,
   type LatLon,
@@ -570,12 +571,32 @@ export function Raadspel({ data, update }: WidgetProps) {
     return () => ro.disconnect();
   }, []);
 
+  // De volgende plek wordt alvast gezocht terwijl de klas nog raadt, zodat "Volgende plek" meteen verder kan.
+  const voorraad = useRef<Promise<RaadPlek> | null>(null);
+  const zoek = () =>
+    zoekPlek(RAAD_PLEKKEN, MAPILLARY_TOKEN, {
+      vermijd: (spel.historie ?? [])
+        .map((h) => h.plek.plaats)
+        .concat(spel.plek ? [spel.plek.plaats] : []),
+    });
+  const bezig = spel.fase === "spelen" && !!spel.plek && spel.ronde < spel.rondes;
+  useEffect(() => {
+    if (!bezig || voorraad.current) return;
+    const p = zoek();
+    p.catch(() => {
+      if (voorraad.current === p) voorraad.current = null;
+    });
+    voorraad.current = p;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bezig, spel.ronde]);
+
   const nieuwePlek = async (basis: Partial<Spel>) => {
     setFout(null);
     setZoeken(true);
     try {
-      const vermijd = (spel.historie ?? []).map((h) => h.plek.plaats);
-      const plek = await zoekPlek(RAAD_PLEKKEN, MAPILLARY_TOKEN, { vermijd });
+      const klaar = voorraad.current;
+      voorraad.current = null;
+      const plek = await (klaar ?? zoek()).catch(() => zoek());
       update({
         ...basis,
         plek,
@@ -591,13 +612,28 @@ export function Raadspel({ data, update }: WidgetProps) {
           ? "De sleutel voor de straatbeelden ontbreekt nog."
           : m === "sleutel-fout"
             ? "De sleutel voor de straatbeelden werkt niet."
-            : "Geen straatbeeld gevonden. Probeer het nog eens.",
+            : "Geen straatbeeld gevonden. Controleer de internetverbinding en probeer het nog eens.",
       );
     } finally {
       setZoeken(false);
     }
   };
-  const fotoFout = useCallback(() => setFout("Deze foto laadt niet. Kies een andere plek."), []);
+  // Mapillary-links verlopen na een tijd: bij een bewaarde ronde eerst een verse link vragen.
+  const ververst = useRef<string | null>(null);
+  const plekRef = useRef(spel.plek);
+  plekRef.current = spel.plek;
+  const fotoFout = useCallback(() => {
+    const p = plekRef.current;
+    if (p && ververst.current !== p.id) {
+      ververst.current = p.id;
+      void verversBeeld(p.id).then((url) => {
+        if (url && plekRef.current?.id === p.id) update({ plek: { ...p, beeld: url } });
+        else setFout("Deze foto laadt niet. Kies een andere plek.");
+      });
+      return;
+    }
+    setFout("Deze foto laadt niet. Kies een andere plek.");
+  }, [update]);
 
   const start = (modus: Modus) =>
     nieuwePlek({ modus, fase: "spelen", ronde: 1, scores: {}, historie: [] });

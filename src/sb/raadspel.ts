@@ -62,8 +62,11 @@ export function oordeel(km: number): string {
 }
 
 // ---------- Mapillary (360°-straatbeelden, live geladen; er wordt niets opgeslagen) ----------
-// De client token geeft alleen leesrechten en mag daarom in de site staan.
-export const MAPILLARY_TOKEN: string = import.meta.env["VITE_MAPILLARY_TOKEN"] ?? "";
+// De client token (app "Schoolbord" op mapillary.com) geeft alleen leesrechten en mag daarom in de site staan.
+// Te vervangen via VITE_MAPILLARY_TOKEN.
+const STANDAARD_TOKEN = "MLY|40642862652026743|69b622eea20e64866acb663140650c4c";
+export const MAPILLARY_TOKEN: string =
+  (import.meta.env?.["VITE_MAPILLARY_TOKEN"] as string | undefined) || STANDAARD_TOKEN;
 export const MAPILLARY_API = "https://graph.mapillary.com/images";
 
 export interface RaadPlek {
@@ -108,41 +111,92 @@ export function kiesBeeld(data: MlyBeeld[], rnd: () => number = Math.random): Ml
   return lijst.length ? lijst[Math.floor(rnd() * lijst.length)]! : null;
 }
 
-/** Zoekt een willekeurig 360°-straatbeeld rond willekeurige startpunten. Gooit een fout als het na een aantal pogingen niet lukt. */
+async function probeer(
+  start: [string, string, number, number],
+  token: string,
+  rnd: () => number,
+  fetchFn: typeof fetch,
+): Promise<RaadPlek | null> {
+  const vak = zoekVak(start[2], start[3], rnd);
+  const u = `${MAPILLARY_API}?access_token=${encodeURIComponent(token)}&fields=id,is_pano,thumb_2048_url,computed_geometry,geometry,creator&is_pano=true&limit=25&bbox=${vak.map((v) => v.toFixed(5)).join(",")}`;
+  let json: { data?: MlyBeeld[] } | null = null;
+  try {
+    const r = await fetchFn(u);
+    if (r.status === 401 || r.status === 403) throw new Error("sleutel-fout");
+    if (r.ok) json = await r.json();
+  } catch (e) {
+    if (e instanceof Error && e.message === "sleutel-fout") throw e;
+  }
+  const b = kiesBeeld(json?.data ?? [], rnd);
+  if (!b) return null;
+  const [lon, lat] = (b.computed_geometry ?? b.geometry)!.coordinates;
+  return {
+    id: b.id,
+    lat,
+    lon,
+    beeld: b.thumb_2048_url!,
+    pano: !!b.is_pano,
+    maker: b.creator?.username ?? "",
+    link: `https://www.mapillary.com/app/?pKey=${b.id}`,
+    plaats: start[0],
+    land: start[1],
+  };
+}
+
+/** Zoekt een willekeurig 360°-straatbeeld rond willekeurige startpunten (een paar tegelijk, de eerste die iets vindt wint). */
 export async function zoekPlek(
   plekken: [string, string, number, number][],
   token = MAPILLARY_TOKEN,
-  opts: { pogingen?: number; rnd?: () => number; fetchFn?: typeof fetch; vermijd?: string[] } = {},
+  opts: {
+    rondes?: number;
+    tegelijk?: number;
+    rnd?: () => number;
+    fetchFn?: typeof fetch;
+    vermijd?: string[];
+  } = {},
 ): Promise<RaadPlek> {
-  const { pogingen = 12, rnd = Math.random, fetchFn = fetch, vermijd = [] } = opts;
+  const {
+    rondes = 4,
+    tegelijk = 4,
+    rnd = Math.random,
+    fetchFn = (...a) => fetch(...a),
+    vermijd = [],
+  } = opts;
   if (!token) throw new Error("geen-sleutel");
-  for (let p = 0; p < pogingen; p++) {
-    const start = plekken[Math.floor(rnd() * plekken.length)]!;
-    if (vermijd.includes(start[0]) && p < pogingen - 2) continue;
-    const vak = zoekVak(start[2], start[3], rnd);
-    const u = `${MAPILLARY_API}?access_token=${encodeURIComponent(token)}&fields=id,is_pano,thumb_2048_url,computed_geometry,geometry,creator&is_pano=true&limit=25&bbox=${vak.map((v) => v.toFixed(5)).join(",")}`;
-    let json: { data?: MlyBeeld[] } | null = null;
-    try {
-      const r = await fetchFn(u);
-      if (r.status === 401 || r.status === 403) throw new Error("sleutel-fout");
-      if (r.ok) json = await r.json();
-    } catch (e) {
-      if (e instanceof Error && e.message === "sleutel-fout") throw e;
-    }
-    const b = kiesBeeld(json?.data ?? [], rnd);
-    if (!b) continue;
-    const [lon, lat] = (b.computed_geometry ?? b.geometry)!.coordinates;
-    return {
-      id: b.id,
-      lat,
-      lon,
-      beeld: b.thumb_2048_url!,
-      pano: !!b.is_pano,
-      maker: b.creator?.username ?? "",
-      link: `https://www.mapillary.com/app/?pKey=${b.id}`,
-      plaats: start[0],
-      land: start[1],
-    };
+  const kandidaten = plekken.filter((p) => !vermijd.includes(p[0]));
+  const bron = kandidaten.length >= tegelijk ? kandidaten : plekken;
+  for (let r = 0; r < rondes; r++) {
+    const starts = Array.from({ length: tegelijk }, () => bron[Math.floor(rnd() * bron.length)]!);
+    const gevonden = await new Promise<RaadPlek | null>((klaar, mis) => {
+      let open = starts.length;
+      for (const s of starts) {
+        probeer(s, token, rnd, fetchFn).then(
+          (p) => {
+            if (p) klaar(p);
+            else if (--open === 0) klaar(null);
+          },
+          (e) => mis(e),
+        );
+      }
+    });
+    if (gevonden) return gevonden;
   }
   throw new Error("niets-gevonden");
+}
+
+/** Verse afbeeldings-URL voor een bewaarde plek (Mapillary-links verlopen na een tijd). */
+export async function verversBeeld(
+  id: string,
+  token = MAPILLARY_TOKEN,
+  fetchFn: typeof fetch = (...a) => fetch(...a),
+): Promise<string | null> {
+  try {
+    const r = await fetchFn(
+      `https://graph.mapillary.com/${encodeURIComponent(id)}?access_token=${encodeURIComponent(token)}&fields=thumb_2048_url`,
+    );
+    if (!r.ok) return null;
+    return ((await r.json()) as { thumb_2048_url?: string }).thumb_2048_url ?? null;
+  } catch {
+    return null;
+  }
 }
