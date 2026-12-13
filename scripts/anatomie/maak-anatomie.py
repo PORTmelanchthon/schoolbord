@@ -144,7 +144,7 @@ regel(r"transverse colon", "Dikke darm", "dwarse dikke darm", "vertering")
 regel(r"descending colon", "Dikke darm", "dalende dikke darm", "vertering")
 regel(r"taenia", "Dikke darm", "lengtespier van de dikke darm", "vertering")
 regel(r"rectum", "Endeldarm", None, "vertering")
-regel(r"anal sphincter|puborectalis", "Endeldarm", "kringspier van de anus", "vertering")
+regel(r"anal sphincter", "Endeldarm", "kringspier van de anus", "vertering")
 regel(r"lobe of liver", "Lever", None, "vertering")
 regel(r"gallbladder", "Galblaas", None, "vertering")
 regel(r"biliary|hepatic duct|cystic duct|duct of caudate", "Galwegen", None, "vertering")
@@ -268,7 +268,7 @@ SP = [
     (r"sternocleidomastoid", "Halsspieren", "borst-sleutelbeen-tepelspier (draait het hoofd)"),
     (r"scalenus|longus colli|longus capitis|platysma|omohyoid|sternohyoid|sternothyroid|stylohyoid|mylohyoid|digastric|thyrohyoid", "Halsspieren", None),
     (r"transversus thoracis", "Tussenribspieren", None),
-    (r"levator ani|coccygeus|pubococcygeus|iliococcygeus|perineal", "Bekkenbodem", None),
+    (r"levator ani|coccygeus|pubococcygeus|puborectalis|iliococcygeus|perineal", "Bekkenbodem", None),
     (r"tibialis|fibularis|extensor (digitorum longus|hallucis)|flexor (digitorum longus|hallucis longus)", "Onderbeenspieren", None),
     (r"of foot|hallucis|flexor digitorum brevis|flexor accessorius|lumbrical of", "Voetspieren", None),
     (r"of hand|pollicis brevis|opponens pollicis|adductor pollicis|lumbricals of|interossei", "Handspieren", None),

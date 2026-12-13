@@ -25,6 +25,8 @@ const sleutel = (d: Pick<Deel, "stelsel" | "o">) => `${d.stelsel}:${d.o}`;
 export function Lichaam({ data, update }: WidgetProps) {
   const host = useRef<HTMLDivElement>(null);
   const label = useRef<HTMLDivElement>(null);
+  const boven = useRef<HTMLDivElement>(null);
+  const onder = useRef<HTMLDivElement>(null);
   const viewer = useRef<Lichaam3D | null>(null);
   const [index, setIndex] = useState<AnatomieIndex | null>(null);
   const [laden, setLaden] = useState<Set<string>>(new Set());
@@ -148,6 +150,23 @@ export function Lichaam({ data, update }: WidgetProps) {
     return () => clearTimeout(t);
   }, [opgeslagenUit]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Knoppenbalken meten, zodat het model ertussen past
+  useEffect(() => {
+    const v = viewer.current;
+    if (!v || !boven.current || !onder.current) return;
+    const meet = () => {
+      v.marges = {
+        boven: (boven.current?.offsetHeight ?? 0) + 12,
+        onder: (onder.current?.offsetHeight ?? 0) + 12,
+      };
+    };
+    meet();
+    const ro = new ResizeObserver(meet);
+    ro.observe(boven.current);
+    ro.observe(onder.current);
+    return () => ro.disconnect();
+  }, [viewer.current]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Bij "Alleen dit" inzoomen op het orgaan, bij terug weer op alles
   const vorigAlleen = useRef(alleen);
   useEffect(() => {
@@ -261,7 +280,10 @@ export function Lichaam({ data, update }: WidgetProps) {
       </div>
 
       {/* Stelsels */}
-      <div className="pointer-events-none absolute inset-x-2 top-2 flex items-start gap-2">
+      <div
+        ref={boven}
+        className="pointer-events-none absolute inset-x-2 top-2 flex items-start gap-2"
+      >
         <div className="sb-tool-scroll pointer-events-auto flex min-w-0 flex-1 flex-wrap gap-1.5 @max-[600px]:flex-nowrap @max-[600px]:overflow-x-auto @max-[600px]:pb-1">
           {STELSELS.map((s) => {
             const aan = stelsels.includes(s.id);
@@ -364,7 +386,10 @@ export function Lichaam({ data, update }: WidgetProps) {
       </div>
 
       {/* Bediening onder */}
-      <div className="pointer-events-none absolute inset-x-2 bottom-2 flex flex-wrap items-end gap-2">
+      <div
+        ref={onder}
+        className="pointer-events-none absolute inset-x-2 bottom-2 flex flex-wrap items-end gap-2"
+      >
         <div
           className="pointer-events-auto flex items-center gap-1 rounded-full border bg-card/95 p-1 shadow-sm"
           style={{ fontSize: "clamp(12px, 2cqmin, 20px)" }}

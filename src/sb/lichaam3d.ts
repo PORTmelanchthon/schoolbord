@@ -116,6 +116,8 @@ export class Lichaam3D {
   private pickMat: THREE_NS.ShaderMaterial;
   private pickTarget: THREE_NS.WebGLRenderTarget;
   private aangeraakt = false;
+  /** Ruimte (px) die de knoppenbalken boven en onder innemen. */
+  marges = { boven: 0, onder: 0 };
   private selSterkte = { value: 0.55 };
   private vuil = true;
   private raf = 0;
@@ -457,9 +459,16 @@ export class Lichaam3D {
     const fov = THREE.MathUtils.degToRad(this.camera.fov / 2);
     const hoog = maat.y / 2,
       breed = Math.max(maat.x, maat.z) / 2;
+    // Alleen de vrije strook tussen knoppen boven en onder telt als beeld.
+    const h = Math.max(1, this.el.clientHeight);
+    const vrij = Math.max(0.35, (h - this.marges.boven - this.marges.onder) / h);
     const afstand =
-      Math.max(hoog / Math.tan(fov), breed / (Math.tan(fov) * this.camera.aspect)) * ruimte +
+      Math.max(hoog / (Math.tan(fov) * vrij), breed / (Math.tan(fov) * this.camera.aspect)) *
+        ruimte +
       Math.max(maat.x, maat.z) / 2;
+    // Doel iets verschuiven zodat het model midden in die vrije strook staat.
+    const schuif = ((this.marges.onder - this.marges.boven) / h) * Math.tan(fov) * afstand;
+    midden.y -= schuif;
     this.controls.target.copy(midden);
     this.camera.position.copy(midden).addScaledVector(dir, Math.max(0.15, afstand));
     this.controls.update();
