@@ -46,9 +46,6 @@
   .modal .box{background:#fff;border-radius:16px;padding:1.2em 1.4em;width:min(900px,100%);max-height:100%;overflow:auto;font-size:clamp(15px,1.4vw,24px);box-shadow:0 10px 40px rgba(15,30,60,.2)}
   .modal h3{margin:0 0 .4em;color:var(--acc)}
   .modal a{color:var(--acc)}
-  .vraag{font-size:1.3em;font-weight:700;margin:.4em 0 .8em}
-  .antw{display:none;background:#e7f6ee;color:#145c36;padding:.6em .8em;border-radius:10px;margin-bottom:.8em}
-  .antw.on{display:block}
   .mrow{display:flex;gap:8px;flex-wrap:wrap}
   .mrow button{font:inherit;min-height:44px;padding:0 1em;border:0;border-radius:10px;background:var(--acc);color:#fff;font-weight:600;cursor:pointer}
   .mrow button.sec{background:#e8eef6;color:var(--tekst)}
@@ -80,18 +77,11 @@
   <div class="knoppen">
     <button class="knop" id="b_reset" title="Alles uit">Reset</button>
     <button class="knop" id="b_all" title="Alles aan">Alles aan</button>
-    <button class="knop" id="b_q">Vraag</button>
     <button class="knop" id="b_src2">Bronnen</button>
     <button class="knop hoofd" id="b_p" aria-label="Pauze" title="Pauze (P)">❚❚</button>
   </div>
 </div>
 
-<div class="modal" id="m_q" role="dialog" aria-modal="true" aria-labelledby="q_nr"><div class="box">
-  <h3 id="q_nr"></h3>
-  <div class="vraag" id="q_txt"></div>
-  <div class="antw" id="q_ans"></div>
-  <div class="mrow"><button id="q_show">Toon antwoord</button><button id="q_next" class="sec">Volgende vraag</button><button class="sec close">Sluiten</button></div>
-</div></div>
 
 <div class="modal" id="m_src" role="dialog" aria-modal="true" aria-label="Bronnen"><div class="box">
   <h3>Bronnen</h3>
@@ -150,19 +140,6 @@ document.querySelectorAll(".close").forEach(b=>b.onclick=()=>b.closest(".modal")
 document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)m.classList.remove("on")}));
 
 /* ---- klassikale vragen ---- */
-const Q=[
-  ["Wat zou de gemiddelde temperatuur op aarde zijn zónder broeikasgassen?","Ongeveer −18 °C. Met broeikasgassen is het ongeveer 15 °C."],
-  ["Is het broeikaseffect goed of slecht?","Het natuurlijke broeikaseffect is goed: zonder zou het te koud zijn om te leven. Het probleem is het versterkte broeikaseffect."],
-  ["Noem twee natuurlijke broeikasgassen.","Waterdamp en CO₂ (koolstofdioxide)."],
-  ["Noem drie manieren waarop mensen extra broeikasgassen uitstoten.","Kolen, olie en gas verbranden (fabrieken, centrales, verwarming, verkeer), bossen kappen en veel vee houden."],
-  ["Hoeveel meer CO₂ zit er nu in de lucht dan rond 1750, voor de industriële revolutie?","Ruim 50% meer: in 2025 gemiddeld 427 ppm, tegen ongeveer 278 ppm rond 1750 (WMO)."],
-  ["Noem twee gevolgen van het versterkte broeikaseffect.","De zeespiegel stijgt, meer hittegolven en hevige regen, sommige gebieden worden droger."]
-];
-let qi=0;
-function showQ(){$("q_nr").textContent=`Vraag ${qi+1} van ${Q.length}`;$("q_txt").textContent=Q[qi][0];$("q_ans").textContent=Q[qi][1];$("q_ans").classList.remove("on");}
-$("b_q").onclick=()=>{showQ();$("m_q").classList.add("on")};
-$("q_show").onclick=()=>$("q_ans").classList.add("on");
-$("q_next").onclick=()=>{qi=(qi+1)%Q.length;showQ();};
 
 /* ---- animatie: stromen in plaats van losse pijltjes ----
    Getallen in het beeld (30% weerkaatst, temperaturen, ppm) komen uit de bronnen; dikte en snelheid van de stromen zijn alleen voor het beeld. */

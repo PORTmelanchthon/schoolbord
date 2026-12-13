@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Platentektoniek</title>
+<style>
+  @font-face{font-family:"Lexend";font-weight:400 700;font-display:swap;src:url("lexend-latin.woff2") format("woff2")}
+  :root{--bg:#f4f7fb;--tekst:#1e2a3a;--zacht:#5b6b80;--acc:#00447C;--con:#c8322b;--div:#2563d9;--tra:#6f7a88;--onz:#8a94a2;--pijl:#6a2c86;--beving:#d0306b;--vulk:#f2c230}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--tekst);font-family:"Lexend",system-ui,sans-serif;overflow:hidden}
+  body{--fs:clamp(13px,min(1.7vw,2.8vh),26px)}
+  .stage{position:fixed;inset:0;overflow:hidden}
+  svg#map{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+  svg#map.sleept{cursor:grabbing}
+  #zee{fill:#eef4f9;stroke:#c9d4e0;vector-effect:non-scaling-stroke;stroke-width:1}
+  #land{fill:#c4cad3}
+  #platen path{opacity:.55;stroke:none}
+  .gr{fill:none;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
+  #g_con{stroke:var(--con);stroke-width:calc(var(--u)*2.2px)}
+  #g_div{stroke:var(--div);stroke-width:calc(var(--u)*2.2px)}
+  #g_tra{stroke:var(--tra);stroke-width:calc(var(--u)*1.8px)}
+  #g_onz{stroke:var(--onz);stroke-width:calc(var(--u)*1.6px);stroke-dasharray:calc(var(--u)*3px) calc(var(--u)*3px)}
+  #licht{fill:none;stroke:#ffe14d;stroke-opacity:.85;vector-effect:non-scaling-stroke;stroke-width:calc(var(--u)*9px);stroke-linecap:round;stroke-linejoin:round}
+  #raak path{fill:none;stroke:transparent;vector-effect:non-scaling-stroke;stroke-width:max(18px,calc(var(--u)*12px));pointer-events:stroke;cursor:pointer}
+  #pijlen path{fill:var(--pijl);stroke:#fff;stroke-width:.6px;vector-effect:non-scaling-stroke;paint-order:stroke}
+  #bevingen path{fill:none;stroke:var(--beving);stroke-opacity:.7;stroke-linecap:round;vector-effect:non-scaling-stroke}
+  #b1{stroke-width:calc(var(--u)*2.6px)}#b2{stroke-width:calc(var(--u)*4.4px)}#b3{stroke-width:calc(var(--u)*7px)}
+  #actief{fill:var(--vulk);stroke:#5a4a10;stroke-width:.8px;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+  #namen text{font-weight:700;fill:#2b3a4d;text-anchor:middle;dominant-baseline:middle;paint-order:stroke;stroke:rgba(255,255,255,.85);stroke-linejoin:round;letter-spacing:.02em}
+  #voorbeelden g{cursor:pointer}
+  #voorbeelden circle{fill:#c8322b;stroke:#fff;vector-effect:non-scaling-stroke;stroke-width:1.5px}
+  #voorbeelden .dr{fill:var(--vulk)}
+  #voorbeelden text{font-weight:700;fill:#1e2a3a;paint-order:stroke;stroke:#fff;stroke-linejoin:round;dominant-baseline:middle}
+  #voorbeelden g.kies circle{fill:var(--acc)}
+  #voorbeelden g:focus{outline:none}#voorbeelden g:focus-visible circle{stroke:var(--acc);stroke-width:3px}
+  .verborgen{display:none}
+  .kaart{position:absolute;background:rgba(255,255,255,.94);border-radius:14px;box-shadow:0 2px 10px rgba(15,30,60,.1)}
+  .caption{left:10px;top:10px;max-width:min(46%,620px);padding:.5em .8em;font-size:var(--fs);font-weight:700;line-height:1.25}
+  .caption small{display:block;font-weight:400;font-size:max(12px,.7em);color:var(--zacht);margin-top:.25em}
+  .info{right:10px;top:10px;width:min(36%,560px);max-height:calc(100% - 80px);overflow:auto;padding:.7em .9em .8em;font-size:max(13px,calc(var(--fs)*.72));line-height:1.4;z-index:3}
+  .info[hidden]{display:none}.info.links{right:auto;left:10px}
+  .info h2{margin:0 1.6em .2em 0;font-size:1.25em;line-height:1.2;color:var(--acc)}
+  .info .tag{display:inline-block;font-size:.8em;font-weight:600;border-radius:999px;padding:.1em .6em;margin:0 .3em .3em 0;background:#eef2f7}
+  .info p{margin:.4em 0}
+  .info .feit{color:var(--zacht);font-size:.88em}
+  .info svg{display:block;width:100%;height:auto;max-height:24vh;margin:.3em 0;border-radius:10px;background:#f6f9fc}
+  .info .x{position:absolute;right:6px;top:6px;width:40px;height:40px;border:0;border-radius:10px;background:transparent;font-size:22px;cursor:pointer;color:var(--zacht)}
+  .keuzes{position:absolute;left:10px;bottom:10px;z-index:2;display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-size:var(--fs);max-height:calc(100% - var(--kapH,20px));overflow:hidden}
+  .kop{font-size:calc(var(--fs)*.5);font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--zacht);margin:4px 4px 0;background:rgba(255,255,255,.75);border-radius:6px;padding:1px 6px}
+  .chip,.inklap,.knop{font:inherit;font-size:max(13px,calc(var(--fs)*.66));border:0;border-radius:10px;min-height:34px;padding:0 .7em;cursor:pointer;background:rgba(255,255,255,.9);color:var(--tekst);display:inline-flex;align-items:center;gap:.5em;user-select:none;position:relative}
+  .chip input{position:absolute;opacity:0;pointer-events:none}
+  .chip .vink{width:1em;height:1em;border-radius:5px;border:2px solid currentColor;flex:none;display:inline-flex;align-items:center;justify-content:center}
+  .chip.aan{background:#fff;color:var(--acc);font-weight:600}
+  .chip.aan .vink{background:currentColor}
+  .chip.aan .vink::after{content:"";width:.28em;height:.55em;border:solid #fff;border-width:0 .14em .14em 0;transform:translateY(-.06em) rotate(45deg)}
+  .chip.sub{margin-left:1.2em;min-height:30px}
+  .chip:focus-within,.knop:focus-visible,.inklap:focus-visible{outline:3px solid color-mix(in oklab,var(--acc) 40%,white)}
+  .lijn{width:1.6em;height:0;border-top:3px solid var(--c);flex:none}.lijn.stip{border-top-style:dashed;border-top-width:2px}
+  .leg{display:inline-flex;align-items:center;gap:.35em;color:var(--zacht);font-weight:400;font-size:.85em}
+  .leg i{display:inline-block;background:var(--pijl);height:3px;border-radius:2px;position:relative}
+  .leg i::after{content:"";position:absolute;right:-5px;top:50%;transform:translateY(-50%);border:5px solid transparent;border-left-color:var(--pijl);border-right:0}
+  .leg b{display:inline-block;border-radius:50%;background:var(--beving);opacity:.75}
+  .tri{width:0;height:0;border-left:.42em solid transparent;border-right:.42em solid transparent;border-bottom:.72em solid var(--vulk);flex:none;filter:drop-shadow(0 0 .5px #5a4a10)}
+  .rood{width:.9em;height:.9em;border-radius:50%;background:#c8322b;flex:none}
+  .inklap{font-weight:600;color:var(--acc)}
+  .keuzes.dicht>:not(.inklap){display:none}
+  .knoppen{position:absolute;right:10px;bottom:10px;z-index:2;display:flex;gap:6px;font-size:var(--fs);flex-wrap:wrap;justify-content:flex-end;max-width:60%}
+  .knop{justify-content:center;min-width:44px;min-height:44px}
+  .knop.zoom{font-size:max(18px,calc(var(--fs)*.9));font-weight:700;padding:0}
+  .bron{font-size:11px;color:var(--zacht);padding:2px 4px;background:rgba(255,255,255,.75);border-radius:6px}
+  .bron button{color:inherit;font:inherit;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
+  .laden{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--zacht);font-size:var(--fs)}
+  @media (max-width:640px){.caption{display:none}.info{left:10px;right:10px;width:auto;top:auto;bottom:64px;max-height:55%}.knoppen .tekst{display:none}}
+  @media (max-height:700px){.kop{display:none}}
+  @media (max-height:560px){.chip,.inklap{min-height:27px;font-size:12px;padding:0 .55em}.chip.sub{min-height:24px}.keuzes{gap:1px}.caption{display:none}}
+  .modal{position:fixed;inset:0;background:rgba(15,30,60,.35);display:none;align-items:center;justify-content:center;z-index:10;padding:12px}
+  .modal.on{display:flex}
+  .modal .box{background:#fff;border-radius:16px;padding:1.2em 1.4em;width:min(900px,100%);max-height:100%;overflow:auto;font-size:clamp(15px,1.4vw,24px);box-shadow:0 10px 40px rgba(15,30,60,.2)}
+  .modal h3{margin:0 0 .4em;color:var(--acc)}
+  .modal a{color:var(--acc)}
+  .modal li{margin:.25em 0}
+  .mrow{display:flex;gap:8px;flex-wrap:wrap}
+  .mrow button{font:inherit;min-height:44px;padding:0 1em;border:0;border-radius:10px;background:var(--acc);color:#fff;font-weight:600;cursor:pointer}
+  .mrow button.sec{background:#e8eef6;color:var(--tekst)}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="laden" id="laden">Kaart laden…</div>
+  <svg id="map" role="img" aria-label="Wereldkaart met aardplaten, plaatgrenzen, plaatbeweging, aardbevingen en vulkanen">
+    <path id="zee"/>
+    <path id="land"/>
+    <g id="platen"></g>
+    <path id="licht"/>
+    <g id="grenzen"><path class="gr" id="g_tra"/><path class="gr" id="g_onz"/><path class="gr" id="g_div"/><path class="gr" id="g_con"/></g>
+    <g id="pijlen"><path id="p1"/><path id="p2"/><path id="p3"/></g>
+    <g id="bevingen"><path id="b1"/><path id="b2"/><path id="b3"/></g>
+    <path id="actief"/>
+    <g id="raak"></g>
+    <g id="namen"></g>
+    <g id="voorbeelden"></g>
+  </svg>
+  <div class="kaart caption" id="cap">Platentektoniek<small>Zet de lagen één voor één aan onder “vinkjes”. Klik op een plaatgrens of een rode vulkaan voor uitleg. Zoom met + en − of met twee vingers.</small></div>
+  <div class="kaart info" id="info" hidden aria-live="polite"><button class="x" id="info_x" aria-label="Uitleg sluiten">×</button><div id="info_in"></div></div>
+  <div class="keuzes" id="keuzes" role="group" aria-label="Welke lagen laat je zien?">
+    <button class="inklap" id="b_k" aria-expanded="true">▾ vinkjes</button>
+    <div class="kop">Platen</div>
+    <label class="chip" title="Toets 1"><input type="checkbox" id="o_platen" checked><span class="vink"></span>aardplaten</label>
+    <label class="chip" title="Toets 2"><input type="checkbox" id="o_namen"><span class="vink"></span>namen aardplaten</label>
+    <div class="kop">Grenzen en beweging</div>
+    <label class="chip" title="Toets 3"><input type="checkbox" id="o_grenzen"><span class="vink"></span>plaatgrenzen</label>
+    <label class="chip sub"><input type="checkbox" class="soort" id="o_con" data-s="con"><span class="vink"></span><span class="lijn" style="--c:var(--con)"></span>convergent</label>
+    <label class="chip sub"><input type="checkbox" class="soort" id="o_div" data-s="div"><span class="vink"></span><span class="lijn" style="--c:var(--div)"></span>divergent</label>
+    <label class="chip sub"><input type="checkbox" class="soort" id="o_tra" data-s="tra"><span class="vink"></span><span class="lijn" style="--c:var(--tra)"></span>transform</label>
+    <label class="chip sub"><input type="checkbox" class="soort" id="o_onz" data-s="onz"><span class="vink"></span><span class="lijn stip" style="--c:var(--onz)"></span>onzeker</label>
+    <label class="chip" title="Toets 4"><input type="checkbox" id="o_pijlen"><span class="vink"></span>plaatbeweging <span class="leg"><i style="width:.7em"></i>&lt;5 <i style="width:1.1em;height:4px"></i>5–10 <i style="width:1.5em;height:5px"></i>&gt;10 cm</span></label>
+    <div class="kop">Bevingen (M&gt;6, 1971–2016) en vulkanen (actief = sinds 2000)</div>
+    <label class="chip" title="Toets 5"><input type="checkbox" id="o_bevingen"><span class="vink"></span>aardbevingen 1971–2016 <span class="leg"><b style="width:.35em;height:.35em"></b>6 <b style="width:.55em;height:.55em"></b>7 <b style="width:.8em;height:.8em"></b>8+</span></label>
+    <label class="chip" title="Toets 6"><input type="checkbox" id="o_actief"><span class="vink"></span><span class="tri"></span>actieve vulkanen</label>
+    <label class="chip" title="Toets 7"><input type="checkbox" id="o_typen"><span class="vink"></span><span class="rood"></span>vulkaantypes</label>
+    <div class="bron">Bronnen: Bird (PB2002), USGS, Smithsonian GVP</div>
+  </div>
+  <div class="knoppen">
+    <button class="knop zoom" id="z_uit" aria-label="Uitzoomen" title="Uitzoomen (−)">−</button>
+    <button class="knop zoom" id="z_in" aria-label="Inzoomen" title="Inzoomen (+)">+</button>
+    <button class="knop tekst" id="b_reset" title="Alleen aardplaten, kaart terug (0)">Reset</button>
+    <button class="knop tekst" id="b_all">Alles aan</button>
+    <button class="knop tekst" id="b_src2">Bronnen</button>
+  </div>
+</div>
+
+
+<div class="modal" id="m_src" role="dialog" aria-modal="true" aria-label="Bronnen"><div class="box">
+  <h3>Bronnen</h3>
+  <ul>
+    <li>Plaatgrenzen, soort grens en snelheid: P. Bird (2003), <a href="https://doi.org/10.1029/2001GC000252" target="_blank" rel="noopener">An updated digital model of plate boundaries</a> (PB2002), via <a href="https://github.com/fraxen/tectonicplates" target="_blank" rel="noopener">fraxen/tectonicplates</a> (ODC-BY).</li>
+    <li>Aardbevingen: USGS/NEIC-catalogus van zware aardbevingen 1965–2016, via <a href="https://github.com/plotly/datasets" target="_blank" rel="noopener">plotly/datasets</a>. Getoond: magnitude hoger dan 6, 1971–2016.</li>
+    <li>Vulkanen: Smithsonian Institution, <a href="https://volcano.si.edu/" target="_blank" rel="noopener">Global Volcanism Program</a>, via <a href="https://www.liveatlas.earth/" target="_blank" rel="noopener">Live Atlas</a> (CC BY 4.0). Actief = uitbarsting in 2000 of later.</li>
+    <li>Kust en land: <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a> (publiek domein). Kaartprojectie: Equal Earth.</li>
+    <li>Opzet en lagen naar de geobronnen-animatie van Anton van Tetering, <a href="https://www.studio-haverstraat.nl" target="_blank" rel="noopener">studio-haverstraat.nl</a> (CC BY-NC-SA 4.0).</li>
+  </ul>
+  <p style="font-size:.8em;color:var(--zacht)">Vereenvoudigd voor de les: kleine platen zijn bij de grote plaat gerekend, en de Indische en Australische plaat staan samen als Indisch-Australische plaat. De pijlen tonen hoe platen bewegen ten opzichte van de buurplaat, gemeten over miljoenen jaren.</p>
+  <div class="mrow"><button class="close">Sluiten</button></div>
+</div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const NS="http://www.w3.org/2000/svg";
+const svg=$("map");
+const O={platen:$("o_platen"),namen:$("o_namen"),grenzen:$("o_grenzen"),con:$("o_con"),div:$("o_div"),tra:$("o_tra"),onz:$("o_onz"),pijlen:$("o_pijlen"),bevingen:$("o_bevingen"),actief:$("o_actief"),typen:$("o_typen")};
+const SOORTEN=["con","div","tra","onz"];
+const KLEUR={AF:"#bcd89a",SO:"#a6cf9a",AN:"#d9d3ea",AR:"#ecd08f",IA:"#f4e597",CA:"#9fc3e6",CO:"#eeb39e",EU:"#efcfbd",PS:"#f2b9c4",JF:"#c6b3e3",NZ:"#f0d9a8",NA:"#c3bfe0",PA:"#f6dcd3",SC:"#bfe0da",SA:"#b9d9ec"};
+const NAAM={AF:"Afrikaanse plaat",AN:"Antarctische plaat",AR:"Arabische plaat",IA:"Indisch-Australische plaat",CA:"Caribische plaat",CO:"Cocosplaat",EU:"Euraziatische plaat",PS:"Filipijnse plaat",JF:"Juan-de-Fucaplaat",NZ:"Nazcaplaat",NA:"Noord-Amerikaanse plaat",PA:"Pacifische plaat",SC:"Scotiaplaat",SO:"Somalische plaat",SA:"Zuid-Amerikaanse plaat"};
+let D=null,W=1000,H=487,view={x:0,y:0,k:1},u=1;
+
+/* ---------- schema's (dwarsdoorsneden, niet op schaal) ---------- */
+const pijl=(x1,y1,x2,y2,c="#6a2c86")=>{const a=Math.atan2(y2-y1,x2-x1),h=7;return `<line x1="${x1}" y1="${y1}" x2="${x2-Math.cos(a)*h}" y2="${y2-Math.sin(a)*h}" stroke="${c}" stroke-width="3.5"/><path d="M${x2} ${y2}L${x2-Math.cos(a)*h*1.6-Math.sin(a)*h} ${y2-Math.sin(a)*h*1.6+Math.cos(a)*h}L${x2-Math.cos(a)*h*1.6+Math.sin(a)*h} ${y2-Math.sin(a)*h*1.6-Math.cos(a)*h}Z" fill="${c}"/>`;};
+const sch=(inh,lab)=>`<svg viewBox="0 0 320 130" role="img" aria-label="${lab}"><rect width="320" height="130" fill="#eaf3fb"/>${inh}</svg>`;
+const T=(x,y,t,a="middle")=>`<text x="${x}" y="${y}" font-size="11" text-anchor="${a}" fill="#1e2a3a" font-family="Lexend,sans-serif">${t}</text>`;
+const MAGMA="#e4572e",OCE="#5f7d95",CONT="#b99a74",MANT="#f2d7b6";
+const SCHEMA={
+  SUB:sch(`<rect y="70" width="320" height="60" fill="${MANT}"/><rect y="40" width="320" height="30" fill="#9cc7e8"/>
+    <path d="M0 62H140L150 66Q175 74 215 128H190Q160 84 140 74H0Z" fill="${OCE}"/>
+    <path d="M150 66Q180 56 200 50L215 38L228 50H320V92H215Q190 80 160 70Z" fill="${CONT}"/>
+    <path d="M196 92Q212 70 215 40" stroke="${MAGMA}" stroke-width="4" fill="none" stroke-dasharray="5 4"/><path d="M208 40L215 26L222 40Z" fill="${MAGMA}"/>
+    ${pijl(30,55,90,55)}${pijl(300,30,250,30)}${T(70,86,"oceanische plaat")}${T(270,82,"continent")}${T(150,58,"trog")}${T(215,18,"vulkaan")}`,"Schema subductie"),
+  OCB:sch(`<rect y="70" width="320" height="60" fill="${MANT}"/><rect y="40" width="320" height="30" fill="#9cc7e8"/>
+    <path d="M0 62H150Q160 50 170 62H320V78H170Q160 84 150 78H0Z" fill="${OCE}"/>
+    ${pijl(30,55,110,55)}${pijl(290,55,210,55)}${T(160,100,"platen worden tegen elkaar gedrukt")}`,"Schema convergente grens in de oceaan"),
+  CCB:sch(`<rect y="80" width="320" height="50" fill="${MANT}"/>
+    <path d="M0 60H110L140 40L160 18L180 36L210 60H320V100H210Q160 118 110 100H0Z" fill="${CONT}"/>
+    <path d="M160 18L150 100M160 18L170 100" stroke="#8a7050" stroke-width="1.5"/>
+    ${pijl(20,50,90,50)}${pijl(300,50,230,50)}${T(160,12,"hooggebergte")}${T(60,76,"continent")}${T(262,76,"continent")}`,"Schema botsing van continenten"),
+  OSR:sch(`<rect y="78" width="320" height="52" fill="${MANT}"/><rect y="30" width="320" height="30" fill="#9cc7e8"/>
+    <path d="M0 66H120L150 50H170L200 66H320V80H200L170 74H150L120 80H0Z" fill="${OCE}"/>
+    <path d="M160 128Q160 96 160 52" stroke="${MAGMA}" stroke-width="5" fill="none"/>
+    ${pijl(140,40,70,40)}${pijl(180,40,250,40)}${T(160,22,"oceanische rug")}${T(80,100,"nieuwe oceaanbodem")}${T(240,100,"magma stijgt op")}`,"Schema oceanische rug"),
+  CRB:sch(`<rect y="84" width="320" height="46" fill="${MANT}"/>
+    <path d="M0 50H135L148 74H172L185 50H320V96H0Z" fill="${CONT}"/><path d="M135 50L148 74M185 50L172 74" stroke="#8a7050" stroke-width="2"/>
+    <path d="M160 128Q164 100 168 74" stroke="${MAGMA}" stroke-width="4" fill="none" stroke-dasharray="5 4"/>
+    ${pijl(120,36,50,36)}${pijl(200,36,270,36)}${T(160,30,"slenk")}${T(70,70,"continent")}${T(250,70,"continent")}`,"Schema slenk"),
+  TRA:sch(`<rect x="10" y="12" width="300" height="52" fill="${CONT}"/><rect x="10" y="66" width="300" height="52" fill="#c9b08f"/>
+    <path d="M10 65H310" stroke="#c8322b" stroke-width="2.5" stroke-dasharray="7 4"/>
+    ${pijl(220,38,110,38)}${pijl(100,92,210,92)}${T(160,126,"bovenaanzicht: platen schuiven langs elkaar")}`,"Schema transforme grens"),
+  ONZ:sch(`<rect x="10" y="12" width="300" height="106" fill="${CONT}" opacity=".6"/>
+    <path d="M40 100Q110 30 160 70T290 30" fill="none" stroke="#6f7a88" stroke-width="3" stroke-dasharray="6 6"/>
+    <text x="160" y="58" font-size="40" text-anchor="middle" fill="#1e2a3a" font-family="Lexend,sans-serif">?</text>`,"Schema onzekere grens"),
+};
+const VTYPE={
+  schild:{naam:"Schildvulkaan",uitleg:"Dunne, hete lava (basalt) stroomt ver weg voordat hij stolt. Zo ontstaat een brede vulkaan met flauwe hellingen. Uitbarstingen zijn meestal rustig: lavastromen, weinig explosies.",
+    svg:sch(`<rect y="104" width="320" height="26" fill="${MANT}"/><path d="M10 104Q90 98 140 80Q160 74 180 80Q230 98 310 104Z" fill="#8f7e6b"/><path d="M160 104V80" stroke="${MAGMA}" stroke-width="4"/><path d="M180 80Q220 92 250 100" stroke="${MAGMA}" stroke-width="3" fill="none"/>${T(160,24,"breed en flauw: dunne lava")}`,"Schema schildvulkaan")},
+  strato:{naam:"Stratovulkaan (kegelvulkaan)",uitleg:"Taaie, gasrijke magma stolt snel. Laagjes as en lava stapelen zich op tot een steile kegel. Het gas kan niet makkelijk ontsnappen, dus uitbarstingen zijn vaak explosief, met aswolken en gloedwolken.",
+    svg:sch(`<rect y="110" width="320" height="20" fill="${MANT}"/><path d="M70 110L150 30H170L250 110Z" fill="#8f7e6b"/><path d="M90 92L230 92M110 72L210 72M130 52L190 52" stroke="#b6a48f" stroke-width="3"/><path d="M160 110V32" stroke="${MAGMA}" stroke-width="4"/><circle cx="150" cy="18" r="9" fill="#9aa3ad"/><circle cx="166" cy="12" r="11" fill="#9aa3ad"/><circle cx="182" cy="18" r="8" fill="#9aa3ad"/>${T(60,40,"steil, laagjes","start")}`,"Schema stratovulkaan")},
+  spleet:{naam:"Spleetvulkaan",uitleg:"De lava komt niet uit één krater, maar uit een lange scheur in de aardkorst. Dat gebeurt vooral waar platen uit elkaar gaan. De lava is dun en spuit als een ‘lavagordijn’ omhoog.",
+    svg:sch(`<rect y="96" width="320" height="34" fill="${MANT}"/><path d="M0 86L320 70V96H0Z" fill="#8f7e6b"/><path d="M60 83L260 73" stroke="${MAGMA}" stroke-width="5"/><path d="M80 80Q85 56 90 80M130 78Q136 50 142 78M180 76Q186 52 192 76M230 74Q235 56 240 74" fill="${MAGMA}" opacity=".85"/>${T(160,24,"lava uit een lange spleet")}`,"Schema spleetvulkaan")},
+  caldera:{naam:"Caldera",uitleg:"Bij een zeer grote uitbarsting raakt de magmakamer onder de vulkaan leeg. De top stort dan in. Er blijft een grote, ronde kom over, vaak met water erin. Later kan in de kom een nieuwe vulkaan groeien.",
+    svg:sch(`<rect y="104" width="320" height="26" fill="${MANT}"/><path d="M40 104L110 50L130 50L140 70H180L190 50L210 50L280 104Z" fill="#8f7e6b"/><path d="M140 70H180" stroke="#6fb0dc" stroke-width="7"/><ellipse cx="160" cy="116" rx="40" ry="8" fill="${MAGMA}" opacity=".5"/>${T(160,32,"ingestorte top")}`,"Schema caldera")},
+};
+const VULKAAN={
+  "Fagradalsfjall":{naam:"Fagradalsfjall",land:"IJsland",type:"spleet",tekst:"Ligt op de Midden-Atlantische Rug, die dwars door IJsland loopt. Daar gaan de Noord-Amerikaanse en de Euraziatische plaat uit elkaar. Tussen 2021 en 2023 kwam hier dunne lava uit lange spleten."},
+  "Vesuvius":{naam:"Vesuvius",land:"Italië",type:"strato",tekst:"De Afrikaanse plaat duikt hier onder Italië, dat op de Euraziatische plaat ligt (subductie). In het jaar 79 begroef een uitbarsting de stad Pompeii onder as. Rond de vulkaan, onder andere in Napels, wonen nu heel veel mensen."},
+  "Santorini":{naam:"Santorini",land:"Griekenland",type:"caldera",tekst:"De Afrikaanse plaat duikt hier onder de Euraziatische plaat. Rond 1600 voor Christus was er een enorme uitbarsting. De top van de vulkaan stortte in en de zee stroomde de kom in. De eilanden vormen de rand van die caldera."},
+  "Sao Jorge":{naam:"São Jorge (Azoren)",land:"Portugal",type:"spleet",tekst:"De Azoren liggen bij de Midden-Atlantische Rug, waar de Noord-Amerikaanse, Euraziatische en Afrikaanse plaat bij elkaar komen. Het eiland São Jorge is een lange rug van spleetvulkanen."},
+  "Mauna Loa":{naam:"Mauna Loa (Hawaï)",land:"Verenigde Staten",type:"schild",tekst:"Ligt midden op de Pacifische plaat, ver van een plaatgrens. Hier stijgt heet gesteente op uit de mantel: een hotspot. De plaat schuift over de hotspot heen, zo ontstond een hele rij eilanden. Mauna Loa is de grootste actieve vulkaan op aarde."},
+  "Popocatepetl":{naam:"Popocatépetl",land:"Mexico",type:"strato",tekst:"De Cocosplaat duikt hier onder de Noord-Amerikaanse plaat (subductie). De vulkaan is sinds 1994 steeds actief en ligt op ongeveer 70 km van Mexico-Stad."},
+  "Wolf":{naam:"Volcán Wolf (Galápagos)",land:"Ecuador",type:"schild",tekst:"De Galápagoseilanden liggen boven een hotspot op de Nazcaplaat, vlak bij de rug tussen de Cocos- en Nazcaplaat. Wolf is de hoogste vulkaan van de eilanden."},
+  "Cameroon":{naam:"Mount Cameroon",land:"Kameroen",type:"strato",tekst:"Ligt op de Afrikaanse plaat, niet op een plaatgrens. Het is een van de actiefste vulkanen van Afrika. Hoe deze rij vulkanen (de Kameroenlijn) precies is ontstaan, onderzoeken wetenschappers nog."},
+  "Nyamulagira":{naam:"Nyamuragira",land:"Congo",type:"schild",tekst:"Ligt in de Oost-Afrikaanse Slenk. Daar scheurt Afrika langzaam in twee stukken: de Afrikaanse en de Somalische plaat. Het is een van de actiefste vulkanen van Afrika."},
+  "Meru":{naam:"Mount Meru",land:"Tanzania",type:"strato",tekst:"Ligt in de Oost-Afrikaanse Slenk, vlak bij de Kilimanjaro. Waar het continent uit elkaar scheurt, kan magma omhoog komen."},
+  "Fournaise, Piton de la":{naam:"Piton de la Fournaise (Réunion)",land:"Frankrijk",type:"schild",tekst:"Ligt boven een hotspot in de Indische Oceaan, niet op een plaatgrens. Het is een van de actiefste vulkanen ter wereld: bijna elk jaar stroomt er dunne lava uit."},
+  "Pinatubo":{naam:"Pinatubo",land:"Filipijnen",type:"strato",tekst:"Hier duikt de Euraziatische plaat onder de Filipijnse eilanden (subductie). In 1991 was hier een van de grootste uitbarstingen van de twintigste eeuw. De aswolk koelde de aarde ongeveer een jaar lang een beetje af."},
+  "Krakatau":{naam:"Krakatau",land:"Indonesië",type:"caldera",tekst:"De Indisch-Australische plaat duikt hier onder de Euraziatische plaat. In 1883 explodeerde de vulkaan en stortte het eiland in. De vloedgolven kostten aan meer dan 36.000 mensen het leven. Sinds 1927 groeit in de caldera een nieuwe vulkaan: Anak Krakatau."},
+  "Semeru":{naam:"Semeru",land:"Indonesië",type:"strato",tekst:"De hoogste berg van Java. De Indisch-Australische plaat duikt hier onder de Euraziatische plaat. De vulkaan is al tientallen jaren bijna altijd actief."},
+  "Tambora":{naam:"Tambora",land:"Indonesië",type:"strato",tekst:"In 1815 was hier de grootste uitbarsting uit de geschreven geschiedenis. Door de as in de lucht werd 1816 in Europa en Noord-Amerika ‘het jaar zonder zomer’, met mislukte oogsten."},
+  "Hunga Tonga-Hunga Ha'apai":{naam:"Hunga Tonga-Hunga Haʻapai",land:"Tonga",type:"caldera",tekst:"Een vulkaan grotendeels onder zee. De Pacifische plaat duikt hier onder de Indisch-Australische plaat (subductie). Precies hier ligt een kleine aparte plaat, de Tongaplaat. In januari 2022 was er een enorme explosie: de drukgolf ging een paar keer rond de hele aarde."},
+};
+const GRENS={
+  SUB:{t:"Convergente plaatgrens: subductie",s:"con",x:"Twee platen bewegen naar elkaar toe. De zware oceanische plaat duikt onder de andere plaat de mantel in. Daar ontstaat een diepe trog in de oceaan. Er zijn veel zware aardbevingen, ook diep in de aarde. Een eindje van de grens ontstaan vulkanen.",sc:"SUB"},
+  OCB:{t:"Convergente plaatgrens in de oceaan",s:"con",x:"Twee platen in de oceaan worden tegen elkaar gedrukt, zonder duidelijke trog waar een plaat onder duikt. Er zijn wel aardbevingen.",sc:"OCB"},
+  CCB:{t:"Convergente plaatgrens: botsing",s:"con",x:"Twee platen met een continent botsen. Continentale korst is te licht om de mantel in te duiken. De korst wordt samengedrukt en omhoog geduwd tot hooggebergte, zoals de Himalaya en de Alpen. Er zijn veel aardbevingen, maar weinig vulkanen.",sc:"CCB"},
+  OSR:{t:"Divergente plaatgrens: oceanische rug",s:"div",x:"Twee platen bewegen uit elkaar. Magma uit de mantel stroomt omhoog in de opening, stolt en vormt nieuwe oceaanbodem. Zo ontstaat een lange onderzeese bergrug. Er zijn veel lichte aardbevingen en spleetvulkanen.",sc:"OSR"},
+  CRB:{t:"Divergente plaatgrens: slenk",s:"div",x:"Een plaat scheurt op het land uit elkaar. Het middenstuk zakt weg, zo ontstaat een lang dal: een slenk. Er zijn aardbevingen en vulkanen. Over miljoenen jaren kan hier een nieuwe oceaan ontstaan.",sc:"CRB"},
+  OTF:{t:"Transforme plaatgrens",s:"tra",x:"Twee platen schuiven langs elkaar. Er komt geen korst bij en er verdwijnt geen korst. De platen haken vast en schieten dan ineens los: dat geeft aardbevingen. In de oceaan verbinden deze breuken de stukken van een oceanische rug.",sc:"TRA"},
+  CTF:{t:"Transforme plaatgrens op het land",s:"tra",x:"Twee platen schuiven langs elkaar. De platen haken vast en schieten dan ineens los: dat geeft zware aardbevingen. Een bekend voorbeeld is de San Andreasbreuk in Californië.",sc:"TRA"},
+  onz:{t:"Onzekere plaatgrens",s:"onz",x:"Hier is de grens tussen de Afrikaanse en de Somalische plaat nog niet scherp. Afrika scheurt hier langzaam uit elkaar, maar over een brede strook. Waar de grens precies loopt, weten wetenschappers nog niet zeker.",sc:"ONZ"},
+};
+const KANT={"Nyamulagira":"l","Krakatau":"l","Semeru":"o","Tambora":"r","Hunga Tonga-Hunga Ha'apai":"l","Santorini":"r","Vesuvius":"r","Sao Jorge":"l","Meru":"r"};
+const komma=v=>v.toLocaleString("nl-NL",{maximumFractionDigits:1});
+
+/* ---------- opbouwen ---------- */
+function el(tag,attrs,ouder){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(ouder)ouder.appendChild(e);return e;}
+function bouw(){
+  W=D.W;H=D.H;
+  $("zee").setAttribute("d",D.bol);$("land").setAttribute("d",D.land);
+  for(const [c,paden] of Object.entries(D.platen))el("path",{d:paden.join(""),fill:KLEUR[c]||"#ddd"},$("platen"));
+  for(const s of SOORTEN)$("g_"+s).setAttribute("d",D.grenzen.filter(g=>g.s===s).map(g=>g.d).join(""));
+  D.grenzen.forEach((g,i)=>el("path",{d:g.d,"data-i":i},$("raak")));
+  for(const kl of [1,2,3])$("b"+kl).setAttribute("d",D.bevingen.filter(b=>b[2]===kl).map(b=>`M${b[0]} ${b[1]}h.01`).join(""));
+  for(const n of D.namen){const t=el("text",{x:n.xy[0],y:n.xy[1]},$("namen"));t.textContent=n.naam;}
+  for(const v of D.voorbeelden){const g=el("g",{"data-v":v.naam,tabindex:"0",role:"button","aria-label":"Vulkaan "+(VULKAAN[v.naam]?.naam||v.naam)},$("voorbeelden"));el("circle",{cx:v.xy[0],cy:v.xy[1]},g);el("path",{class:"dr"},g);const t=el("text",{},g);t.textContent=(VULKAAN[v.naam]?.naam||v.naam).replace(/ \(.*\)/,"");}
+  $("laden").remove();
+  maat();lagen();
+}
+/* schermmaat: u = pixels per kaarteenheid bij zoom 1 */
+function maat(){
+  const cw=svg.clientWidth,ch=svg.clientHeight;
+  u=Math.min(cw/W,ch/H);
+  document.body.style.setProperty("--u",Math.max(.7,Math.min(2.4,u)).toFixed(3));
+  teken();
+}
+function teken(){
+  const k=view.k;
+  svg.setAttribute("viewBox",`${view.x} ${view.y} ${W/k} ${H/k}`);
+  const s=1/(u*k),ps=Math.max(.75,Math.min(2.2,u)); // s: kaarteenheden per schermpixel
+  // pijlen
+  const L=[0,13,19,26],B=[0,1.6,2.4,3.2],K=[0,4.5,6,7.5];
+  const p={1:[],2:[],3:[]};
+  for(const [x,y,h,kl] of D.pijlen){
+    const a=h*Math.PI/180,c=Math.cos(a),si=Math.sin(a),l=L[kl]*ps*s,b=B[kl]*ps*s,kk=K[kl]*ps*s;
+    const pt=(dx,dy)=>`${(x+dx*c-dy*si).toFixed(2)} ${(y+dx*si+dy*c).toFixed(2)}`;
+    p[kl].push(`M${pt(-l/2,-b/2)}L${pt(l/2-kk,-b/2)}L${pt(l/2-kk,-kk*.75)}L${pt(l/2,0)}L${pt(l/2-kk,kk*.75)}L${pt(l/2-kk,b/2)}L${pt(-l/2,b/2)}Z`);
+  }
+  for(const kl of [1,2,3])$("p"+kl).setAttribute("d",p[kl].join(""));
+  // actieve vulkanen
+  const r=4.2*ps*s;
+  $("actief").setAttribute("d",D.actief.map(([x,y])=>`M${x} ${(y-r).toFixed(2)}l${(r*.9).toFixed(2)} ${(r*1.6).toFixed(2)}h${(-r*1.8).toFixed(2)}Z`).join(""));
+  // namen
+  const klein=u*k<.75,fs=(klein?9:Math.max(11,Math.min(26,11*ps)))*s;
+  for(const t of $("namen").children){t.setAttribute("font-size",fs.toFixed(2));t.setAttribute("stroke-width",(fs*.28).toFixed(2));}
+  // voorbeeldvulkanen
+  const vr=7*ps*s,vfs=Math.max(11,Math.min(22,10*ps))*s;
+  for(const g of $("voorbeelden").children){
+    const v=D.voorbeelden.find(q=>q.naam===g.dataset.v),[x,y]=v.xy;
+    g.children[0].setAttribute("r",vr.toFixed(2));
+    g.children[1].setAttribute("d",`M${x} ${(y-vr*.55).toFixed(2)}l${(vr*.5).toFixed(2)} ${(vr*.9).toFixed(2)}h${(-vr).toFixed(2)}Z`);
+    const tt=g.children[2],kant=KANT[g.dataset.v]||(x>W*.82?"l":"r"),links=kant==="l",onder=kant==="o";
+    tt.setAttribute("x",onder?x:(x+(links?-1:1)*vr*1.4).toFixed(2));tt.setAttribute("y",onder?(y+vr*2.2).toFixed(2):y);tt.setAttribute("text-anchor",onder?"middle":links?"end":"start");
+    tt.setAttribute("font-size",vfs.toFixed(2));tt.style.display=klein?"none":"";tt.setAttribute("stroke-width",(vfs*.3).toFixed(2));
+  }
+}
+let gekozen=null;
+function lagen(){
+  const zicht=(id,aan)=>$(id).classList.toggle("verborgen",!aan);
+  zicht("platen",O.platen.checked);zicht("namen",O.namen.checked);
+  let iets=false;
+  for(const s of SOORTEN){zicht("g_"+s,O[s].checked);if(O[s].checked)iets=true;}
+  O.grenzen.checked=iets;
+  // klikbare stukken alleen voor zichtbare soorten
+  if(D)[...$("raak").children].forEach(p=>p.classList.toggle("verborgen",!O[D.grenzen[+p.dataset.i].s].checked));
+  zicht("pijlen",O.pijlen.checked);zicht("bevingen",O.bevingen.checked);zicht("actief",O.actief.checked);zicht("voorbeelden",O.typen.checked);
+  if(gekozen&&gekozen.soort&&!O[gekozen.soort].checked)sluitInfo();
+  if(gekozen&&gekozen.vulkaan&&!O.typen.checked)sluitInfo();
+  document.querySelectorAll(".chip input").forEach(i=>i.closest(".chip").classList.toggle("aan",i.checked));
+}
+O.grenzen.addEventListener("change",()=>{for(const s of SOORTEN)O[s].checked=O.grenzen.checked;lagen();});
+document.querySelectorAll(".chip input").forEach(i=>{if(i!==O.grenzen)i.addEventListener("change",lagen);i.addEventListener("change",()=>{$("cap").style.display="none";ruimte();});});
+
+/* ---------- uitleg ---------- */
+let klikX=0;
+function toonInfo(html){$("info_in").innerHTML=html;$("info").hidden=false;$("info").classList.toggle("links",klikX>innerWidth*.55);$("cap").style.display="none";}
+function sluitInfo(){$("info").hidden=true;$("cap").style.display="";gekozen=null;$("licht").setAttribute("d","");document.querySelectorAll("#voorbeelden g.kies").forEach(g=>g.classList.remove("kies"));}
+$("info_x").onclick=sluitInfo;
+function toonGrens(i){
+  const g=D.grenzen[i],G=GRENS[g.s==="onz"?"onz":g.k];
+  gekozen={soort:g.s};
+  // licht de hele grens tussen deze twee platen (zelfde soort) op
+  $("licht").setAttribute("d",D.grenzen.filter(q=>q.s===g.s&&((q.a===g.a&&q.b===g.b)||(q.a===g.b&&q.b===g.a))).map(q=>q.d).join(""));
+  const platen=g.a===g.b?`binnen de ${NAAM[g.a]}`:`tussen de ${NAAM[g.a]} en de ${NAAM[g.b]}`;
+  let beweging="";
+  if(g.s!=="onz"){
+    if(g.s==="con")beweging=`Hier bewegen de platen ongeveer ${komma(Math.max(.1,Math.abs(g.dv)))} cm per jaar naar elkaar toe.`;
+    else if(g.s==="div")beweging=`Hier bewegen de platen ongeveer ${komma(Math.max(.1,Math.abs(g.dv)))} cm per jaar uit elkaar.`;
+    else beweging=`Hier schuiven de platen ongeveer ${komma(g.v)} cm per jaar langs elkaar.`;
+    beweging+=" Ter vergelijking: je nagels groeien ongeveer 3,5 cm per jaar.";
+  }
+  toonInfo(`<h2>${G.t}</h2><span class="tag" style="background:color-mix(in oklab,var(--${G.s}) 18%,white)">${platen}</span>${SCHEMA[G.sc]}<p>${G.x}</p>${beweging?`<p class="feit">${beweging}</p>`:""}`);
+}
+function toonVulkaan(naam){
+  const v=D.voorbeelden.find(q=>q.naam===naam),V=VULKAAN[naam],TY=VTYPE[V.type];
+  gekozen={vulkaan:naam};$("licht").setAttribute("d","");
+  document.querySelectorAll("#voorbeelden g").forEach(g=>g.classList.toggle("kies",g.dataset.v===naam));
+  const jaar=+v.laatste;
+  toonInfo(`<h2>${V.naam}</h2><span class="tag">${V.land}</span><span class="tag" style="background:#fde7e5">${TY.naam}</span>${TY.svg}<p>${V.tekst}</p><p class="feit"><b>${TY.naam}:</b> ${TY.uitleg}</p><p class="feit">Laatste uitbarsting volgens het Global Volcanism Program: ${jaar>0?jaar:Math.abs(jaar)+" voor Christus"}.</p>`);
+}
+
+/* ---------- zoomen en schuiven ---------- */
+const maxK=8;
+function begrens(){view.k=Math.max(1,Math.min(maxK,view.k));view.x=Math.max(0,Math.min(W-W/view.k,view.x));view.y=Math.max(0,Math.min(H-H/view.k,view.y));}
+function naarKaart(sx,sy){const r=svg.getBoundingClientRect(),ox=(r.width-W*u)/2,oy=(r.height-H*u)/2;return [view.x+(sx-r.left-ox)/(u*view.k),view.y+(sy-r.top-oy)/(u*view.k)];}
+function zoomRond(sx,sy,f){const [mx,my]=naarKaart(sx,sy),r=svg.getBoundingClientRect(),ox=(r.width-W*u)/2,oy=(r.height-H*u)/2;view.k=Math.max(1,Math.min(maxK,view.k*f));view.x=mx-(sx-r.left-ox)/(u*view.k);view.y=my-(sy-r.top-oy)/(u*view.k);begrens();plan();}
+let rafId=0;const plan=()=>{if(!rafId)rafId=requestAnimationFrame(()=>{rafId=0;teken();});};
+svg.addEventListener("wheel",e=>{e.preventDefault();zoomRond(e.clientX,e.clientY,Math.exp(-e.deltaY*.0018));},{passive:false});
+const vingers=new Map();let start=null,bewogen=0,doel=null;
+svg.addEventListener("pointerdown",e=>{
+  vingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(vingers.size===1){doel=e.target;bewogen=0;}
+  start=null;svg.setPointerCapture(e.pointerId);svg.classList.add("sleept");
+});
+svg.addEventListener("pointermove",e=>{
+  if(!vingers.has(e.pointerId))return;
+  const oud=[...vingers.values()].map(p=>({...p}));
+  const vorige=vingers.get(e.pointerId);
+  bewogen+=Math.hypot(e.clientX-vorige.x,e.clientY-vorige.y);
+  vingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  const nu=[...vingers.values()];
+  if(nu.length===1){view.x-=(e.clientX-vorige.x)/(u*view.k);view.y-=(e.clientY-vorige.y)/(u*view.k);begrens();plan();}
+  else if(nu.length===2){
+    const d0=Math.hypot(oud[0].x-oud[1].x,oud[0].y-oud[1].y),d1=Math.hypot(nu[0].x-nu[1].x,nu[0].y-nu[1].y);
+    const mx=(nu[0].x+nu[1].x)/2,my=(nu[0].y+nu[1].y)/2,ox=(oud[0].x+oud[1].x)/2,oy=(oud[0].y+oud[1].y)/2;
+    view.x-=(mx-ox)/(u*view.k);view.y-=(my-oy)/(u*view.k);
+    if(d0>0)zoomRond(mx,my,d1/d0);else{begrens();plan();}
+  }
+});
+function los(e){
+  if(!vingers.has(e.pointerId))return;
+  const enkel=vingers.size===1;vingers.delete(e.pointerId);
+  if(!vingers.size)svg.classList.remove("sleept");
+  if(e.type!=="pointerup"||!enkel||bewogen>8)return;
+  klikX=e.clientX;
+  const vg=doel&&doel.closest&&doel.closest("#voorbeelden g");
+  if(vg){toonVulkaan(vg.dataset.v);return;}
+  if(doel&&doel.parentNode===$("raak")){toonGrens(+doel.dataset.i);return;}
+}
+svg.addEventListener("pointerup",los);svg.addEventListener("pointercancel",los);
+$("voorbeelden").addEventListener("keydown",e=>{const g=e.target.closest("g");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();toonVulkaan(g.dataset.v);}});
+const zoomKnop=f=>{const r=svg.getBoundingClientRect();zoomRond(r.left+r.width/2,r.top+r.height/2,f);};
+$("z_in").onclick=()=>zoomKnop(1.6);$("z_uit").onclick=()=>zoomKnop(1/1.6);
+function kaartTerug(){view={x:0,y:0,k:1};plan();}
+
+/* ---------- knoppen ---------- */
+$("b_reset").onclick=()=>{document.querySelectorAll(".chip input").forEach(i=>i.checked=false);O.platen.checked=true;sluitInfo();lagen();kaartTerug();};
+$("b_all").onclick=()=>{document.querySelectorAll(".chip input").forEach(i=>i.checked=true);$("cap").style.display="none";lagen();ruimte();};
+const kap=$("keuzes");
+$("b_k").onclick=()=>{const d=kap.classList.toggle("dicht");$("b_k").textContent=(d?"▸":"▾")+" vinkjes";$("b_k").setAttribute("aria-expanded",String(!d));};
+if(innerWidth<600||innerHeight<420)$("b_k").click();
+const bronnen=()=>$("m_src").classList.add("on");$("b_src2").onclick=bronnen;
+document.querySelectorAll(".modal").forEach(m=>{m.addEventListener("click",e=>{if(e.target===m||e.target.classList.contains("close"))m.classList.remove("on");});});
+const TOETS={"1":"platen","2":"namen","4":"pijlen","5":"bevingen","6":"actief","7":"typen"};
+document.addEventListener("keydown",e=>{
+  if(e.target.tagName==="INPUT"&&e.key===" ")return;
+  if(TOETS[e.key]){O[TOETS[e.key]].checked=!O[TOETS[e.key]].checked;lagen();}
+  if(e.key==="3"){O.grenzen.checked=!O.grenzen.checked;O.grenzen.dispatchEvent(new Event("change"));}
+  if(e.key==="+"||e.key==="=")zoomKnop(1.6);
+  if(e.key==="-")zoomKnop(1/1.6);
+  if(e.key==="0")kaartTerug();
+  if(e.key==="Escape"){document.querySelectorAll(".modal").forEach(m=>m.classList.remove("on"));sluitInfo();}
+});
+/* ruimte voor het onderschrift boven de vinkjes */
+function ruimte(){const c=$("cap");kap.style.setProperty("--kapH",(c.style.display==="none"||getComputedStyle(c).display==="none"?20:c.offsetHeight+30)+"px");}
+new ResizeObserver(()=>{if(D)maat();ruimte();}).observe(document.body);
+
+fetch("data/platentektoniek.json"+location.search).then(r=>r.json()).then(j=>{D=j;bouw();}).catch(()=>{$("laden").textContent="De kaart kon niet laden. Probeer de pagina opnieuw te openen.";});
+lagen();
+</script>
+<script src="bewaar.js"></script>
+</body>
+</html>
