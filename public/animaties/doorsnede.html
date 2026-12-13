@@ -251,5 +251,6 @@ if(innerWidth<600||innerHeight<380)zetDicht(true);
 const stage=document.querySelector(".stage");
 new ResizeObserver(()=>{const r=stage.getBoundingClientRect();svg.setAttribute("preserveAspectRatio",r.width/r.height<1.2?"xMidYMin meet":"xMidYMid meet")}).observe(stage);
 </script>
+<script src="bewaar.js"></script>
 </body>
 </html>
