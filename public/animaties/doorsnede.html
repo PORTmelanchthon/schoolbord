@@ -34,6 +34,8 @@
   .keuzes .chip{min-height:40px;background:rgba(255,255,255,.85);box-shadow:none;font-size:calc(var(--fs)*.72)}
   .keuzes .chip.aan{background:rgba(255,255,255,.95)}
   .pauze{position:absolute;right:10px;bottom:10px;z-index:2;font:inherit;font-size:16px;width:44px;height:44px;border:0;border-radius:10px;background:rgba(255,255,255,.85);color:var(--acc);cursor:pointer}
+  .inklap{font:inherit;font-size:calc(var(--fs)*.62);border:0;border-radius:8px;min-height:32px;padding:0 .6em;background:rgba(255,255,255,.7);color:var(--zacht);cursor:pointer}
+  .keuzes.dicht .chip,.keuzes.dicht .bron{display:none}
   .bron{font-size:11px;color:var(--zacht);padding:2px 4px}
   .bron a{color:inherit}
   @media (max-height:420px){.keuzes .chip{min-height:32px}}
@@ -50,6 +52,7 @@
   <div class="stage">
     <svg id="s" viewBox="0 140 1600 920" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Doorsnede van de aarde met korst, mantel en kern"></svg>
     <div class="keuzes" role="group" aria-label="Wat laat je zien?">
+      <button class="inklap" id="b_k" aria-expanded="true" title="Vinkjes in- of uitklappen">▾ vinkjes</button>
       <label class="chip"><input type="checkbox" data-laag="teksten"><span class="vink"></span>toon teksten</label>
       <label class="chip"><input type="checkbox" data-laag="rug"><span class="vink"></span>wat gebeurt er bij de mid-oceanische rug?</label>
       <label class="chip"><input type="checkbox" data-laag="subductie"><span class="vink"></span>wat gebeurt er bij de subductiezone?</label>
@@ -164,19 +167,23 @@ el("path",{d:band(T0,TROG-0.002,()=>ZEE,t=>topLinks(t)),fill:"#7fb9e2",opacity:.
 /* ---------- 1. toon teksten ---------- */
 const L1=laag("teksten");
 {let [x,y]=P(-0.28,R+20);tekst(L1,"continentale korst\n(ca. 40 km dik)",x-40,y-84,{maat:22});lijn(L1,x-40,y-32,x-40,y);
- [x,y]=P(-0.02,R+10);tekst(L1,"oceanische korst\n(ca. 10 km dik)",x,y-74,{maat:22});lijn(L1,x,y-24,x,y);
+ [x,y]=P(-0.02,R+10);tekst(L1,"oceanische korst\n(ca. 5–10 km dik)",x,y-74,{maat:22});lijn(L1,x,y-24,x,y);
  [x,y]=P(-0.11,R-LITHO/2);tekst(L1,"lithosfeer",x+24,y+8,{anker:"start",maat:22});
  [x,y]=P(-0.28,R-LITHO/2);tekst(L1,"lithosfeer",x,y+6,{maat:22});
- [x,y]=P(-0.1,R-LITHO-46);tekst(L1,"lithosferische\nmantel",x,y,{maat:22});
+ [x,y]=P(-0.24,R-80);tekst(L1,"lithosferische\nmantel",x,y,{maat:22});
+ [x,y]=P(-0.07,R-112);tekst(L1,"asthenosfeer",x,y,{klas:"vet",maat:24});
+ el("path",{d:boog(T0,T1,R-104),stroke:"#c9a46a","stroke-width":1.5,"stroke-dasharray":"3 6",fill:"none",opacity:.8},L1);
  [x,y]=P(0,R-330);tekst(L1,"mantel",x,y,{klas:"groot",maat:34});
  [x,y]=P(0,RKERN-10);tekst(L1,"kern",x,y+60,{klas:"groot",maat:34});
- [x,y]=P(0.4,RKERN+16);tekst(L1,"(ca. 2900 km)",x+20,y,{anker:"start",maat:20});}
+ [x,y]=P(0.4,RKERN+16);tekst(L1,"grens met de kern\nop ca. 2900 km diepte",x+20,y-10,{anker:"start",maat:20});}
 
 /* ---------- 2. mid-oceanische rug ---------- */
 const L2=laag("rug");
 {const [x,y]=P(RUG,R);tekst(L2,"mid-oceanische\nrug",x+70,y-78,{anker:"start",klas:"schuin",maat:24});lijn(L2,x+66,y-62,x+8,y-14);
  tekst(L2,"ridge\npush",x-42,y-82,{klas:"vet",maat:22});
- tekst(L2,"heet vast\nmantelgesteente",x+70,y+118,{anker:"start",maat:22});
+ tekst(L2,"opstijgend heet,\nvast mantelgesteente",x+42,y+88,{anker:"start",maat:22});
+ // ridge push: de plaat glijdt van de hoge rug af, naar beide kanten
+ {const a=P(RUG-0.035,R+4),b=P(RUG-0.085,R+2),c=P(RUG+0.035,R+4),d=P(RUG+0.085,R+2);pijl(L2,a[0],a[1]-26,b[0],b[1]-26,{dik:5,kop:16});pijl(L2,c[0],c[1]-26,d[0],d[1]-26,{dik:5,kop:16});}
  // opstijgend heet gesteente onder de rug en uiteenwijkende stroming
  pijl(L2,x,y+120,x,y+44,{kleur:"var(--warm)",dik:5});pijl(L2,x-8,y+88,x-48,y+42,{kleur:"var(--warm)",dik:4});pijl(L2,x+8,y+88,x+48,y+42,{kleur:"var(--warm)",dik:4});}
 
@@ -184,7 +191,7 @@ const L2=laag("rug");
 const L3=laag("subductie");
 {let [x,y]=P(TROG,R+8);tekst(L3,"trog",x-58,y-10,{maat:22});lijn(L3,x-34,y-8,x-4,y+4);
  [x,y]=P(TROG+0.045,R+60);tekst(L3,"stratovulkaan",x+34,y-66,{anker:"start",maat:22});
- [x,y]=P(TROG+0.01,R-60);tekst(L3,"subductie-\nzone",x-20,y,{klas:"schuin",maat:23});
+ [x,y]=P(TROG-0.012,R-70);tekst(L3,"subductie-\nzone",x-20,y,{klas:"schuin",maat:23});
  [x,y]=P(TROG+0.13,R-190);tekst(L3,"slab pull",x-10,y+30,{klas:"vet",maat:22});
  // magma dat opstijgt uit de wegduikende plaat naar de vulkaan
  [x,y]=P(TROG+0.04,R-40);[[0,0,9],[10,22,7],[-6,40,6]].forEach(([dx,dy,r])=>el("circle",{cx:x+dx,cy:y+dy,r,fill:"var(--warm)",opacity:.85},L3));
@@ -208,7 +215,7 @@ el("path",{d:boog(T0,T1,R660),stroke:"#9c4652","stroke-width":3,"stroke-dasharra
  const pts=[];const n=40;const a0=-0.12,a1=0.36;for(let i=0;i<=n;i++){const t=a0+(a1-a0)*i/n;const h=110*Math.pow(Math.sin(Math.PI*i/n),0.55);pts.push(P(t,RKERN+h))}
  const onder=[];for(let i=n;i>=0;i--){onder.push(P(a0+(a1-a0)*i/n,RKERN-2))}
  el("path",{d:"M"+pts.map(p=>f(p[0])+" "+f(p[1])).join("L")+"L"+onder.map(p=>f(p[0])+" "+f(p[1])).join("L")+"Z",fill:gLLSVP,opacity:.95},L5);
- const [x,y]=P(0.13,RKERN+70);tekst(L5,"LLSVP",x,y,{maat:30});
+ const [x,y]=P(0.13,RKERN+70);tekst(L5,"LLSVP",x,y-8,{maat:30});tekst(L5,"groot, warm gebied\nonder in de mantel",x,y+22,{maat:19});
  // de plaat zakt in brokken door tot op de kern
  [[182,300],[318,440],[458,580],[596,676]].forEach(([d0,d1])=>el("path",{d:slabVorm(d0,d1),fill:gLitho,stroke:"var(--lithoRand)","stroke-width":1.5,opacity:.9},L5));
  const [dx,dy]=P(-0.08,R660);tekst(L5,"discontinuïteit\n(mineralogische overgang\nin de mantel op ca. 660 km)",dx,dy+56,{maat:21});lijn(L5,dx,dy+34,dx+10,dy+4);}
@@ -235,6 +242,7 @@ document.querySelectorAll("input[data-laag]").forEach(inp=>inp.addEventListener(
   document.querySelectorAll(`g[data-laag="${n}"]`).forEach(g=>g.classList.toggle("uit",!inp.checked));
 }));
 svg.appendChild(BEWEEG);
+document.getElementById("b_k").onclick=e=>{const k=document.querySelector(".keuzes");const dicht=k.classList.toggle("dicht");e.currentTarget.textContent=dicht?"▸ vinkjes":"▾ vinkjes";e.currentTarget.setAttribute("aria-expanded",String(!dicht))};
 // staand scherm (telefoon): tekening bovenaan, vinkjes eronder in plaats van eroverheen
 const stage=document.querySelector(".stage");
 new ResizeObserver(()=>{const r=stage.getBoundingClientRect();svg.setAttribute("preserveAspectRatio",r.width/r.height<1.2?"xMidYMin meet":"xMidYMid meet")}).observe(stage);
