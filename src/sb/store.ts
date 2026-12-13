@@ -87,7 +87,7 @@ export function validateState(x: unknown): BoardState | null {
       logo: typeof s.logo === "string" ? s.logo : null,
       school: typeof s.school === "string" ? s.school : undefined,
       leegBordVerborgen: s.leegBordVerborgen === true,
-      dockPlek: s.dockPlek === "rechts" || s.dockPlek === "onder" ? s.dockPlek : "links",
+      menuPlek: s.menuPlek === "links" || s.menuPlek === "rechts" || s.menuPlek === "onder" ? s.menuPlek : "zwevend",
       themakleur: typeof s.themakleur === "string" && /^#[0-9a-f]{6}$/i.test(s.themakleur) ? s.themakleur : undefined,
     },
     tabs,
@@ -130,16 +130,36 @@ export function dockOpzij(): "links" | "rechts" | null {
   if (typeof window === "undefined" || viewW() < MOBILE_BP) return null;
   const s = useBoard.getState();
   if (s.dockCollapsed) return null;
-  const plek = s.settings.dockPlek ?? "links";
-  return plek === "onder" ? null : plek;
+  const plek = s.settings.menuPlek ?? "zwevend";
+  return plek === "links" || plek === "rechts" ? plek : null;
+}
+
+/** Zwevende menuknop: geen balk, het bord krijgt het hele scherm. */
+export function zwevend() {
+  if (typeof window === "undefined" || viewW() < MOBILE_BP) return false;
+  return (useBoard.getState().settings.menuPlek ?? "zwevend") === "zwevend";
+}
+
+/** Strook onderaan die vrij blijft als de zwevende balk tegen de onderrand staat (balk 58 px + marges). */
+export const BALK_STROOK = 70;
+export const BALK_KEY = "schoolbord:menubalk2";
+function balkRandStart(): "links" | "rechts" | "onder" | null {
+  if (typeof localStorage === "undefined") return "onder";
+  try { const p = JSON.parse(localStorage.getItem(BALK_KEY) ?? ""); return ["links", "rechts", "onder"].includes(p?.rand) ? p.rand : p ? null : "onder"; } catch { return "onder"; }
+}
+/** Kant waar het bord ruimte vrijhoudt voor de menubalk (vaste balk opzij of zwevende balk tegen een rand). */
+export function balkKant(): "links" | "rechts" | "onder" | null {
+  const opzij = dockOpzij();
+  if (opzij) return opzij;
+  return zwevend() ? useBoard.getState().balkRand : null;
 }
 
 export function boardSize() {
   if (typeof window === "undefined") return { w: 1280, h: 700, mobile: false };
-  const opzij = dockOpzij();
+  const opzij = dockOpzij(), zw = zwevend(), kant = balkKant();
   return {
-    w: viewW() - (opzij ? SIDE_W : 0),
-    h: viewH() - HEADER_H - (opzij ? 0 : dockReserve()) - SAFE_BOTTOM - (opzij ? 6 : 0),
+    w: viewW() - (kant === "links" || kant === "rechts" ? SIDE_W : 0),
+    h: viewH() - HEADER_H - (opzij ? 0 : zw ? (kant === "onder" ? BALK_STROOK : 0) : dockReserve()) - SAFE_BOTTOM - (opzij || zw ? 6 : 0),
     mobile: viewW() < MOBILE_BP,
   };
 }
@@ -148,6 +168,8 @@ interface UI {
   hydrated: boolean;
   drawing: boolean;
   dockCollapsed: boolean;
+  /** Rand waar de zwevende menubalk tegenaan staat; daar houdt het bord een smalle strook vrij. */
+  balkRand: "links" | "rechts" | "onder" | null;
   arranging: boolean;
 }
 
@@ -192,6 +214,7 @@ export const useBoard = create<Store>((set, get) => ({
   hydrated: false,
   drawing: false,
   dockCollapsed: false,
+  balkRand: balkRandStart(),
   arranging: false,
 
   hydrate: (s) => set({ ...s, hydrated: true }),
@@ -288,7 +311,9 @@ export const useBoard = create<Store>((set, get) => ({
       const verdeel = collision || t0(tab);
       return mapActive(s, (t) => ({ ...t, viewport:{w:b.w,h:b.h}, arranged: verdeel || t.arranged, widgets: verdeel ? arrange(all,b.w,b.h,b.mobile,t.arrangeVariant ?? 0) : all }));
     }),
-  updateWidget: (id, patch) => set((s) => {const b=boardSize();return mapActive(s,t=>({...t,viewport:{w:b.w,h:b.h},widgets:t.widgets.map(w=>w.id===id?{...w,...patch}:w)}));}),
+  // Zelf verschuiven of schalen = eigen indeling: bij een andere schermmaat schaalt die naar verhouding mee
+  // in plaats van opnieuw gerangschikt te worden.
+  updateWidget: (id, patch) => set((s) => {const b=boardSize();const eigen=["x","y","w","h"].some(k=>k in patch);return mapActive(s,t=>({...t,viewport:{w:b.w,h:b.h},arranged:eigen?false:t.arranged,widgets:t.widgets.map(w=>w.id===id?{...w,...patch}:w)}));}),
   updateGeometry: (widgets) => set(s => {
     const b = boardSize();
     const rects = new Map(widgets.map(w => [w.id, w]));
@@ -324,7 +349,8 @@ export const useBoard = create<Store>((set, get) => ({
       const old=t.viewport;
       let widgets=t.widgets.map(w=>old?{...w,x:w.x*b.w/old.w,y:w.y*b.h/old.h,w:w.w*b.w/old.w,h:w.h*b.h/old.h}:w);
       if(b.mobile || t.arranged) widgets=arrange(widgets,b.w,b.h,b.mobile,t.arrangeVariant ?? 0);
-      else widgets=widgets.map(w=>clampWidget({...w,scale:1,w:Math.min(b.w-32,Math.max(280,w.w*w.scale)),h:Math.max(300,w.h*w.scale)},b.w,b.h,true));
+      // Het bord scrolt nooit: elk widget past binnen breedte én hoogte van het bord.
+      else widgets=widgets.map(w=>{const min={w:220,h:180};return clampWidget({...w,scale:1,w:Math.min(b.w-8,Math.max(min.w,w.w*w.scale)),h:w.collapsed?w.h:Math.min(b.h-8,Math.max(min.h,w.h*w.scale))},b.w,b.h,false);});
       return {...t,viewport:{w:b.w,h:b.h},widgets};
     })};
   }),

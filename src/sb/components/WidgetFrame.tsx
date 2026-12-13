@@ -83,6 +83,16 @@ function WidgetFrameInner({ widget, mobileView = false, mobileActive = true, mob
   const update = useCallback((patch: Record<string, unknown>) => updateData(widget.id, patch), [updateData, widget.id]);
   const closeMore = useCallback(() => setMore(false), []);
   const instellen = useMemo(() => ({ open: gear, set: setGear }), [gear]);
+  const wacht = useRef<{ px: number; py: number; id: number } | null>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // touch: tijdens (mogelijk) slepen niet laten scrollen, anders breekt de browser het gebaar af
+    const body = bodyRef.current;
+    if (!body) return;
+    const tm = (ev: TouchEvent) => { if (wacht.current || drag.current) ev.preventDefault(); };
+    body.addEventListener("touchmove", tm, { passive: false });
+    return () => body.removeEventListener("touchmove", tm);
+  });
   if (!def) return null;
   const heeftInstellingen = !!def.settings || !!def.bewerkbaar;
   const toggleGear = () => { setMore(false); if (!gear && widget.collapsed) commit({ ...widget, collapsed: false }); setGear(!gear); };
@@ -98,6 +108,35 @@ function WidgetFrameInner({ widget, mobileView = false, mobileActive = true, mob
     e.currentTarget.setPointerCapture(e.pointerId);
     drag.current = { px: e.clientX, py: e.clientY, w: widget };
   };
+  /* Overal slepen: een widget pak je ook in het vlak vast, behalve op iets dat je bedient
+     (knoppen, invoer, kaarten en tekenvlakken met eigen gebaren) of in een vlak dat zelf scrolt.
+     Pas na 8 px bewegen wordt het slepen; een tik blijft gewoon een tik. */
+  const magSlepen = (t: HTMLElement) => {
+    const body = bodyRef.current;
+    if (!body || widget.locked || maxed || mobileView || gear) return false;
+    if (t.closest('button,a,input,textarea,select,label,option,iframe,canvas,[contenteditable],[role=button],[role=slider],[role=tab],[role=checkbox],[role=radio],[role=switch],[role=textbox],[data-geen-slepen]')) return false;
+    for (let el: HTMLElement | null = t; el && el !== body.parentElement; el = el.parentElement) {
+      const cs = getComputedStyle(el);
+      if (cs.touchAction === "none" || cs.userSelect === "text") return false;
+      if (el.scrollHeight > el.clientHeight + 1 && /(auto|scroll)/.test(cs.overflowY)) return false;
+    }
+    return true;
+  };
+  const onBodyDown = (e: React.PointerEvent) => {
+    if (e.button !== 0 || !magSlepen(e.target as HTMLElement)) return;
+    wacht.current = { px: e.clientX, py: e.clientY, id: e.pointerId };
+  };
+  const onBodyMove = (e: React.PointerEvent) => {
+    const w = wacht.current;
+    if (w && w.id === e.pointerId && Math.hypot(e.clientX - w.px, e.clientY - w.py) > 8) {
+      wacht.current = null;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      drag.current = { px: w.px, py: w.py, w: widget };
+      window.getSelection()?.removeAllRanges();
+    }
+    if (drag.current && !drag.current.widgets) onTitleMove(e);
+  };
+  const onBodyEnd = () => { wacht.current = null; if (drag.current && !drag.current.widgets) end(); };
   const onTitleMove = (e: React.PointerEvent) => {
     const d = drag.current;
     if (!d) return;
@@ -209,7 +248,8 @@ function WidgetFrameInner({ widget, mobileView = false, mobileActive = true, mob
       </div>
 
       {(!widget.collapsed || maxed || mobileView) && (
-        <div className="sb-widget-body relative min-h-0 flex-1 overflow-auto rounded-xl text-card-foreground" style={{ containerType: "size", paddingBottom: maxed ? DOCK_RESERVE : undefined }}>
+        <div ref={bodyRef} className="sb-widget-body relative min-h-0 flex-1 overflow-auto rounded-xl text-card-foreground" style={{ containerType: "size", paddingBottom: maxed ? DOCK_RESERVE : undefined }}
+          onPointerDown={onBodyDown} onPointerMove={onBodyMove} onPointerUp={onBodyEnd} onPointerCancel={onBodyEnd}>
           <InstellenContext.Provider value={instellen}>
             <Body widget={widget} data={widget.data} update={update} />
           </InstellenContext.Provider>

@@ -31,8 +31,10 @@ const clamp = (v: number, min: number, max: number) => Math.min(Math.max(v, min)
 
 export function clampWidget(w: Widget, bw: number, bh: number, mobile = false): Widget {
   const s = visualSize(w);
-  const x = clamp(w.x, 0, bw - s.w);
-  const y = mobile ? Math.max(0, w.y) : clamp(w.y, 0, bh - s.h);
+  // dezelfde marge als Rangschikken, zodat een gesleept widget niet strak tegen de rand plakt
+  const mx = Math.min(ARRANGE_GAP, Math.max(0, (bw - s.w) / 2)), my = Math.min(ARRANGE_GAP, Math.max(0, (bh - s.h) / 2));
+  const x = clamp(w.x, mx, bw - s.w - mx);
+  const y = mobile ? Math.max(0, w.y) : clamp(w.y, my, bh - s.h - my);
   return x === w.x && y === w.y ? w : { ...w, x, y };
 }
 
