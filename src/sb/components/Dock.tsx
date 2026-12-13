@@ -267,7 +267,7 @@ function Zweefbalk({ items }: { items: MenuItem[] }) {
     <div ref={balk} role="toolbar" aria-label="Widgets en tekenen" aria-orientation={staand ? "vertical" : "horizontal"} data-rand={pos.rand ?? "vrij"} data-vaag={vaag || undefined}
       className={cn("sb-zweefbalk fixed z-[65] flex touch-none select-none items-center gap-0.5 rounded-2xl border bg-card/95 p-1 shadow-[var(--sb-shadow)] backdrop-blur-xl transition-opacity duration-500",
         staand ? "flex-col" : "flex-row", vaag && "opacity-45")}
-      style={{ left: x, top: y }}
+      style={pos.rand === "onder" ? { left: x, bottom: `calc(${RAND}px + env(safe-area-inset-bottom))` } : pos.rand === "rechts" ? { right: RAND, top: y } : { left: x, top: y }}
       onPointerEnter={(e) => { if (e.pointerType === "mouse") { hover.current = true; wakker(); } }}
       onPointerLeave={() => { hover.current = false; laatst.current = Date.now(); }}
       onFocus={wakker}

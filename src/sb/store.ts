@@ -154,12 +154,19 @@ export function balkKant(): "links" | "rechts" | "onder" | null {
   return zwevend() ? useBoard.getState().balkRand : null;
 }
 
+/** Hoogte onder de kopregel. Liefst gemeten aan het bord zelf: op iPad/iPhone wijkt innerHeight af van wat je ziet. */
+function bordHoogte() {
+  const bord = typeof document !== "undefined" ? document.querySelector<HTMLElement>(".sb-board") : null;
+  const h = bord ? bord.getBoundingClientRect().height / uiZoom() : 0;
+  return h > 100 ? h : viewH() - HEADER_H;
+}
+
 export function boardSize() {
   if (typeof window === "undefined") return { w: 1280, h: 700, mobile: false };
   const opzij = dockOpzij(), zw = zwevend(), kant = balkKant();
   return {
     w: viewW() - (kant === "links" || kant === "rechts" ? SIDE_W : 0),
-    h: viewH() - HEADER_H - (opzij ? 0 : zw ? (kant === "onder" ? BALK_STROOK : 0) : dockReserve()) - SAFE_BOTTOM - (opzij || zw ? 6 : 0),
+    h: bordHoogte() - (opzij ? 0 : zw ? (kant === "onder" ? BALK_STROOK : 0) : dockReserve()) - SAFE_BOTTOM - (opzij || zw ? 6 : 0),
     mobile: viewW() < MOBILE_BP,
   };
 }

@@ -4,7 +4,7 @@ import { Maximize, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 /** Move one persistent animation surface, never reload its iframe on enlarge/return. */
-export function AnimationScreen({ children, title }: { children: ReactNode; title: string }) {
+export function AnimationScreen({ children, title, kop }: { children: ReactNode; title: string; /** Vervangt de titel: bv. de keuzeknoppen, zodat er maar één regel boven de animatie staat. */ kop?: ReactNode }) {
   const slot = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -61,10 +61,10 @@ export function AnimationScreen({ children, title }: { children: ReactNode; titl
 
   return <div ref={slot} className="flex min-h-0 flex-1 flex-col">
     {host && createPortal(<>
-      <div className="flex shrink-0 items-center justify-between gap-3 border-b bg-card px-3 py-2">
-        <span className="min-w-0 truncate text-sm font-semibold">{title}</span>
-        {open ? <Button ref={closeButton} variant="secondary" className="h-12 shrink-0 gap-2 px-4" onClick={close}><X />Verkleinen</Button>
-          : <Button ref={trigger} variant="secondary" className="h-12 shrink-0 gap-2 px-4" onClick={enlarge}><Maximize />Groot bekijken</Button>}
+      <div className="@container flex shrink-0 items-center justify-between gap-2 border-b bg-card px-2 py-1.5">
+        {kop ? <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">{kop}</div> : <span className="min-w-0 truncate px-1 text-sm font-semibold">{title}</span>}
+        {open ? <Button ref={closeButton} variant="secondary" aria-label="Verkleinen" title="Verkleinen" className="h-11 shrink-0 gap-2 px-3" style={{ fontSize: "clamp(13px,1.5cqi,18px)" }} onClick={close}><X /><span className="hidden @[44rem]:inline">Verkleinen</span></Button>
+          : <Button ref={trigger} variant="secondary" aria-label="Groot bekijken" title="Groot bekijken" className="h-11 shrink-0 gap-2 px-3" style={{ fontSize: "clamp(13px,1.5cqi,18px)" }} onClick={enlarge}><Maximize /><span className="hidden @[44rem]:inline">Groot bekijken</span></Button>}
       </div>
       {children}
     </>, host)}
