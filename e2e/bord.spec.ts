@@ -23,3 +23,11 @@ test("geen kapotte afbeeldingen of bestanden", async ({ page }) => {
   await page.waitForLoadState("networkidle");
   expect(kapot, kapot.join("\n")).toEqual([]);
 });
+
+test("Waar leggie dan? opent met startscherm", async ({ page }) => {
+  await page.goto("./");
+  await page.getByRole("button", { name: "Widgets" }).first().click();
+  await page.getByRole("button", { name: /Waar leggie dan/ }).first().click();
+  await expect(page.getByRole("button", { name: /Twee teams/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Hele klas samen/ })).toBeVisible();
+});

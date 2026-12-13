@@ -1,7 +1,7 @@
 import type { FC } from "react";
 import {
   Timer as TimerIcon, StickyNote, TrafficCone, Clock, Watch, Dices, Users, Calculator as CalcIcon,
-  QrCode, CalendarClock, ClipboardList, Presentation, PlayCircle, Volume2, Gauge, UsersRound, Megaphone, Cake, SpellCheck, Newspaper, ScrollText, Trophy, Globe2, Map, Image as ImageIcon, Box, Atom, FlaskConical, Landmark, type LucideIcon,
+  QrCode, CalendarClock, ClipboardList, Presentation, PlayCircle, Volume2, Gauge, UsersRound, Megaphone, Cake, SpellCheck, Newspaper, ScrollText, Trophy, Globe2, Map, MapPin, Image as ImageIcon, Box, Atom, FlaskConical, Landmark, type LucideIcon,
 } from "lucide-react";
 import type { Widget } from "./types";
 import { Timer, TimerSettings, Notities, StoplichtSettings, Klok, KlokSettings, Stopwatch, StopwatchSettings, Tijd, TijdSettings } from "./widgets/basic";
@@ -13,6 +13,7 @@ import { Geluidsmeter } from "./widgets/meter";
 import { Groepjesmaker } from "./widgets/groups";
 import { Werkhouding, Verjaardag } from "./widgets/fun";
 import { Galgje } from "./widgets/galgje";
+import { Raadspel, raadspelDefaults } from "./widgets/raadspel";
 import { Nieuws } from "./widgets/nieuws";
 import { Leerlingen, WerkhoudingStoplicht } from "./widgets/samen";
 import { Klasregels } from "./widgets/klasregels";
@@ -108,6 +109,7 @@ const defs: WidgetDef[] = [
     defaults: () => ({ naam: "", leeftijd: 13, uit: [] }) },
   { type: "galgje", categorie: "overig", naam: "Raad het woord", icoon: SpellCheck, kleur: "#0EA5A4", size: { w: 560, h: 520 }, min: { w: 380, h: 420 }, component: Galgje,
     defaults: () => ({ woord: "", geraden: [], hint: "" }) },
+  { type: "raadspel", categorie: "overig", naam: "Waar leggie dan?", icoon: MapPin, kleur: "#16A34A", size: { w: 1100, h: 640 }, min: { w: 360, h: 380 }, component: Raadspel, omschrijving: "Raad de plek op aarde: 360°-foto, tik op de kaart", defaults: raadspelDefaults },
   { type: "nieuws", categorie: "bord", naam: "Video & nieuws", icoon: Newspaper, kleur: "#E5484D", size: { w: 460, h: 380 }, min: { w: 320, h: 300 }, component: Nieuws,
     defaults: () => ({ embed: null }) },
   { type: "schoolregels", bewerkbaar: true, categorie: "klas", naam: "Klasregels", icoon: ScrollText, kleur: "#00447C", size: { w: 420, h: 480 }, min: { w: 300, h: 280 }, component: Klasregels,
