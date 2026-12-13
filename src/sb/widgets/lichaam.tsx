@@ -343,8 +343,8 @@ export function Lichaam({ data, update }: WidgetProps) {
               style={{ fontSize: "clamp(12px, 1.8cqmin, 18px)" }}
             >
               <span className="@max-[600px]:hidden">
-                Dit model toont vooral de organen in borst, buik en bekken. Schedel, ribben, armen,
-                maag en schildklier zitten alleen in Man.
+                Dit model toont vooral de organen in borst, buik en bekken. Onder andere schedel,
+                ribben, armen, maag en schildklier zitten alleen in Man.
               </span>
               <span className="hidden @max-[600px]:inline">
                 Zonder schedel, ribben, armen en maag
