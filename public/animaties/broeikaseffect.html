@@ -3,101 +3,98 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Het broeikaseffect – digibord (rustig)</title>
+<title>Het broeikaseffect</title>
 <style>
-  :root{--sun:#ffd23f;--heat:#ff6b3d;--gas:#7ee0c8;--extra:#c9a2ff;--acc:#4da3ff;--panel:#0f1d40}
+  @font-face{font-family:"Lexend";font-weight:400 700;font-display:swap;src:url("lexend-latin.woff2") format("woff2")}
+  :root{--bg:#f4f7fb;--card:#fff;--tekst:#1e2a3a;--zacht:#5b6b80;--acc:#00447C;--zon:#f2a900;--warmte:#e4572e;--gas:#2a9d8f;--extra:#8e5cc9}
   *{box-sizing:border-box}
-  html,body{margin:0;height:100%;background:#03060f;color:#eef3ff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
-  .wrap{position:fixed;inset:0;display:flex}
-  .stage{flex:1;position:relative;min-width:0}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--tekst);font-family:"Lexend",system-ui,sans-serif;overflow:hidden}
+  body{--fs:clamp(13px,min(1.7vw,2.8vh),26px)}
+  .stage{position:fixed;inset:0;overflow:hidden}
   canvas{position:absolute;inset:0;width:100%;height:100%}
-  .caption{position:absolute;left:2vw;top:2vh;max-width:58%;font-size:clamp(18px,2.1vw,34px);font-weight:700;line-height:1.25;text-shadow:0 2px 8px #000}
-  .caption small{display:block;font-weight:400;font-size:.62em;color:#c8d6ff;margin-top:.4em}
-  .thermo{position:absolute;right:2vw;top:2vh;background:rgba(0,0,0,.6);border-radius:1.2vw;padding:1vh 1.4vw;text-align:center;min-width:12vw}
-  .thermo .lbl{font-size:clamp(12px,1vw,18px);color:#c8d6ff}
-  .thermo .t{font-size:clamp(28px,3.6vw,64px);font-weight:800}
-  .thermo .src{font-size:clamp(10px,.8vw,14px);color:#9fb0d8}
-  aside{width:clamp(260px,21vw,400px);background:var(--panel);padding:2vh 1.2vw;display:flex;flex-direction:column;gap:1vh;overflow:auto;transition:margin .3s}
-  aside.hide{margin-right:calc(-1 * clamp(260px,21vw,400px))}
-  aside h2{margin:.6vh 0 .2vh;font-size:clamp(14px,1.1vw,20px);color:#9fb0d8;text-transform:uppercase;letter-spacing:.05em}
-  label.opt{display:flex;align-items:center;gap:.8vw;padding:1.1vh .8vw;border-radius:.7vw;background:#1a2b5c;cursor:pointer;font-size:clamp(15px,1.25vw,24px);font-weight:600;user-select:none}
-  label.opt:hover{background:#22377a}
-  label.opt input{width:1.6em;height:1.6em;accent-color:var(--acc);cursor:pointer;flex:none}
-  label.opt .k{margin-left:auto;font-size:.65em;opacity:.55;border:1px solid #6b7fb8;border-radius:4px;padding:0 .35em}
-  .btns{display:flex;gap:.5vw;flex-wrap:wrap;margin-top:auto}
-  .btns button{flex:1 1 45%;padding:1.2vh .4vw;border:0;border-radius:.6vw;background:var(--acc);color:#fff;font-weight:700;font-size:clamp(13px,1vw,18px);cursor:pointer}
-  .btns button.sec{background:#2a3d75}
-  .toggle{position:absolute;right:1vw;bottom:2vh;z-index:5;border:0;border-radius:50%;width:3.2vw;height:3.2vw;min-width:44px;min-height:44px;background:rgba(77,163,255,.85);color:#fff;font-size:1.4vw;cursor:pointer}
-  .modal{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;z-index:10}
+  .kaart{position:absolute;background:rgba(255,255,255,.9);border-radius:14px;box-shadow:0 2px 10px rgba(15,30,60,.08)}
+  .caption{left:10px;top:10px;max-width:min(56%,760px);padding:.55em .8em;font-size:var(--fs);font-weight:700;line-height:1.25}
+  .caption small{display:block;font-weight:400;font-size:max(12px,.72em);color:var(--zacht);margin-top:.3em}
+  .thermo{right:10px;top:10px;padding:.4em .8em;text-align:center;font-size:var(--fs);min-width:7em}
+  .thermo .lbl{font-size:.55em;color:var(--zacht)}
+  .thermo .t{font-size:1.6em;font-weight:700;color:var(--warmte);line-height:1.15}
+  .thermo .src{font-size:max(10px,.45em);color:var(--zacht);max-width:14em;margin:auto}
+  .keuzes{position:absolute;left:10px;bottom:10px;z-index:2;display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-size:var(--fs);max-height:calc(100% - 20px)}
+  .kop{font-size:calc(var(--fs)*.5);font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--zacht);margin:4px 4px 0;background:rgba(255,255,255,.75);border-radius:6px;padding:1px 6px}
+  .chip,.inklap,.knop{font:inherit;font-size:calc(var(--fs)*.68);border:0;border-radius:10px;min-height:34px;padding:0 .7em;cursor:pointer;background:rgba(255,255,255,.88);color:var(--tekst);display:inline-flex;align-items:center;gap:.5em;user-select:none;position:relative}
+  .chip input{position:absolute;opacity:0;pointer-events:none}
+  .chip .vink{width:1em;height:1em;border-radius:5px;border:2px solid currentColor;flex:none;display:inline-flex;align-items:center;justify-content:center}
+  .chip .dot{width:.7em;height:.7em;border-radius:50%;flex:none;background:var(--c)}
+  .chip.aan{background:#fff;color:var(--acc);font-weight:600}
+  .chip.aan .vink{background:currentColor}
+  .chip.aan .vink::after{content:"";width:.28em;height:.55em;border:solid #fff;border-width:0 .14em .14em 0;transform:translateY(-.06em) rotate(45deg)}
+  .chip:focus-within,.knop:focus-visible,.inklap:focus-visible{outline:3px solid color-mix(in oklab,var(--acc) 40%,white)}
+  .inklap{font-weight:600;color:var(--acc)}
+  .keuzes.dicht>:not(.inklap){display:none}
+  .knoppen{position:absolute;right:10px;bottom:10px;z-index:2;display:flex;gap:6px;font-size:var(--fs)}
+  .knop{justify-content:center;min-width:44px;min-height:44px}
+  .knop.hoofd{background:var(--acc);color:#fff}
+  .bron{font-size:11px;color:var(--zacht);padding:2px 4px;background:rgba(255,255,255,.75);border-radius:6px}
+  .bron a,.bron button{color:inherit;font:inherit;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
+  @media (max-height:700px){.kop{display:none}}@media (max-height:460px){.chip,.inklap{min-height:30px}}
+  .modal{position:fixed;inset:0;background:rgba(15,30,60,.35);display:none;align-items:center;justify-content:center;z-index:10;padding:12px}
   .modal.on{display:flex}
-  .modal .box{background:#13224a;border-radius:1.2vw;padding:3vh 3vw;width:min(1100px,85vw);max-height:85vh;overflow:auto;font-size:clamp(16px,1.4vw,26px)}
-  .modal h3{margin-top:0}
-  .modal a{color:#9cc8ff}
-  .vraag{font-size:1.4em;font-weight:700;margin:1vh 0 2vh}
-  .antw{display:none;background:#1f8a4c;padding:1vh 1vw;border-radius:.6vw;margin-bottom:2vh}
+  .modal .box{background:#fff;border-radius:16px;padding:1.2em 1.4em;width:min(900px,100%);max-height:100%;overflow:auto;font-size:clamp(15px,1.4vw,24px);box-shadow:0 10px 40px rgba(15,30,60,.2)}
+  .modal h3{margin:0 0 .4em;color:var(--acc)}
+  .modal a{color:var(--acc)}
+  .vraag{font-size:1.3em;font-weight:700;margin:.4em 0 .8em}
+  .antw{display:none;background:#e7f6ee;color:#145c36;padding:.6em .8em;border-radius:10px;margin-bottom:.8em}
   .antw.on{display:block}
-  .mrow{display:flex;gap:1vw;flex-wrap:wrap}
-  .mrow button{padding:1.2vh 1.6vw;border:0;border-radius:.6vw;background:var(--acc);color:#fff;font-weight:700;font-size:.9em;cursor:pointer}
-  .mrow button.sec{background:#2a3d75}
-  label.opt{min-height:44px}.btns button,.mrow button{min-height:44px}
+  .mrow{display:flex;gap:8px;flex-wrap:wrap}
+  .mrow button{font:inherit;min-height:44px;padding:0 1em;border:0;border-radius:10px;background:var(--acc);color:#fff;font-weight:600;cursor:pointer}
+  .mrow button.sec{background:#e8eef6;color:var(--tekst)}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="stage">
-    <canvas id="c"></canvas>
-    <div class="caption" id="cap"></div>
-    <div class="thermo" id="thermo"><div class="lbl">Gemiddeld op aarde</div><div class="t" id="temp">–</div><div class="src" id="tsrc"></div></div>
-    <button class="toggle" id="tgl" title="Paneel tonen/verbergen (H)">☰</button>
+<div class="stage">
+  <canvas id="c" role="img" aria-label="Animatie van het broeikaseffect: zonlicht, warmte van de aarde en broeikasgassen in de atmosfeer"></canvas>
+  <div class="kaart caption" id="cap" aria-live="polite"></div>
+  <div class="kaart thermo" id="thermo"><div class="lbl">Gemiddeld op aarde</div><div class="t" id="temp">–</div><div class="src" id="tsrc"></div></div>
+  <div class="keuzes" id="keuzes" role="group" aria-label="Wat laat je zien?">
+    <button class="inklap" id="b_k" aria-expanded="true">▾ vinkjes</button>
+    <div class="kop">Natuur</div>
+    <label class="chip" title="Toets 1"><input type="checkbox" id="o_sun"><span class="vink"></span><span class="dot" style="--c:var(--zon)"></span>zonlicht</label>
+    <label class="chip" title="Toets 2"><input type="checkbox" id="o_heat"><span class="vink"></span><span class="dot" style="--c:var(--warmte)"></span>aarde straalt warmte uit</label>
+    <label class="chip" title="Toets 3"><input type="checkbox" id="o_gas"><span class="vink"></span><span class="dot" style="--c:var(--gas)"></span>broeikasgassen (natuurlijk)</label>
+    <div class="kop">Mens: extra uitstoot</div>
+    <label class="chip" title="Toets 4"><input type="checkbox" class="hum" id="o_fab"><span class="vink"></span>fabrieken en centrales</label>
+    <label class="chip" title="Toets 5"><input type="checkbox" class="hum" id="o_car"><span class="vink"></span>verkeer</label>
+    <label class="chip" title="Toets 6"><input type="checkbox" class="hum" id="o_cow"><span class="vink"></span>veel vee</label>
+    <label class="chip" title="Toets 7"><input type="checkbox" class="hum" id="o_tree"><span class="vink"></span>bossen kappen</label>
+    <div class="kop">Weergave</div>
+    <label class="chip" title="Toets L"><input type="checkbox" id="o_lbl" checked><span class="vink"></span>namen in beeld</label>
+    <label class="chip" title="Toets T"><input type="checkbox" id="o_thermo" checked><span class="vink"></span>thermometer</label>
+    <div class="bron">Bronnen: KNMI, Milieu Centraal · <button id="b_src">bekijken</button></div>
   </div>
-
-  <aside id="panel">
-    <h2>Natuur</h2>
-    <label class="opt"><input type="checkbox" id="o_sun">☀️ Zonlicht <span class="k">1</span></label>
-    <label class="opt"><input type="checkbox" id="o_heat">🔥 Aarde straalt warmte uit <span class="k">2</span></label>
-    <label class="opt"><input type="checkbox" id="o_gas">💨 Broeikasgassen (natuurlijk) <span class="k">3</span></label>
-
-    <h2>Mens – extra uitstoot</h2>
-    <label class="opt"><input type="checkbox" class="hum" id="o_fab">🏭 Fabrieken &amp; centrales <span class="k">4</span></label>
-    <label class="opt"><input type="checkbox" class="hum" id="o_car">🚗 Verkeer <span class="k">5</span></label>
-    <label class="opt"><input type="checkbox" class="hum" id="o_cow">🐄 Veel vee <span class="k">6</span></label>
-    <label class="opt"><input type="checkbox" class="hum" id="o_tree">🪓 Bossen kappen <span class="k">7</span></label>
-
-    <h2>Weergave</h2>
-    <label class="opt"><input type="checkbox" id="o_lbl" checked>🏷️ Namen in beeld <span class="k">L</span></label>
-    <label class="opt"><input type="checkbox" id="o_thermo" checked>🌡️ Thermometer <span class="k">T</span></label>
-
-    <div class="btns">
-      <button id="b_q">❓ Vraag</button>
-      <button id="b_p" class="sec" style="flex-basis:100%">⏸ Pauze (P)</button>
-      <button id="b_all" class="sec">Alles aan</button>
-      <button id="b_reset" class="sec">Reset</button>
-      
-      <button id="b_src" class="sec" style="flex-basis:100%">📚 Bronnen</button>
-    </div>
-  </aside>
+  <div class="knoppen">
+    <button class="knop" id="b_reset" title="Alles uit">Reset</button>
+    <button class="knop" id="b_all" title="Alles aan">Alles aan</button>
+    <button class="knop" id="b_q">Vraag</button>
+    <button class="knop hoofd" id="b_p" aria-label="Pauze" title="Pauze (P)">❚❚</button>
+  </div>
 </div>
 
-<div class="modal" id="m_q"><div class="box">
+<div class="modal" id="m_q" role="dialog" aria-modal="true" aria-labelledby="q_nr"><div class="box">
   <h3 id="q_nr"></h3>
   <div class="vraag" id="q_txt"></div>
   <div class="antw" id="q_ans"></div>
-  <div class="mrow">
-    <button id="q_show">Toon antwoord</button>
-    <button id="q_next" class="sec">Volgende vraag ▶</button>
-    <button class="sec close">Sluiten</button>
-  </div>
+  <div class="mrow"><button id="q_show">Toon antwoord</button><button id="q_next" class="sec">Volgende vraag</button><button class="sec close">Sluiten</button></div>
 </div></div>
 
-<div class="modal" id="m_src"><div class="box">
-  <h3>📚 Bronnen</h3>
+<div class="modal" id="m_src" role="dialog" aria-modal="true" aria-label="Bronnen"><div class="box">
+  <h3>Bronnen</h3>
   <ul>
-    <li>Milieu Centraal – <a href="https://www.milieucentraal.nl/klimaat-en-aarde/klimaatverandering/broeikaseffect/" target="_blank" rel="noopener">Broeikaseffect</a> (−18 °C / 15 °C, 40% meer CO₂, oorzaken, gevolgen)</li>
-    <li>KNMI – <a href="https://www.knmi.nl/kennis-en-datacentrum/uitleg/broeikaseffect" target="_blank" rel="noopener">Uitleg broeikaseffect</a> (waterdamp en CO₂)</li>
-    <li>KNMI – <a href="https://www.knmi.nl/over-het-knmi/nieuws/hoe-dicht-zitten-we-al-bij-1-5-graden-opwarming" target="_blank" rel="noopener">Hoe dicht zitten we al bij 1,5 graden?</a> (± 1,3 °C opwarming)</li>
-    <li>IPLO (overheid) – <a href="https://iplo.nl/thema/klimaatverandering/klimaatverandering-beperken-klimaatmitigatie/oorzaken-klimaatverandering/" target="_blank" rel="noopener">Oorzaken klimaatverandering</a></li>
+    <li>Milieu Centraal: <a href="https://www.milieucentraal.nl/klimaat-en-aarde/klimaatverandering/broeikaseffect/" target="_blank" rel="noopener">Broeikaseffect</a> (−18 °C / 15 °C, 40% meer CO₂, oorzaken, gevolgen)</li>
+    <li>KNMI: <a href="https://www.knmi.nl/kennis-en-datacentrum/uitleg/broeikaseffect" target="_blank" rel="noopener">Uitleg broeikaseffect</a> (waterdamp en CO₂)</li>
+    <li>KNMI: <a href="https://www.knmi.nl/over-het-knmi/nieuws/hoe-dicht-zitten-we-al-bij-1-5-graden-opwarming" target="_blank" rel="noopener">Hoe dicht zitten we al bij 1,5 graden?</a> (± 1,3 °C opwarming)</li>
+    <li>IPLO (overheid): <a href="https://iplo.nl/thema/klimaatverandering/klimaatverandering-beperken-klimaatmitigatie/oorzaken-klimaatverandering/" target="_blank" rel="noopener">Oorzaken klimaatverandering</a></li>
   </ul>
-  <p style="font-size:.8em;color:#9fb0d8">De snelheid en het aantal pijlen in de animatie zijn alleen voor het beeld, het zijn geen metingen.</p>
+  <p style="font-size:.8em;color:var(--zacht)">De snelheid en het aantal pijlen in de animatie zijn alleen voor het beeld, het zijn geen metingen.</p>
   <div class="mrow"><button class="close">Sluiten</button></div>
 </div></div>
 
@@ -106,12 +103,13 @@ const $=id=>document.getElementById(id);
 const O={sun:$("o_sun"),heat:$("o_heat"),gas:$("o_gas"),fab:$("o_fab"),car:$("o_car"),cow:$("o_cow"),tree:$("o_tree"),lbl:$("o_lbl"),thermo:$("o_thermo")};
 const keys={"1":"sun","2":"heat","3":"gas","4":"fab","5":"car","6":"cow","7":"tree","l":"lbl","t":"thermo"};
 const human=()=>["fab","car","cow","tree"].filter(k=>O[k].checked).length;
+const chips=()=>document.querySelectorAll(".chip input").forEach(i=>i.closest(".chip").classList.toggle("aan",i.checked));
 
 /* ---- tekst + thermometer: alleen waarden uit bronnen ---- */
 function refresh(){
   const s=O.sun.checked,h=O.heat.checked,g=O.gas.checked,m=human();
   let cap="",sub="",temp="–",src="";
-  if(!s&&!h&&!g&&!m){cap="Het broeikaseffect";sub="Vink rechts opties aan om het verhaal op te bouwen.";}
+  if(!s&&!h&&!g&&!m){cap="Het broeikaseffect";sub="Vink links opties aan om het verhaal op te bouwen.";}
   else if(s&&!h){cap="De zon verwarmt de aarde.";sub="Het licht van de zon verwarmt land en zee.";}
   else if(h&&!g&&!m){cap="De aarde straalt de warmte weer uit.";sub="Zonder broeikasgassen verdwijnt die warmte de ruimte in.";temp="−18 °C";src="zonder broeikasgassen · Milieu Centraal";}
   else if(g&&!m){cap="Broeikasgassen houden een deel van de warmte vast.";sub="Vooral waterdamp en CO₂. Net als een deken. Zo kunnen wij hier leven.";temp="15 °C";src="natuurlijk broeikaseffect · Milieu Centraal";}
@@ -123,25 +121,25 @@ function refresh(){
   if(m&&!O.gas.checked){O.gas.checked=true;}
   $("cap").innerHTML=cap+(sub?`<small>${sub}</small>`:"");
   $("temp").textContent=temp;$("tsrc").textContent=src;
-  $("thermo").style.display=O.thermo.checked?"":"none";
+  $("thermo").style.display=O.thermo.checked?"":"none";chips();
 }
 Object.values(O).forEach(el=>el.addEventListener("change",refresh));
 document.addEventListener("keydown",e=>{
   if(e.target.tagName==="INPUT"&&e.key===" ")return;
   const k=keys[e.key.toLowerCase()];
   if(k){O[k].checked=!O[k].checked;refresh();}
-  if(e.key.toLowerCase()==="h")$("panel").classList.toggle("hide");
-  
   if(e.key.toLowerCase()==="p")togglePause();
   if(e.key==="Escape")document.querySelectorAll(".modal").forEach(m=>m.classList.remove("on"));
 });
-$("tgl").onclick=()=>$("panel").classList.toggle("hide");
+const kz=$("keuzes"),bk=$("b_k");
+function inklap(d){kz.classList.toggle("dicht",d);bk.textContent=d?"▸ vinkjes":"▾ vinkjes";bk.setAttribute("aria-expanded",String(!d));}
+bk.onclick=()=>inklap(!kz.classList.contains("dicht"));
+if(innerWidth<600||innerHeight<420)inklap(true);
 $("b_reset").onclick=()=>{["sun","heat","gas","fab","car","cow","tree"].forEach(k=>O[k].checked=false);heats=[];photons=[];refresh();};
 $("b_all").onclick=()=>{["sun","heat","gas","fab","car","cow","tree"].forEach(k=>O[k].checked=true);refresh();};
-function fs(){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();}
-
 $("b_src").onclick=()=>$("m_src").classList.add("on");
 document.querySelectorAll(".close").forEach(b=>b.onclick=()=>b.closest(".modal").classList.remove("on"));
+document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)m.classList.remove("on")}));
 
 /* ---- klassikale vragen ---- */
 const Q=[
@@ -153,106 +151,118 @@ const Q=[
   ["Noem twee gevolgen van het versterkte broeikaseffect.","De zeespiegel stijgt, meer hittegolven en hevige regen, sommige gebieden worden droger."]
 ];
 let qi=0;
-function showQ(){ $("q_nr").textContent=`Vraag ${qi+1} van ${Q.length}`;$("q_txt").textContent=Q[qi][0];$("q_ans").textContent=Q[qi][1];$("q_ans").classList.remove("on");}
+function showQ(){$("q_nr").textContent=`Vraag ${qi+1} van ${Q.length}`;$("q_txt").textContent=Q[qi][0];$("q_ans").textContent=Q[qi][1];$("q_ans").classList.remove("on");}
 $("b_q").onclick=()=>{showQ();$("m_q").classList.add("on")};
 $("q_show").onclick=()=>$("q_ans").classList.add("on");
 $("q_next").onclick=()=>{qi=(qi+1)%Q.length;showQ();};
 
-/* ---- animatie ---- */
+/* ---- animatie (licht) ---- */
 const cv=$("c"),ctx=cv.getContext("2d");
-let W,H,S,earth,atmTop,atmBot,sun;
+const FONT='"Lexend",system-ui,sans-serif';
+let W,H,S,earth,atmTop,atmBot,sun,LX;
 function resize(){
-  const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
-  cv.width=r.width*dpr;cv.height=r.height*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
-  W=r.width;H=r.height;S=Math.min(W/1600,H/900);
-  earth={x:W/2,r:W*1.1};earth.y=H*0.80+earth.r;
-  atmTop=H*0.36;atmBot=H*0.62;sun={x:W*0.07,y:H*0.30};
+  const dpr=window.devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;
+  cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+  S=Math.max(.45,Math.min(W/1600,H/900));
+  const staand=H>W*1.05;
+  earth={x:W/2,r:Math.max(W,H)*3};earth.y=H*(staand?.84:.80)+earth.r;
+  atmTop=H*(staand?.40:.34);atmBot=H*(staand?.66:.62);
+  sun={x:W*(staand?.62:.64),y:H*(staand?.27:.21)};
+  LX=W*(staand?.05:.24); // links ligt de vinkjeskolom: bronnen rechts daarvan
 }
-addEventListener("resize",resize);resize();
-let photons=[],heats=[],glow=0,gasA=0,humA=0,bosF=1;
-const stars=[...Array(40)].map(()=>({x:Math.random(),y:Math.random()*.35,r:Math.random()*1.6}));
-const mol=[...Array(30)].map(()=>({x:Math.random(),y:Math.random(),v:(Math.random()-.5)*.00008,p:Math.random()*6}));
-const xmol=[...Array(30)].map(()=>({x:Math.random(),y:Math.random(),v:(Math.random()-.5)*.00008,p:Math.random()*6}));
+new ResizeObserver(resize).observe(cv);resize();
+let photons=[],heats=[],glow=0,gasA=0,humA=0,bosF=1,xp=[],absorb=[];
+const mol=[...Array(30)].map(()=>({x:Math.random(),y:Math.random(),v:(Math.random()-.5)*.00008}));
+const xmol=[...Array(30)].map(()=>({x:Math.random(),y:Math.random(),v:(Math.random()-.5)*.00008}));
 const gy=x=>{const dx=x-earth.x;return earth.y-Math.sqrt(earth.r*earth.r-dx*dx)};
+const px=v=>Math.max(12,v*S);
 
 function update(){
   gasA+=((O.gas.checked?1:0)-gasA)*.04;
   humA+=(human()/4-humA)*.04;
-  bosF+=((O.tree.checked?1:.6)-bosF)*.01; // bos haalt deeltjes uit de lucht
-  if(O.sun.checked&&Math.random()<.05){const tx=W*0.15+Math.random()*W*0.8;photons.push({tx,ty:gy(tx),t:0});}
+  bosF+=((O.tree.checked?1:.6)-bosF)*.01;
+  if(O.sun.checked&&Math.random()<.05){const tx=LX+Math.random()*(W-LX)*.95;photons.push({tx,ty:gy(tx),t:0});}
   photons.forEach(p=>{p.t+=.005;if(p.t>=1){p.dead=1;if(O.heat.checked)heats.push({x:p.tx,y:p.ty-4,vx:0,vy:-1.1*S,b:0});glow=Math.min(1,glow+.004);}});
   photons=photons.filter(p=>!p.dead);
   const keep=gasA*0.45+humA*0.35; // alleen visueel
   heats.forEach(h=>{h.x+=h.vx;h.y+=h.vy;
-    if(!h.b&&h.vy<0&&h.y<atmBot&&h.y>atmTop&&Math.random()<keep*0.02){h.vy=1.1*S;h.vx=0;h.b=1;}
+    if(!h.b&&h.vy<0&&h.y<atmBot&&h.y>atmTop&&Math.random()<keep*0.02){h.vy=1.1*S;h.b=1;}
     if(h.b&&h.y>=gy(h.x)-2){h.dead=1;glow=Math.min(1,glow+.03);}
     if(h.y<-30||h.x<-30||h.x>W+30)h.dead=1;});
   heats=heats.filter(h=>!h.dead);
   glow*=O.heat.checked?.993:.97;
 }
-function arrow(x1,y1,x2,y2,c,w){ctx.strokeStyle=c;ctx.fillStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+function arrow(x1,y1,x2,y2,c,w){ctx.strokeStyle=c;ctx.fillStyle=c;ctx.lineWidth=w;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
   const a=Math.atan2(y2-y1,x2-x1),L=14*S;ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-L*Math.cos(a-.5),y2-L*Math.sin(a-.5));ctx.lineTo(x2-L*Math.cos(a+.5),y2-L*Math.sin(a+.5));ctx.fill();}
-function label(t,x,y,c="#fff",sz=26){ctx.font=`700 ${sz*S}px system-ui`;ctx.fillStyle="rgba(0,0,0,.55)";const w=ctx.measureText(t).width;ctx.fillRect(x-8*S,y-sz*S,w+16*S,sz*S*1.35);ctx.fillStyle=c;ctx.fillText(t,x,y);}
-function emoji(e,x,y,sz){ctx.globalAlpha=1;ctx.fillStyle="#000";ctx.font=`${sz*S}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;ctx.textAlign="center";ctx.fillText(e,x,y);ctx.textAlign="left";}
+function label(t,x,y,c="#1e2a3a",sz=24,mid=false){ctx.font=`700 ${px(sz)}px ${FONT}`;ctx.textAlign=mid==="r"?"right":mid?"center":"left";ctx.lineJoin="round";ctx.lineWidth=Math.max(4,6*S);ctx.strokeStyle="rgba(255,255,255,.9)";ctx.strokeText(t,x,y);ctx.fillStyle=c;ctx.fillText(t,x,y);ctx.textAlign="left";}
 function molecule(x,y,c,d){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,7*S,0,7);ctx.fill();ctx.fillStyle=d;ctx.beginPath();ctx.arc(x-11*S,y,5*S,0,7);ctx.arc(x+11*S,y,5*S,0,7);ctx.fill();}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
+/* eenvoudige eigen tekeningen, geen emoji */
+function boom(x,y,k){ctx.fillStyle="#7a5236";ctx.fillRect(x-5*k,y-24*k,10*k,24*k);ctx.fillStyle="#3f8f4f";ctx.beginPath();ctx.arc(x,y-46*k,26*k,0,7);ctx.fill();ctx.fillStyle="#57a866";ctx.beginPath();ctx.arc(x-8*k,y-54*k,14*k,0,7);ctx.fill();}
+function den(x,y,k){ctx.fillStyle="#7a5236";ctx.fillRect(x-4*k,y-16*k,8*k,16*k);ctx.fillStyle="#2f7a46";ctx.beginPath();ctx.moveTo(x,y-78*k);ctx.lineTo(x+24*k,y-14*k);ctx.lineTo(x-24*k,y-14*k);ctx.fill();}
+function stronk(x,y,k){ctx.fillStyle="#9b6b45";rr(x-10*k,y-14*k,20*k,14*k,3*k);ctx.fill();ctx.fillStyle="#d9b48a";ctx.beginPath();ctx.ellipse(x,y-14*k,10*k,4*k,0,0,7);ctx.fill();}
+function fabriek(x,y,k){ctx.fillStyle="#8a94a6";ctx.fillRect(x-40*k,y-36*k,80*k,36*k);ctx.beginPath();ctx.moveTo(x-40*k,y-36*k);for(let i=0;i<3;i++){ctx.lineTo(x-40*k+i*26*k+13*k,y-50*k);ctx.lineTo(x-40*k+(i+1)*26*k,y-36*k);}ctx.fill();
+  ctx.fillStyle="#6b7487";ctx.fillRect(x+18*k,y-80*k,12*k,46*k);ctx.fillRect(x+2*k,y-70*k,10*k,36*k);ctx.fillStyle="#cfe3f5";for(let i=0;i<3;i++)ctx.fillRect(x-32*k+i*22*k,y-24*k,12*k,10*k);}
+function auto(x,y,k){ctx.fillStyle="#d9534f";rr(x-36*k,y-26*k,72*k,18*k,6*k);ctx.fill();rr(x-20*k,y-40*k,40*k,16*k,6*k);ctx.fill();ctx.fillStyle="#d6ecfa";rr(x-15*k,y-37*k,13*k,10*k,2*k);ctx.fill();rr(x+2*k,y-37*k,13*k,10*k,2*k);ctx.fill();
+  ctx.fillStyle="#2b2f38";[-20,20].forEach(d=>{ctx.beginPath();ctx.arc(x+d*k,y-8*k,8*k,0,7);ctx.fill();});}
+function koe(x,y,k){ctx.fillStyle="#f7f7f2";rr(x-30*k,y-42*k,52*k,26*k,10*k);ctx.fill();ctx.strokeStyle="#5b6b80";ctx.lineWidth=1.5*k;ctx.stroke();
+  ctx.fillStyle="#2b2f38";ctx.beginPath();ctx.ellipse(x-12*k,y-32*k,8*k,6*k,.3,0,7);ctx.ellipse(x+8*k,y-26*k,7*k,5*k,-.2,0,7);ctx.fill();
+  ctx.fillStyle="#f7f7f2";rr(x+18*k,y-50*k,18*k,16*k,6*k);ctx.fill();ctx.stroke();ctx.fillStyle="#f2b8c0";rr(x+26*k,y-42*k,11*k,8*k,3*k);ctx.fill();
+  ctx.fillStyle="#5b6b80";[-24,-12,8,16].forEach(d=>ctx.fillRect(x+d*k,y-18*k,4*k,18*k));}
 
-function draw(t){
-  ctx.fillStyle="#040817";ctx.fillRect(0,0,W,H);
-  ctx.fillStyle="#fff";stars.forEach(s=>{ctx.globalAlpha=.3;ctx.beginPath();ctx.arc(s.x*W,s.y*H,s.r,0,7);ctx.fill()});ctx.globalAlpha=1;
-  const g=ctx.createLinearGradient(0,atmTop-H*.1,0,H*.8);g.addColorStop(0,"rgba(77,163,255,0)");g.addColorStop(.5,"rgba(77,163,255,.22)");g.addColorStop(1,"rgba(140,200,255,.5)");
-  ctx.fillStyle=g;ctx.fillRect(0,atmTop-H*.1,W,H);
-  // gaslaag
+function draw(){
+  // lucht: van ruimte (boven) naar daglicht
+  const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,"#c9def2");sky.addColorStop(atmTop/H*.8,"#dcecf9");sky.addColorStop(1,"#f3f9ff");
+  ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
   const band=atmBot-atmTop;
-  if(gasA>.02||humA>.02){ctx.fillStyle=`rgba(126,224,200,${.08*gasA+.14*humA})`;ctx.fillRect(0,atmTop,W,band);}
-  mol.forEach((m,i)=>{if(i/mol.length>gasA*.5*bosF)return;m.x=(m.x+m.v+1)%1;molecule(m.x*W,atmTop+m.y*band+0,"#7ee0c8","#3aa58c");});
-  xmol.forEach((m,i)=>{if(i/xmol.length>humA*bosF)return;m.x=(m.x+m.v+1)%1;molecule(m.x*W,atmTop+m.y*band+0,"#c9a2ff","#8a5ccf");});
-  // aarde
+  const at=ctx.createLinearGradient(0,atmTop-band*.3,0,atmBot+band*.3);at.addColorStop(0,"rgba(120,180,230,0)");at.addColorStop(.5,"rgba(120,180,230,.18)");at.addColorStop(1,"rgba(120,180,230,0)");
+  ctx.fillStyle=at;ctx.fillRect(0,atmTop-band*.3,W,band*1.6);
+  if(gasA>.02||humA>.02){ctx.fillStyle=`rgba(42,157,143,${.07*gasA})`;ctx.fillRect(0,atmTop,W,band);ctx.fillStyle=`rgba(142,92,201,${.10*humA})`;ctx.fillRect(0,atmTop,W,band);}
+  mol.forEach((m,i)=>{if(i/mol.length>gasA*.5*bosF)return;m.x=(m.x+m.v+1)%1;molecule(m.x*W,atmTop+m.y*band,"#2a9d8f","#7cc9bd");});
+  xmol.forEach((m,i)=>{if(i/xmol.length>humA*bosF)return;m.x=(m.x+m.v+1)%1;molecule(m.x*W,atmTop+m.y*band,"#8e5cc9","#c3a3e6");});
+  // aarde (warmer bij meer vastgehouden warmte)
   const warm=Math.min(1,glow);
-  const land=ctx.createLinearGradient(0,H*.78,0,H);land.addColorStop(0,`rgb(${70+warm*120},${150-warm*40},${80-warm*40})`);land.addColorStop(1,"#173f25");
+  const land=ctx.createLinearGradient(0,gy(earth.x),0,H);land.addColorStop(0,`rgb(${120+warm*90},${178-warm*40},${96-warm*40})`);land.addColorStop(1,"#5b8f4e");
   ctx.fillStyle=land;ctx.beginPath();ctx.arc(earth.x,earth.y,earth.r,0,7);ctx.fill();
-  if(warm>.02){ctx.fillStyle=`rgba(255,107,61,${warm*.18})`;ctx.beginPath();ctx.arc(earth.x,earth.y,earth.r+10*S,0,7);ctx.fill();}
-  // menselijke bronnen op de grond
-  const src=[["fab","🏭",.30],["car","🚗",.45],["cow","🐄",.60],["tree","🪓",.75]];
-  // bos: staat er standaard, neemt CO₂ op zolang het niet gekapt is
-  {const bx=W*.75,by=gy(bx);
-    if(!O.tree.checked){emoji("🌲",bx-40*S,by-4*S,58);emoji("🌳",bx,by-6*S,70);emoji("🌲",bx+40*S,by-4*S,58);
-      if(O.lbl.checked){ctx.font=`700 ${18*S}px system-ui`;const n="Bos neemt CO₂ op",w=ctx.measureText(n).width;label(n,bx-w/2,by+28*S,"#9be59b",18);}
-      if((gasA>.3||humA>.05)&&Math.random()<.03)absorb.push({x:bx+(Math.random()-.5)*W*.3,y:atmBot,tx:bx+(Math.random()-.5)*60*S,ty:by-50*S,t:0});
-    }}
-  absorb.forEach(a=>{a.t+=.006;const x=a.x+(a.tx-a.x)*a.t,y=a.y+(a.ty-a.y)*a.t;ctx.globalAlpha=Math.max(0,1-Math.max(0,a.t-.7)/.3);molecule(x,y,"#7ee0c8","#3aa58c");});ctx.globalAlpha=1;
+  if(warm>.02){ctx.strokeStyle=`rgba(228,87,46,${warm*.35})`;ctx.lineWidth=10*S;ctx.beginPath();ctx.arc(earth.x,earth.y,earth.r+5*S,0,7);ctx.stroke();}
+  const k=Math.max(.6,S*1.2), sp=(W-LX);
+  // bos: staat er standaard en neemt CO2 op zolang het niet gekapt is
+  {const bx=LX+sp*.72,by=gy(bx)+2;
+    if(!O.tree.checked){den(bx-42*k,by,k);boom(bx,by,k);den(bx+40*k,by,k);
+      if(O.lbl.checked)label(W<700?"bos":"bos neemt CO₂ op",bx,by+30*k,"#2f7a46",18,true);
+      if((gasA>.3||humA>.05)&&Math.random()<.03)absorb.push({x:bx+(Math.random()-.5)*W*.3,y:atmBot,tx:bx+(Math.random()-.5)*60*S,ty:by-50*k,t:0});
+    }else{stronk(bx-40*k,by,k);stronk(bx,by,k);stronk(bx+40*k,by,k);if(O.lbl.checked)label(W<700?"gekapt":"gekapt: geen CO₂-opname",bx,by+30*k,"#1e2a3a",18,true);}}
+  absorb.forEach(a=>{a.t+=.006;const x=a.x+(a.tx-a.x)*a.t,y=a.y+(a.ty-a.y)*a.t;ctx.globalAlpha=Math.max(0,1-Math.max(0,a.t-.7)/.3);molecule(x,y,"#2a9d8f","#7cc9bd");});ctx.globalAlpha=1;
   absorb=absorb.filter(a=>a.t<1&&!O.tree.checked);
-  src.forEach(([k,e,fx])=>{if(!O[k].checked)return;const x=W*fx,y=gy(x);
-    ctx.globalAlpha=1;ctx.fillStyle="rgba(255,255,255,.85)";ctx.beginPath();ctx.ellipse(x,y-2*S,46*S,14*S,0,0,7);ctx.fill();
-    emoji(e,x,y-6*S,64);
-    if(O.lbl.checked){const n={fab:"Industrie",car:"Verkeer",cow:"Veehouderij",tree:"Gekapt: geen CO₂-opname"}[k];ctx.font=`700 ${18*S}px system-ui`;const w=ctx.measureText(n).width;label(n,x-w/2,y+28*S,"#fff",18);}
-    if(Math.random()<.02){xp.push({x:x+(Math.random()-.5)*30*S,y:y-70*S,life:1});}
-    if(k==="tree"){emoji("🪵",x-50*S,y-4*S,40);emoji("🪵",x+50*S,y-4*S,40);}
-  });
-  xp.forEach(p=>{p.y-=.5*S;p.life-=.004;ctx.globalAlpha=Math.max(0,p.life);molecule(p.x,p.y,"#c9a2ff","#8a5ccf");});ctx.globalAlpha=1;
+  const bron=[["fab",fabriek,.10,"industrie"],["car",auto,.30,"verkeer"],["cow",koe,.50,"veehouderij"]];
+  bron.forEach(([key,teken,fx,naam])=>{if(!O[key].checked)return;const x=LX+sp*fx,y=gy(x)+2;teken(x,y,k);
+    if(O.lbl.checked)label(W<700&&naam==="veehouderij"?"vee":naam,x,y+30*k,"#1e2a3a",18,true);
+    if(Math.random()<.02)xp.push({x:x+(Math.random()-.5)*30*S,y:y-70*k,life:1});});
+  if(O.tree.checked&&Math.random()<.015){const x=LX+sp*.72;xp.push({x:x+(Math.random()-.5)*60*S,y:gy(x)-20*k,life:1});}
+  xp.forEach(p=>{p.y-=.5*S;p.life-=.004;ctx.globalAlpha=Math.max(0,p.life);molecule(p.x,p.y,"#8e5cc9","#c3a3e6");});ctx.globalAlpha=1;
   xp=xp.filter(p=>p.life>0&&p.y>atmTop);
   // zon
-  const sg=ctx.createRadialGradient(sun.x,sun.y,10*S,sun.x,sun.y,140*S);sg.addColorStop(0,"#fff6b0");sg.addColorStop(.35,"#ffd23f");sg.addColorStop(1,"rgba(255,210,63,0)");
-  ctx.fillStyle=sg;ctx.beginPath();ctx.arc(sun.x,sun.y,140*S,0,7);ctx.fill();
-  photons.forEach(p=>{const f=k=>[sun.x+(p.tx-sun.x)*k,sun.y+(p.ty-sun.y)*k];const[a,b]=f(Math.max(0,p.t-.07)),[c,d]=f(p.t);arrow(a,b,c,d,"#ffd23f",4*S);});
-  heats.forEach(h=>{ctx.save();ctx.translate(h.x,h.y);ctx.strokeStyle="#ff6b3d";ctx.lineWidth=4*S;ctx.beginPath();const dir=h.vy<0?-1:1;
-    for(let i=0;i<=20;i++){const yy=-dir*i*2*S,xx=0;i?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy)}ctx.stroke();
-    ctx.fillStyle="#ff6b3d";ctx.beginPath();ctx.moveTo(0,dir*8*S);ctx.lineTo(-8*S,-dir*2*S);ctx.lineTo(8*S,-dir*2*S);ctx.fill();ctx.restore();});
-  // labels
+  const R=70*S;const sg=ctx.createRadialGradient(sun.x,sun.y,R*.2,sun.x,sun.y,R*2.2);sg.addColorStop(0,"rgba(255,214,90,.9)");sg.addColorStop(.45,"rgba(255,214,90,.35)");sg.addColorStop(1,"rgba(255,214,90,0)");
+  ctx.fillStyle=sg;ctx.beginPath();ctx.arc(sun.x,sun.y,R*2.2,0,7);ctx.fill();ctx.fillStyle="#ffc93c";ctx.beginPath();ctx.arc(sun.x,sun.y,R*.75,0,7);ctx.fill();
+  photons.forEach(p=>{const f=q=>[sun.x+(p.tx-sun.x)*q,sun.y+(p.ty-sun.y)*q];const[a,b]=f(Math.max(0,p.t-.07)),[c,d]=f(p.t);arrow(a,b,c,d,"#f2a900",Math.max(2.5,4*S));});
+  heats.forEach(h=>{ctx.save();ctx.translate(h.x,h.y);ctx.strokeStyle="#e4572e";ctx.lineWidth=Math.max(2.5,4*S);ctx.lineCap="round";ctx.beginPath();const dir=h.vy<0?-1:1;
+    for(let i=0;i<=20;i++){const yy=-dir*i*2*S,xx=Math.sin(i*.9)*3*S;i?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy)}ctx.stroke();
+    ctx.fillStyle="#e4572e";ctx.beginPath();ctx.moveTo(0,dir*8*S);ctx.lineTo(-8*S,-dir*2*S);ctx.lineTo(8*S,-dir*2*S);ctx.fill();ctx.restore();});
+  // namen
   if(O.lbl.checked){
-    label("RUIMTE",W*.42,H*.20,"#c8d6ff");
-    label("ATMOSFEER (lucht)",W*.80,atmTop+band*.55,"#c8d6ff",22);
-    label("AARDE",W*.46,H*.95,"#fff");
-    if(O.sun.checked)label("zonlicht",W*.12,H*.46,"#ffd23f");
-    if(O.heat.checked)label("warmte",W*.84,H*.72,"#ff6b3d");
-    if(gasA>.5)label("broeikasgassen (waterdamp, CO₂)",W*.02,atmBot+6*S,"#7ee0c8",22);
-    if(humA>.1)label("extra broeikasgassen door de mens",W*.02,atmTop-8*S,"#c9a2ff",22);
+    label("ruimte",W*.40,H*.24,"#3d5a80",24,true);
+    label("atmosfeer (lucht)",W-14,atmTop+band*.55,"#3d5a80",22,"r");
+    ctx.textAlign="left";
+    if(O.sun.checked)label("zonlicht",sun.x+R*1.1,sun.y+R*.4,"#b07a00",22);
+    if(O.heat.checked)label("warmte",W-14,atmBot+band*.45,"#c0392b",22,"r");
+    if(gasA>.5)label("broeikasgassen (waterdamp, CO₂)",LX,atmBot-8*S,"#1f7a6f",20);
+    if(humA>.1)label("extra broeikasgassen door de mens",LX,atmTop+22*S,"#6b3fa0",20);
   }
 }
-let xp=[],absorb=[];
 let paused=false;
-function togglePause(){paused=!paused;$("b_p").textContent=paused?"▶ Verder (P)":"⏸ Pauze (P)";}
+function togglePause(){paused=!paused;$("b_p").textContent=paused?"▶":"❚❚";$("b_p").setAttribute("aria-label",paused?"Afspelen":"Pauze");}
 $("b_p").onclick=togglePause;
-function loop(t){if(!paused){update();draw(t);}requestAnimationFrame(loop)}
+function loop(){if(!paused){update();draw();}requestAnimationFrame(loop)}
 refresh();requestAnimationFrame(loop);
 </script>
 </body>
