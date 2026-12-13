@@ -35,3 +35,13 @@ describe("raadspel", () => {
     expect(oordeel(8000)).toBe("Ver weg");
   });
 });
+
+describe("raadspel richting", () => {
+  it("geeft de kompasrichting", async () => {
+    const { richting } = await import("@/sb/raadspel");
+    expect(Math.round(richting([0, 0], [1, 0]))).toBe(0); // noord
+    expect(Math.round(richting([0, 0], [0, 1]))).toBe(90); // oost
+    expect(Math.round(richting([0, 0], [-1, 0]))).toBe(180); // zuid
+    expect(Math.round(richting([0, 0], [0, -1]))).toBe(270); // west
+  });
+});

@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import type { WidgetProps } from "../registry";
 import { loadAtlas, type AtlasLand } from "../atlas";
-import { RAAD_PLEKKEN } from "../data/raadspel-plekken";
+import { BEKENDE_PLEKKEN, RAAD_PLEKKEN } from "../data/raadspel-plekken";
 import {
   afstandKm,
   afstandTekst,
@@ -22,7 +22,9 @@ import {
   verversBeeld,
   zoekPlek,
   MAPILLARY_TOKEN,
+  NIVEAUS,
   type LatLon,
+  type Niveau,
   type RaadPlek,
 } from "../raadspel";
 import { playSound } from "../audio";
@@ -38,6 +40,7 @@ interface Uitslag {
 interface Spel {
   modus: Modus;
   rondes: number;
+  niveau: Niveau;
   fase: "start" | "spelen" | "einde";
   ronde: number; // 1-based
   plek: RaadPlek | null;
@@ -59,6 +62,7 @@ const teamsVan = (m: Modus): TeamId[] => (m === "teams" ? ["a", "b"] : ["klas"])
 export const raadspelDefaults = () => ({
   modus: "teams",
   rondes: 5,
+  niveau: "bekend",
   fase: "start",
   ronde: 0,
   plek: null,
@@ -73,10 +77,12 @@ export const raadspelDefaults = () => ({
 function Kijker360({
   url,
   groot,
+  kijk,
   onFout,
 }: {
   url: string;
   groot?: string | undefined;
+  kijk?: number | undefined;
   onFout: () => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
@@ -106,8 +112,10 @@ function Kijker360({
       geo.scale(-1, 1, 1);
       const mat = new THREE.MeshBasicMaterial({ color: 0xeeeeee });
       scene.add(new THREE.Mesh(geo, mat));
-      let lon = 0,
-        lat = 0,
+      const begin = kijk ?? 180; // 180 = midden van de foto (rijrichting van de camera)
+      const beginLat = kijk == null ? 0 : 8; // bij een bekend gebouw iets omhoog kijken
+      let lon = begin,
+        lat = beginLat,
         fov = 75;
       const teken = () => {
         lat = Math.max(-85, Math.min(85, lat));
@@ -232,8 +240,8 @@ function Kijker360({
           teken();
         },
         reset: () => {
-          lon = 0;
-          lat = 0;
+          lon = begin;
+          lat = beginLat;
           fov = 75;
           teken();
         },
@@ -253,7 +261,7 @@ function Kijker360({
       weg = true;
       opruimen();
     };
-  }, [url, groot]);
+  }, [url, groot, kijk]);
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-slate-200">
@@ -634,7 +642,8 @@ export function Raadspel({ data, update }: WidgetProps) {
   // De volgende plek wordt alvast gezocht terwijl de klas nog raadt, zodat "Volgende plek" meteen verder kan.
   const voorraad = useRef<Promise<RaadPlek> | null>(null);
   const zoek = () =>
-    zoekPlek(RAAD_PLEKKEN, MAPILLARY_TOKEN, {
+    zoekPlek(spel.niveau === "bekend" ? BEKENDE_PLEKKEN : RAAD_PLEKKEN, MAPILLARY_TOKEN, {
+      niveau: spel.niveau,
       vermijd: (spel.historie ?? [])
         .map((h) => h.plek.plaats)
         .concat(spel.plek ? [spel.plek.plaats] : []),
@@ -758,8 +767,33 @@ export function Raadspel({ data, update }: WidgetProps) {
             Waar leggie dan?
           </p>
           <p className="mt-1 text-muted-foreground">
-            Kijk rond op een willekeurige plek op aarde en tik op de kaart waar je denkt dat het is.
+            Kijk rond op een plek op aarde en tik op de kaart waar je denkt dat het is.
           </p>
+        </div>
+        <div
+          role="group"
+          aria-label="Moeilijkheid"
+          className="flex flex-wrap items-stretch justify-center gap-2"
+        >
+          {NIVEAUS.map((n) => (
+            <button
+              key={n.id}
+              type="button"
+              aria-pressed={spel.niveau === n.id}
+              onClick={() => update({ niveau: n.id })}
+              className={cn(
+                "flex min-h-11 flex-col items-center justify-center rounded-xl border-2 px-3 py-1.5 transition @[36rem]:min-h-14 @[36rem]:min-w-[9em] @[36rem]:px-4",
+                spel.niveau === n.id
+                  ? "border-primary bg-primary/10"
+                  : "border-transparent bg-muted hover:bg-muted/70",
+              )}
+            >
+              <span className="font-bold">{n.naam}</span>
+              <span className="hidden text-[0.75em] text-muted-foreground @[36rem]:inline">
+                {n.uitleg}
+              </span>
+            </button>
+          ))}
         </div>
         <div className="flex flex-wrap items-center justify-center gap-2">
           <span className="font-semibold">Rondes</span>
@@ -777,7 +811,7 @@ export function Raadspel({ data, update }: WidgetProps) {
         </div>
         <div className="flex flex-wrap justify-center gap-3">
           <Button
-            className="h-auto min-h-14 gap-2 px-6 py-3 text-[1em]"
+            className="h-auto min-h-12 gap-2 px-4 py-2 text-[1em] @[36rem]:min-h-14 @[36rem]:px-6 @[36rem]:py-3"
             disabled={zoeken}
             onClick={() => start("teams")}
           >
@@ -786,7 +820,7 @@ export function Raadspel({ data, update }: WidgetProps) {
           </Button>
           <Button
             variant="secondary"
-            className="h-auto min-h-14 gap-2 px-6 py-3 text-[1em]"
+            className="h-auto min-h-12 gap-2 px-4 py-2 text-[1em] @[36rem]:min-h-14 @[36rem]:px-6 @[36rem]:py-3"
             disabled={zoeken}
             onClick={() => start("klas")}
           >
@@ -846,7 +880,8 @@ export function Raadspel({ data, update }: WidgetProps) {
         <ol className="max-w-full text-[0.85em] text-muted-foreground">
           {(spel.historie ?? []).map((h, i) => (
             <li key={i} className="truncate">
-              {i + 1}. in de buurt van {h.plek.plaats}, {h.plek.land}
+              {i + 1}. {h.plek.bekend ? "" : "in de buurt van "}
+              {h.plek.plaats}, {h.plek.land}
             </li>
           ))}
         </ol>
@@ -860,7 +895,7 @@ export function Raadspel({ data, update }: WidgetProps) {
 
   // ---- ronde
   const plek = spel.plek!;
-  const foto = <Kijker360 url={plek.beeld} groot={plek.groot} onFout={fotoFout} />;
+  const foto = <Kijker360 url={plek.beeld} groot={plek.groot} kijk={plek.kijk} onFout={fotoFout} />;
   const kaart = (
     <RaadKaart
       gokken={spel.gokken}
@@ -1000,7 +1035,8 @@ export function Raadspel({ data, update }: WidgetProps) {
               className="mr-1 inline-block h-3 w-3 rounded-full align-middle"
               style={{ background: ANTWOORD }}
             />
-            In de buurt van {plek.plaats}, {plek.land}
+            {plek.bekend ? "" : "In de buurt van "}
+            {plek.plaats}, {plek.land}
           </span>
           {teams.map((t) => {
             const g = spel.gokken[t];

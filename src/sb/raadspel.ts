@@ -75,6 +75,8 @@ export interface RaadPlek {
   lon: number;
   beeld: string; // equirectangulaire 360°-foto, 2048 px (snel)
   groot?: string | undefined; // origineel, voor scherpte op grote schermen
+  kijk?: number | undefined; // beginrichting van de kijker (graden), bv. naar het bekende gebouw
+  bekend?: boolean | undefined; // plaats is een bekend gebouw (niet alleen 'in de buurt van')
   pano: boolean;
   maker: string;
   link: string; // pagina op mapillary.com
@@ -87,9 +89,40 @@ interface MlyBeeld {
   is_pano?: boolean;
   thumb_2048_url?: string;
   thumb_original_url?: string;
+  compass_angle?: number;
   computed_geometry?: { coordinates: [number, number] };
   geometry?: { coordinates: [number, number] };
   creator?: { username?: string };
+}
+
+export type Niveau = "bekend" | "stad" | "overal";
+export const NIVEAUS: { id: Niveau; naam: string; uitleg: string; spreid: number; half: number }[] =
+  [
+    {
+      id: "bekend",
+      naam: "Bekende plekken",
+      uitleg: "Bij een wereldwonder of bekend gebouw",
+      spreid: 0,
+      half: 0.0025,
+    },
+    { id: "stad", naam: "Steden", uitleg: "Midden in een stad", spreid: 0.015, half: 0.005 },
+    {
+      id: "overal",
+      naam: "Overal",
+      uitleg: "Ook landweggetjes, het moeilijkst",
+      spreid: 0.12,
+      half: 0.012,
+    },
+  ];
+
+/** Kompasrichting (0 = noord, 90 = oost) van a naar b, in graden. */
+export function richting(a: LatLon, b: LatLon): number {
+  const r = Math.PI / 180;
+  const y = Math.sin((b[1] - a[1]) * r) * Math.cos(b[0] * r);
+  const x =
+    Math.cos(a[0] * r) * Math.sin(b[0] * r) -
+    Math.sin(a[0] * r) * Math.cos(b[0] * r) * Math.cos((b[1] - a[1]) * r);
+  return (((Math.atan2(y, x) / r) % 360) + 360) % 360;
 }
 
 /** Zoekvak rond een startpunt, met wat willekeur zodat het niet steeds het centrum is. */
@@ -118,9 +151,11 @@ async function probeer(
   token: string,
   rnd: () => number,
   fetchFn: typeof fetch,
+  niveau: Niveau,
 ): Promise<RaadPlek | null> {
-  const vak = zoekVak(start[2], start[3], rnd);
-  const u = `${MAPILLARY_API}?access_token=${encodeURIComponent(token)}&fields=id,is_pano,thumb_2048_url,thumb_original_url,computed_geometry,geometry,creator&is_pano=true&limit=25&bbox=${vak.map((v) => v.toFixed(5)).join(",")}`;
+  const n = NIVEAUS.find((x) => x.id === niveau) ?? NIVEAUS[2]!;
+  const vak = zoekVak(start[2], start[3], rnd, n.spreid, n.half);
+  const u = `${MAPILLARY_API}?access_token=${encodeURIComponent(token)}&fields=id,is_pano,thumb_2048_url,thumb_original_url,compass_angle,computed_geometry,geometry,creator&is_pano=true&limit=25&bbox=${vak.map((v) => v.toFixed(5)).join(",")}`;
   let json: { data?: MlyBeeld[] } | null = null;
   try {
     const r = await fetchFn(u, { referrerPolicy: "no-referrer" });
@@ -132,7 +167,14 @@ async function probeer(
   const b = kiesBeeld(json?.data ?? [], rnd);
   if (!b) return null;
   const [lon, lat] = (b.computed_geometry ?? b.geometry)!.coordinates;
+  // Het midden van een Mapillary-360°-foto wijst naar compass_angle; in onze kijker is dat beginrichting 180.
+  const kijk =
+    niveau === "bekend" && typeof b.compass_angle === "number"
+      ? 180 + richting([lat, lon], [start[2], start[3]]) - b.compass_angle
+      : undefined;
   return {
+    kijk,
+    bekend: niveau === "bekend",
     id: b.id,
     lat,
     lon,
@@ -156,6 +198,7 @@ export async function zoekPlek(
     rnd?: () => number;
     fetchFn?: typeof fetch;
     vermijd?: string[];
+    niveau?: Niveau;
   } = {},
 ): Promise<RaadPlek> {
   const {
@@ -164,6 +207,7 @@ export async function zoekPlek(
     rnd = Math.random,
     fetchFn = (...a) => fetch(...a),
     vermijd = [],
+    niveau = "overal",
   } = opts;
   if (!token) throw new Error("geen-sleutel");
   const kandidaten = plekken.filter((p) => !vermijd.includes(p[0]));
@@ -173,7 +217,7 @@ export async function zoekPlek(
     const gevonden = await new Promise<RaadPlek | null>((klaar, mis) => {
       let open = starts.length;
       for (const s of starts) {
-        probeer(s, token, rnd, fetchFn).then(
+        probeer(s, token, rnd, fetchFn, niveau).then(
           (p) => {
             if (p) klaar(p);
             else if (--open === 0) klaar(null);
