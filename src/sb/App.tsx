@@ -63,10 +63,10 @@ function Board() {
     if (next) setActiveWidget(next.id);
   };
   return (
-    <main className={cn("sb-board fixed inset-x-0 bottom-0 z-10", "overflow-y-auto overflow-x-hidden", drawing && "sb-drawing-active")}
+    <main className={cn("sb-board fixed inset-x-0 bottom-0 z-10", mobile ? "overflow-y-auto overflow-x-hidden" : "overflow-hidden", drawing && "sb-drawing-active")}
       style={{ top: HEADER_H, ...(!mobile && !dockCollapsed && (menuPlek === "links" || menuPlek === "rechts") ? { [menuPlek === "links" ? "left" : "right"]: SIDE_W } : {}) }} data-sb-mobile={mobile ? "" : undefined} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       {mobile && tab.widgets.length > 1 && <nav aria-label="Widgets wisselen" className="sb-mobile-tabs pointer-events-auto fixed inset-x-0 z-30 flex gap-1 overflow-x-auto border-b bg-card p-1" style={{ top: "calc(64px + env(safe-area-inset-top))" }}>{tab.widgets.map(w => <Button key={w.id} variant={current === w.id ? "secondary" : "ghost"} className="h-10 shrink-0" aria-pressed={current === w.id} onClick={() => setActiveWidget(w.id)}>{REGISTRY[w.type]?.naam ?? w.type}</Button>)}</nav>}
-      <div className="relative w-full" style={{ height: Math.max(contentH, 100) }}>
+      <div className="relative w-full" style={{ height: mobile ? Math.max(contentH, 100) : "100%" }}>
         {tab.widgets.filter((w) => REGISTRY[w.type]).map((w) => <WidgetFrame key={w.id} widget={w} mobileView={mobile} mobileActive={current === w.id} mobileTabs={tab.widgets.length > 1} />)}
         {tab.widgets.length === 0 && !leegVerborgen && !drawing && (
           <div className="pointer-events-none fixed inset-x-0 flex items-center justify-center p-6" style={{ top: HEADER_H, bottom: DOCK_RESERVE }}>
@@ -76,7 +76,7 @@ function Board() {
                 <X className="h-5 w-5" />
               </button>
               <p className="text-lg font-bold text-foreground">Een leeg bord voor “{tab.naam}”</p>
-              <p className="mt-1 text-sm text-muted-foreground">Tik op de <b>menuknop</b> en kies <b>Widgets</b> om een timer, stoplicht, namenkiezer en meer toe te voegen.</p>
+              <p className="mt-1 text-sm text-muted-foreground">Tik bovenaan op <b>+ Widgets</b> om een timer, stoplicht, namenkiezer en meer toe te voegen.</p>
             </div>
           </div>
         )}

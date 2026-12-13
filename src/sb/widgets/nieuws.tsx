@@ -4,13 +4,17 @@ import type { WidgetProps } from "../registry";
 import { parseMedia } from "./tools";
 import { cn } from "@/lib/utils";
 
-/** Officiële YouTube-kanalen; de "UULF"-lijst speelt alleen lange video's (geen Shorts) af, binnen het venster. */
-export const KANALEN = [
-  { id: "jj", naam: "Jeugdjournaal", sub: "Nieuwste uitzending", emoji: "📺", kleur: "#E5484D", kanaal: "UC-bbHiTZGWKbsCjpzUfrk6Q" },
+/** NOS-kanalen spelen via YouTube (youtube-nocookie) in het widget; de "UULF"-lijst toont alleen lange video's.
+ *  NPO staat insluiten van uitzendingen niet toe (npo.nl/service/npo-start), dus Jeugdjournaal en Schooltv
+ *  openen in een nieuw venster. */
+export const KANALEN: readonly { id: string; naam: string; sub: string; emoji: string; kleur: string; kanaal?: string; los?: string }[] = [
   { id: "op3", naam: "NOS op 3", sub: "Nieuws uitgelegd", emoji: "🔍", kleur: "#F08A24", kanaal: "UCf63l7Wp_wX7T-5ChM_Km9Q" },
   { id: "nos", naam: "NOS Nieuws", sub: "Laatste nieuws", emoji: "📰", kleur: "#00447C", kanaal: "UC5xziMuoFAOpX9mwUVhe2Jw" },
-  { id: "schooltv", naam: "Schooltv", sub: "Korte lesvideo's", emoji: "🎓", kleur: "#22A06B", kanaal: "UC-qTnFGdceHsShjF2zUSAlQ" },
-] as const;
+  { id: "jj", naam: "Jeugdjournaal", sub: "Hele uitzending, opent apart", emoji: "📺", kleur: "#E5484D", los: "https://jeugdjournaal.nl/" },
+  { id: "schooltv", naam: "Schooltv", sub: "Lesvideo's, opent apart", emoji: "🎓", kleur: "#22A06B", los: "https://schooltv.nl/" },
+];
+
+const isNpo = (s: string) => /(^|\.)(npo|npostart|schooltv|jeugdjournaal|nos)\.nl\//i.test(s.replace(/^https?:\/\//, ""));
 
 export const kanaalEmbed = (kanaal: string) =>
   `https://www.youtube-nocookie.com/embed/videoseries?list=UULF${kanaal.slice(2)}&rel=0&modestbranding=1`;
@@ -20,8 +24,6 @@ export function nieuwsEmbed(raw: string): string | null {
   const s = raw.trim();
   const yt = s.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/);
   if (yt) return `https://www.youtube-nocookie.com/embed/${yt[1]}?rel=0&modestbranding=1`;
-  const npo = s.match(/npo(?:start)?\.nl\/.*?([A-Z]{2,5}_\d{6,})/);
-  if (npo) return `https://start-player.npo.nl/embed/${npo[1]}`;
   return parseMedia(s)?.src ?? null;
 }
 
@@ -31,13 +33,14 @@ export function Nieuws({ data, update }: WidgetProps) {
   const embed: string | null = data.embed ?? null;
 
   const laad = () => {
+    if (isNpo(link.trim())) { window.open(/^https?:/.test(link.trim()) ? link.trim() : `https://${link.trim()}`, "_blank", "noopener"); setLink(""); return; }
     const e = nieuwsEmbed(link);
     if (!e) { setFout(true); return; }
     setFout(false); setLink(""); update({ embed: e });
   };
 
   if (embed) {
-    const k = KANALEN.find((c) => embed.includes(c.kanaal.slice(2)));
+    const k = KANALEN.find((c) => c.kanaal && embed.includes(c.kanaal.slice(2)));
     const open = k ? `https://www.youtube.com/channel/${k.kanaal}/videos` : embed;
     return (
       <div className="flex h-full w-full flex-col bg-foreground">
@@ -62,25 +65,25 @@ export function Nieuws({ data, update }: WidgetProps) {
     <div className="flex h-full flex-col gap-3 p-3">
       <div className="grid min-h-0 flex-1 grid-cols-2 gap-2">
         {KANALEN.map((k) => (
-          <button key={k.id} onClick={() => update({ embed: kanaalEmbed(k.kanaal) })}
+          <button key={k.id} onClick={() => k.kanaal ? update({ embed: kanaalEmbed(k.kanaal) }) : window.open(k.los, "_blank", "noopener")}
             className="sb-key sb-tegel group relative flex flex-col items-start justify-between overflow-hidden rounded-2xl p-3 text-left"
             style={{ "--tegel": k.kleur } as React.CSSProperties}>
             <span aria-hidden className="flex h-[clamp(2rem,9cqmin,3.5rem)] w-[clamp(2rem,9cqmin,3.5rem)] items-center justify-center rounded-full bg-card text-[clamp(1rem,5cqmin,1.9rem)] transition group-hover:scale-105">{k.emoji}</span>
             <span className="min-w-0">
               <span className="block text-[clamp(0.95rem,6cqmin,2.6rem)] font-semibold leading-tight">{k.naam}</span>
-              <span className="flex items-center gap-1 text-[clamp(0.75rem,3cqmin,1.2rem)] opacity-80"><Play className="h-3 w-3" /> {k.sub}</span>
+              <span className="flex items-center gap-1 text-[clamp(0.75rem,3cqmin,1.2rem)] opacity-80">{k.kanaal ? <Play className="h-3 w-3" /> : <ExternalLink className="h-3 w-3" />} {k.sub}</span>
             </span>
           </button>
         ))}
       </div>
       <form onSubmit={(e) => { e.preventDefault(); laad(); }} className="rounded-xl bg-muted p-2">
-        <label className="mb-1 block text-xs font-semibold text-muted-foreground">Eigen video of muziek: plak een YouTube-, Spotify- of NPO-link</label>
+        <label className="mb-1 block text-xs font-semibold text-muted-foreground">Eigen video of muziek: plak een YouTube- of Spotify-link (NPO opent apart)</label>
         <div className="flex gap-2">
           <input value={link} onChange={(e) => { setLink(e.target.value); setFout(false); }} placeholder="https://…" aria-label="Videolink"
             className={cn("sb-selectable min-w-0 flex-1 rounded-lg border bg-background px-2 py-1.5 text-base outline-none focus:ring-2 focus:ring-ring sm:text-sm", fout && "border-destructive")} />
           <button type="submit" className="flex items-center gap-1 rounded-lg bg-primary px-3 text-sm font-bold text-primary-foreground"><Play className="h-4 w-4" /> Toon</button>
         </div>
-        {fout && <p className="mt-1 text-xs text-destructive">Deze link herken ik niet. Gebruik een YouTube-, Spotify- of NPO-link.</p>}
+        {fout && <p className="mt-1 text-xs text-destructive">Deze link herken ik niet. Gebruik een YouTube- of Spotify-link.</p>}
       </form>
     </div>
   );

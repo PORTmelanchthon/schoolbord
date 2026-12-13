@@ -330,7 +330,8 @@ export const useBoard = create<Store>((set, get) => ({
       const old=t.viewport;
       let widgets=t.widgets.map(w=>old?{...w,x:w.x*b.w/old.w,y:w.y*b.h/old.h,w:w.w*b.w/old.w,h:w.h*b.h/old.h}:w);
       if(b.mobile || t.arranged) widgets=arrange(widgets,b.w,b.h,b.mobile,t.arrangeVariant ?? 0);
-      else widgets=widgets.map(w=>clampWidget({...w,scale:1,w:Math.min(b.w-32,Math.max(280,w.w*w.scale)),h:Math.max(300,w.h*w.scale)},b.w,b.h,true));
+      // Het bord scrolt nooit: elk widget past binnen breedte én hoogte van het bord.
+      else widgets=widgets.map(w=>{const min={w:220,h:180};return clampWidget({...w,scale:1,w:Math.min(b.w-8,Math.max(min.w,w.w*w.scale)),h:w.collapsed?w.h:Math.min(b.h-8,Math.max(min.h,w.h*w.scale))},b.w,b.h,false);});
       return {...t,viewport:{w:b.w,h:b.h},widgets};
     })};
   }),

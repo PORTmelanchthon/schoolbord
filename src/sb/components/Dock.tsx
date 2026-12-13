@@ -19,7 +19,6 @@ export function Dock() {
   const [zoek, setZoek] = useState("");
   const floating = useFloatingPosition();
   const tekenPos = useFloatingPosition();
-  const [snel, setSnel] = useState(false);
   const menuPlek = useBoard((s) => s.settings.menuPlek ?? "zwevend");
   const [smal, setSmal] = useState(false);
   useEffect(() => { const r = () => setSmal(viewW() < MOBILE_BP); r(); window.addEventListener("resize", r); return () => window.removeEventListener("resize", r); }, []);
@@ -66,12 +65,11 @@ export function Dock() {
   if (zweef) {
     return (
       <>
-        <Menuknop open={snel} setOpen={setSnel} drawing={drawing} aantal={tab.widgets.length}
-          items={[
-            { label: "Widgets", icon: LayoutGrid, active: menu, onClick: () => { setSnel(false); setMenu((m) => !m); } },
-            { label: "Tekenen", icon: PenTool, active: drawing, onClick: () => { setSnel(false); setUI({ drawing: !drawing }); } },
-            { label: "Rangschikken", icon: WandSparkles, onClick: () => { setSnel(false); arrangeAll(); } },
-          ]} knopRef={btnRef} />
+        <Zweefbalk items={[
+            { label: "Widgets", icon: Plus, active: menu, onClick: () => setMenu((m) => !m), ref: btnRef, badge: tab.widgets.length },
+            { label: "Tekenen", icon: PenTool, active: drawing, onClick: () => setUI({ drawing: !drawing }) },
+            { label: "Rangschikken", icon: WandSparkles, onClick: arrangeAll },
+          ]} />
         {tekenbalk}
         {picker}
       </>
@@ -219,59 +217,46 @@ const DockBtn = forwardRef<HTMLButtonElement, { active?: boolean; onClick: () =>
 );
 DockBtn.displayName = "DockBtn";
 
-/* Zwevende menuknop: doorschijnend, overal neer te zetten (plek blijft bewaard). Tik = menuutje, slepen = verplaatsen. */
-type MenuItem = { label: string; icon: typeof Plus; active?: boolean; onClick: () => void };
-const KNOP = 60;
-function Menuknop({ open, setOpen, drawing, aantal, items, knopRef }: { open: boolean; setOpen: (v: boolean) => void; drawing: boolean; aantal: number; items: MenuItem[]; knopRef: React.RefObject<HTMLButtonElement | null> }) {
-  const [pos, setPos] = useState<{ fx: number; fy: number }>(() => {
-    try { const p = JSON.parse(localStorage.getItem("schoolbord:menuknop") ?? ""); if (typeof p?.fx === "number" && typeof p?.fy === "number") return p; } catch { /* standaardplek */ }
-    return { fx: 0, fy: 1 };
+/* Zwevende balk: compact, overal neer te zetten (plek blijft bewaard). Standaard in de lege strook bovenaan,
+   naast de klok, zodat hij nooit over widgets ligt. Eén tik op "Widgets" opent direct het widgetmenu. */
+type MenuItem = { label: string; icon: typeof Plus; active?: boolean; onClick: () => void; ref?: React.RefObject<HTMLButtonElement | null>; badge?: number };
+const BALK_H = 48;
+function Zweefbalk({ items }: { items: MenuItem[] }) {
+  const [pos, setPos] = useState<{ fx: number; fy: number } | null>(() => {
+    try { const p = JSON.parse(localStorage.getItem("schoolbord:menubalk") ?? ""); if (typeof p?.fx === "number" && typeof p?.fy === "number") return p; } catch { /* standaardplek */ }
+    return null;
   });
   const [maat, setMaat] = useState({ w: 1280, h: 720 });
-  useEffect(() => { const r = () => setMaat({ w: viewW(), h: viewH() }); r(); window.addEventListener("resize", r); return () => window.removeEventListener("resize", r); }, []);
-  const vrijW = maat.w - KNOP - 24, vrijH = maat.h - HEADER_H - KNOP - 24;
-  const x = 12 + pos.fx * vrijW, y = HEADER_H + 12 + pos.fy * vrijH;
-  const sleep = useRef<{ px: number; py: number; x: number; y: number; bewogen: boolean } | null>(null);
-  const paneel = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const weg = (e: PointerEvent) => { if (!paneel.current?.contains(e.target as Node) && !knopRef.current?.contains(e.target as Node)) setOpen(false); };
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    document.addEventListener("pointerdown", weg); document.addEventListener("keydown", esc);
-    return () => { document.removeEventListener("pointerdown", weg); document.removeEventListener("keydown", esc); };
-  }, [open, setOpen, knopRef]);
-  const rechts = x > maat.w / 2, onder = y > (maat.h + HEADER_H) / 2;
+  const balk = useRef<HTMLDivElement>(null);
+  const [bw, setBw] = useState(260);
+  useEffect(() => { const r = () => { setMaat({ w: viewW(), h: viewH() }); setBw(balk.current ? balk.current.getBoundingClientRect().width / uiZoom() : 260); }; r(); window.addEventListener("resize", r); return () => window.removeEventListener("resize", r); }, []);
+  const vrijW = Math.max(1, maat.w - bw - 16), vrijH = Math.max(1, maat.h - BALK_H - 16);
+  // standaard: bovenaan rechts, links van de chip met volledig scherm en ☰
+  const x = pos ? 8 + pos.fx * vrijW : Math.max(8, maat.w - bw - 132), y = pos ? 8 + pos.fy * vrijH : 10;
+  const sleep = useRef<{ px: number; py: number; x: number; y: number; id: number; bewogen: boolean } | null>(null);
+  const negeerKlik = useRef(false);
   return (
-    <>
-      <button ref={knopRef} type="button" aria-label="Menu" aria-haspopup="menu" aria-expanded={open} title="Menu (sleep om te verplaatsen)"
-        className={cn("sb-menuknop fixed z-[65] flex touch-none select-none items-center justify-center rounded-full border shadow-[var(--sb-shadow)] backdrop-blur-md transition-[background-color,opacity,transform] active:scale-95",
-          open || drawing ? "bg-primary text-primary-foreground opacity-100" : "bg-card/55 text-foreground opacity-80 hover:bg-card/90 hover:opacity-100")}
-        style={{ left: x, top: y, width: KNOP, height: KNOP }}
-        onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); sleep.current = { px: e.clientX, py: e.clientY, x, y, bewogen: false }; }}
-        onPointerMove={(e) => {
-          const s = sleep.current; if (!s) return;
-          const k = uiZoom(), dx = (e.clientX - s.px) / k, dy = (e.clientY - s.py) / k;
-          if (!s.bewogen && Math.hypot(dx, dy) < 6) return;
-          s.bewogen = true;
-          setPos({ fx: Math.max(0, Math.min(1, (s.x + dx - 12) / vrijW)), fy: Math.max(0, Math.min(1, (s.y + dy - HEADER_H - 12) / vrijH)) });
-        }}
-        onPointerUp={() => { const s = sleep.current; sleep.current = null; if (!s) return; if (s.bewogen) { setPos((p) => { localStorage.setItem("schoolbord:menuknop", JSON.stringify(p)); return p; }); } else setOpen(!open); }}
-        onPointerCancel={() => { sleep.current = null; }}
-        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(!open); } }}>
-        {drawing && !open ? <PenTool className="h-7 w-7" /> : <LayoutGrid className="h-7 w-7" strokeWidth={1.75} />}
-        {aantal > 0 && !open && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-foreground px-1 text-[11px] font-semibold text-background">{aantal}</span>}
-      </button>
-      {open && (
-        <div ref={paneel} role="menu" aria-label="Menu" className="sb-pop fixed z-[66] flex flex-col gap-1 rounded-2xl border bg-card/95 p-1.5 shadow-[var(--sb-shadow)] backdrop-blur-xl"
-          style={{ [rechts ? "right" : "left"]: rechts ? maat.w - x + 8 : x + KNOP + 8, [onder ? "bottom" : "top"]: onder ? maat.h - y - KNOP : y }}>
-          {items.map((it) => (
-            <button key={it.label} type="button" role="menuitem" onClick={it.onClick} aria-pressed={it.active}
-              className={cn("flex h-12 min-w-44 items-center gap-3 rounded-xl px-3 text-left text-[15px] font-medium transition", it.active ? "bg-primary/10 text-primary" : "text-foreground hover:bg-muted")}>
-              <it.icon className="h-5 w-5" strokeWidth={1.75} />{it.label}
-            </button>
-          ))}
-        </div>
-      )}
-    </>
+    <div ref={balk} role="toolbar" aria-label="Widgets en tekenen" className="sb-zweefbalk fixed z-[65] flex touch-none select-none items-center gap-0.5 rounded-2xl border bg-card/95 p-1 shadow-[var(--sb-shadow)] backdrop-blur-xl"
+      style={{ left: x, top: y, height: BALK_H + 8 }}
+      onPointerDown={(e) => { sleep.current = { px: e.clientX, py: e.clientY, x, y, id: e.pointerId, bewogen: false }; }}
+      onPointerMove={(e) => {
+        const s = sleep.current; if (!s || s.id !== e.pointerId) return;
+        const k = uiZoom(), dx = (e.clientX - s.px) / k, dy = (e.clientY - s.py) / k;
+        if (!s.bewogen) { if (Math.hypot(dx, dy) < 8) return; s.bewogen = true; e.currentTarget.setPointerCapture(e.pointerId); }
+        setPos({ fx: Math.max(0, Math.min(1, (s.x + dx - 8) / vrijW)), fy: Math.max(0, Math.min(1, (s.y + dy - 8) / vrijH)) });
+      }}
+      onPointerUp={() => { const s = sleep.current; sleep.current = null; if (s?.bewogen) { negeerKlik.current = true; setTimeout(() => { negeerKlik.current = false; }, 0); setPos((p) => { if (p) localStorage.setItem("schoolbord:menubalk", JSON.stringify(p)); return p; }); } }}
+      onPointerCancel={() => { sleep.current = null; }}
+      onClickCapture={(e) => { if (negeerKlik.current) { e.stopPropagation(); e.preventDefault(); } }}>
+      <span aria-hidden title="Sleep om te verplaatsen" className="flex h-full w-6 cursor-grab items-center justify-center text-muted-foreground"><GripVertical className="h-5 w-5" /></span>
+      {items.map((it, i) => (
+        <button key={it.label} ref={it.ref} type="button" onClick={it.onClick} aria-pressed={it.active} aria-label={it.label} title={it.label}
+          className={cn("relative flex h-12 items-center gap-2 rounded-xl px-3 text-[15px] font-semibold transition",
+            i === 0 ? (it.active ? "bg-primary/85 text-primary-foreground" : "bg-primary text-primary-foreground hover:bg-primary/90") : it.active ? "bg-primary/10 text-primary" : "text-foreground hover:bg-muted")}>
+          <it.icon className="h-5 w-5" strokeWidth={1.9} />{i === 0 && <span>{it.label}</span>}
+          {!!it.badge && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-foreground px-1 text-[11px] font-semibold text-background">{it.badge}</span>}
+        </button>
+      ))}
+    </div>
   );
 }
