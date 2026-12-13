@@ -16,12 +16,12 @@
   .caption{left:10px;top:10px;max-width:min(56%,760px);padding:.55em .8em;font-size:var(--fs);font-weight:700;line-height:1.25}
   .caption small{display:block;font-weight:400;font-size:max(12px,.72em);color:var(--zacht);margin-top:.3em}
   .thermo{right:10px;top:10px;padding:.4em .8em;text-align:center;font-size:var(--fs);min-width:7em}
-  .thermo .lbl{font-size:.55em;color:var(--zacht)}
+  .thermo .lbl{font-size:max(11px,.55em);color:var(--zacht)}
   .thermo .t{font-size:1.6em;font-weight:700;color:var(--warmte);line-height:1.15}
   .thermo .src{font-size:max(10px,.45em);color:var(--zacht);max-width:14em;margin:auto}
   .keuzes{position:absolute;left:10px;bottom:10px;z-index:2;display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-size:var(--fs);max-height:calc(100% - 20px)}
   .kop{font-size:calc(var(--fs)*.5);font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--zacht);margin:4px 4px 0;background:rgba(255,255,255,.75);border-radius:6px;padding:1px 6px}
-  .chip,.inklap,.knop{font:inherit;font-size:calc(var(--fs)*.68);border:0;border-radius:10px;min-height:34px;padding:0 .7em;cursor:pointer;background:rgba(255,255,255,.88);color:var(--tekst);display:inline-flex;align-items:center;gap:.5em;user-select:none;position:relative}
+  .chip,.inklap,.knop{font:inherit;font-size:max(13px,calc(var(--fs)*.68));border:0;border-radius:10px;min-height:34px;padding:0 .7em;cursor:pointer;background:rgba(255,255,255,.88);color:var(--tekst);display:inline-flex;align-items:center;gap:.5em;user-select:none;position:relative}
   .chip input{position:absolute;opacity:0;pointer-events:none}
   .chip .vink{width:1em;height:1em;border-radius:5px;border:2px solid currentColor;flex:none;display:inline-flex;align-items:center;justify-content:center}
   .chip .dot{width:.7em;height:.7em;border-radius:50%;flex:none;background:var(--c)}
@@ -69,7 +69,7 @@
     <div class="kop">Weergave</div>
     <label class="chip" title="Toets L"><input type="checkbox" id="o_lbl" checked><span class="vink"></span>namen in beeld</label>
     <label class="chip" title="Toets T"><input type="checkbox" id="o_thermo" checked><span class="vink"></span>thermometer</label>
-    <div class="bron">Bronnen: KNMI, Milieu Centraal · <button id="b_src">bekijken</button></div>
+    <div class="bron">Bronnen: KNMI, Milieu Centraal, WMO · <button id="b_src">bekijken</button></div>
   </div>
   <div class="knoppen">
     <button class="knop" id="b_reset" title="Alles uit">Reset</button>
@@ -89,9 +89,10 @@
 <div class="modal" id="m_src" role="dialog" aria-modal="true" aria-label="Bronnen"><div class="box">
   <h3>Bronnen</h3>
   <ul>
-    <li>Milieu Centraal: <a href="https://www.milieucentraal.nl/klimaat-en-aarde/klimaatverandering/broeikaseffect/" target="_blank" rel="noopener">Broeikaseffect</a> (−18 °C / 15 °C, 40% meer CO₂, oorzaken, gevolgen)</li>
+    <li>Milieu Centraal: <a href="https://www.milieucentraal.nl/klimaat-en-aarde/klimaatverandering/broeikaseffect/" target="_blank" rel="noopener">Broeikaseffect</a> (−18 °C / 15 °C, oorzaken, gevolgen)</li>
     <li>KNMI: <a href="https://www.knmi.nl/kennis-en-datacentrum/uitleg/broeikaseffect" target="_blank" rel="noopener">Uitleg broeikaseffect</a> (waterdamp en CO₂)</li>
     <li>KNMI: <a href="https://www.knmi.nl/over-het-knmi/nieuws/hoe-dicht-zitten-we-al-bij-1-5-graden-opwarming" target="_blank" rel="noopener">Hoe dicht zitten we al bij 1,5 graden?</a> (± 1,3 °C opwarming)</li>
+    <li>WMO: <a href="https://wmo.int/news/media-centre/greenhouse-gas-levels-once-again-reach-record-high" target="_blank" rel="noopener">Greenhouse Gas Bulletin</a> (427 ppm CO₂ in 2025, 153% van rond 1750)</li>
     <li>IPLO (overheid): <a href="https://iplo.nl/thema/klimaatverandering/klimaatverandering-beperken-klimaatmitigatie/oorzaken-klimaatverandering/" target="_blank" rel="noopener">Oorzaken klimaatverandering</a></li>
   </ul>
   <p style="font-size:.8em;color:var(--zacht)">De snelheid en het aantal pijlen in de animatie zijn alleen voor het beeld, het zijn geen metingen.</p>
@@ -109,18 +110,18 @@ const chips=()=>document.querySelectorAll(".chip input").forEach(i=>i.closest(".
 function refresh(){
   const s=O.sun.checked,h=O.heat.checked,g=O.gas.checked,m=human();
   let cap="",sub="",temp="–",src="";
-  if(!s&&!h&&!g&&!m){cap="Het broeikaseffect";sub="Vink links opties aan om het verhaal op te bouwen.";}
+  if(!s&&!h&&!g&&!m){cap="Het broeikaseffect";sub="Zet onder \u201cvinkjes\u201d stap voor stap iets aan.";}
   else if(s&&!h){cap="De zon verwarmt de aarde.";sub="Het licht van de zon verwarmt land en zee.";}
   else if(h&&!g&&!m){cap="De aarde straalt de warmte weer uit.";sub="Zonder broeikasgassen verdwijnt die warmte de ruimte in.";temp="−18 °C";src="zonder broeikasgassen · Milieu Centraal";}
   else if(g&&!m){cap="Broeikasgassen houden een deel van de warmte vast.";sub="Vooral waterdamp en CO₂. Net als een deken. Zo kunnen wij hier leven.";temp="15 °C";src="natuurlijk broeikaseffect · Milieu Centraal";}
-  else if(m){cap="Het versterkte broeikaseffect";sub="Mensen stoten extra broeikasgassen uit. Er zit nu ± 40% meer CO₂ in de lucht dan 250 jaar geleden. Er blijft meer warmte hangen.";temp="15 + 1,3 °C";src="± 1,3 °C opwarming sinds eind 19e eeuw · KNMI";}
+  else if(m){cap="Het versterkte broeikaseffect";sub="Mensen stoten extra broeikasgassen uit. Er zit nu ruim 50% meer CO₂ in de lucht dan rond 1750 (2025: 427 ppm). Er blijft meer warmte hangen.";temp="15 + 1,3 °C";src="± 1,3 °C opwarming sinds eind 19e eeuw · KNMI";}
   else if(!s&&h){cap="De aarde straalt warmte uit.";sub="Tip: zet ook het zonlicht aan.";}
   if(!s&&(h||g||m)&&!(h&&!g&&!m)) sub+=" (Tip: zet ook het zonlicht aan.)";
   if(O.tree.checked&&m)sub+=" Gekapte bossen nemen geen CO₂ meer op, en bij kappen en verbranden komt extra CO₂ vrij.";
   else if(g&&!O.tree.checked)sub+=" Bossen nemen CO₂ uit de lucht op.";
   if(m&&!O.gas.checked){O.gas.checked=true;}
   $("cap").innerHTML=cap+(sub?`<small>${sub}</small>`:"");
-  $("temp").textContent=temp;$("tsrc").textContent=src;
+  $("temp").textContent=temp;$("tsrc").textContent=src||(temp==="–"?"zet \u201caarde straalt warmte uit\u201d aan":"");
   $("thermo").style.display=O.thermo.checked?"":"none";chips();
 }
 Object.values(O).forEach(el=>el.addEventListener("change",refresh));
@@ -147,7 +148,7 @@ const Q=[
   ["Is het broeikaseffect goed of slecht?","Het natuurlijke broeikaseffect is goed: zonder zou het te koud zijn om te leven. Het probleem is het versterkte broeikaseffect."],
   ["Noem twee natuurlijke broeikasgassen.","Waterdamp en CO₂ (koolstofdioxide)."],
   ["Noem drie manieren waarop mensen extra broeikasgassen uitstoten.","Kolen, olie en gas verbranden (fabrieken, centrales, verwarming, verkeer), bossen kappen en veel vee houden."],
-  ["Hoeveel meer CO₂ zit er nu in de lucht dan 250 jaar geleden?","Ongeveer 40% meer."],
+  ["Hoeveel meer CO₂ zit er nu in de lucht dan rond 1750, voor de industriële revolutie?","Ruim 50% meer: in 2025 gemiddeld 427 ppm, tegen ongeveer 278 ppm rond 1750 (WMO)."],
   ["Noem twee gevolgen van het versterkte broeikaseffect.","De zeespiegel stijgt, meer hittegolven en hevige regen, sommige gebieden worden droger."]
 ];
 let qi=0;
@@ -265,5 +266,6 @@ $("b_p").onclick=togglePause;
 function loop(){if(!paused){update();draw();}requestAnimationFrame(loop)}
 refresh();requestAnimationFrame(loop);
 </script>
+<script src="bewaar.js"></script>
 </body>
 </html>
