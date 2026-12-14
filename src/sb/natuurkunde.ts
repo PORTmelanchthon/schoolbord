@@ -30,8 +30,10 @@ export const PROEVEN: Record<Vak, Proef[]> = {
     { id: "kring", naam: "Stroomkring bouwen", onderwerp: "elektriciteit", url: phet("circuit-construction-kit-dc") },
     // Terugvaloptie: phet("ohms-law")
     { id: "ohm", naam: "Wet van Ohm", onderwerp: "elektriciteit", url: eigen("ohm"), eigen: true },
-    { id: "breking", naam: "Lichtbreking", onderwerp: "licht", url: phet("bending-light") },
-    { id: "lens", naam: "Lenzen", onderwerp: "licht", url: phet("geometric-optics-basics") },
+    // Terugvaloptie: phet("bending-light")
+    { id: "breking", naam: "Lichtbreking", onderwerp: "licht", url: eigen("breking"), eigen: true },
+    // Terugvaloptie: phet("geometric-optics-basics")
+    { id: "lens", naam: "Lenzen", onderwerp: "licht", url: eigen("lens"), eigen: true },
     // Terugvaloptie: phet("pendulum-lab")
     { id: "slinger", naam: "Slinger", onderwerp: "golven", url: eigen("slinger"), eigen: true },
     // Terugvaloptie: phet("wave-on-a-string")

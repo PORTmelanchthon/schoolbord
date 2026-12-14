@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lichtbreking</title>
+<!--
+  Eigen nabouw voor Schoolbord, naar de PhET-simulatie "Lichtbreking" (Bending Light; PhET Interactive Simulations,
+  University of Colorado Boulder, CC BY 4.0, https://phet.colorado.edu/nl/simulations/bending-light).
+  Zelfde model: wet van Snellius, Fresnel-vermogens (R = ((n1cos1 - n2cos2)/(n1cos1 + n2cos2))², T = 4n1n2cos1cos2/(..)²),
+  totale terugkaatsing, terugkaatsing pas getekend vanaf 0,5 %, brekingsindex via de PhET-dispersiefunctie (Sellmeier voor glas,
+  luchtformule), stoffen: lucht 1,000293, water 1,333, glas 1,5, onbekend A 2,419, onbekend B 1,4, zelf kiezen 1,0-1,6.
+  Schermen: Inleiding, Andere hulpmiddelen (golflengte, snelheidsmeter, golfsensor), Prisma's (driehoek, trapezium, vierkant,
+  cirkel, halve cirkel, holle lens; wit licht = 30 golflengten 400-690 nm; meerdere stralen; terugkaatsingen).
+  Eenheid in de tekening: 1 = 650 nm (rode golflengte), zoals PhET (speelveld 62 bij 43,4).
+-->
+<style>
+  @font-face{font-family:"Lexend";font-weight:400 700;font-display:swap;src:url("../animaties/lexend-latin.woff2") format("woff2")}
+  :root{--bg:#f4f7fb;--card:#fff;--tekst:#1e2a3a;--zacht:#5b6b80;--acc:#00447C;--lijn:#cfd8e3}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--tekst);font-family:"Lexend",system-ui,sans-serif;overflow:hidden}
+  body{--fs:clamp(12px,min(1.15vw,2.2vh),44px)}
+  .wrap{position:fixed;inset:0;display:flex;flex-direction:column;gap:6px;padding:6px;font-size:var(--fs)}
+  .kop,.onder{flex:none;display:flex;gap:6px;flex-wrap:wrap;align-items:stretch}
+  .midden{flex:1;min-height:0;display:flex;gap:6px}
+  .seg{display:flex;gap:2px;background:var(--card);border-radius:12px;padding:3px;box-shadow:0 1px 3px rgba(15,30,60,.08)}
+  .seg button,.knop{font:inherit;font-weight:600;border:0;border-radius:9px;min-height:40px;padding:0 .8em;cursor:pointer;background:transparent;color:var(--tekst);white-space:nowrap}
+  .seg button[aria-pressed=true]{background:color-mix(in oklab,var(--acc) 12%,white);color:var(--acc)}
+  .knop{background:var(--card);color:var(--acc);box-shadow:0 1px 3px rgba(15,30,60,.08)}
+  .knop:disabled{opacity:.4;cursor:default}
+  .rechts{margin-left:auto;display:flex;gap:6px}
+  :focus-visible{outline:3px solid color-mix(in oklab,var(--acc) 40%,white);outline-offset:1px}
+  .stage{position:relative;flex:1;min-width:0;background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(15,30,60,.08);overflow:hidden}
+  .stage svg{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none}
+  text{font-family:"Lexend",system-ui,sans-serif}
+  .paneel{flex:none;width:clamp(15em,23vw,19em);display:flex;flex-direction:column;gap:6px;min-height:0;overflow:auto}
+  .kaart{background:var(--card);border-radius:12px;box-shadow:0 1px 3px rgba(15,30,60,.08);padding:.35em .6em;display:flex;flex-direction:column;gap:.2em}
+  .kaart h3{margin:0;font-size:.75em;text-transform:uppercase;letter-spacing:.05em;color:var(--zacht)}
+  .rij{display:flex;align-items:center;gap:.4em;flex-wrap:wrap}
+  .rij b{margin-left:auto;font-variant-numeric:tabular-nums;font-size:.9em}
+  select{font:inherit;font-size:.9em;border:1px solid var(--lijn);border-radius:8px;padding:.2em .4em;background:#fff;color:var(--tekst);min-height:34px;flex:1;min-width:0}
+  .klein{font-size:.85em}
+  input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;width:100%;height:max(30px,1.4em);cursor:pointer;margin:0;font-size:inherit}
+  input[type=range]::-webkit-slider-runnable-track{height:.3em;background:var(--spoor,var(--lijn));border-radius:99px}
+  input[type=range]::-moz-range-track{height:.3em;background:var(--spoor,var(--lijn));border-radius:99px}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:max(22px,1em);height:max(22px,1em);margin-top:calc(.15em - max(11px,.5em));border-radius:50%;background:var(--acc);border:3px solid #fff;box-shadow:0 1px 4px rgba(15,30,60,.35)}
+  input[type=range]::-moz-range-thumb{width:max(22px,1em);height:max(22px,1em);border-radius:50%;background:var(--acc);border:3px solid #fff;box-shadow:0 1px 4px rgba(15,30,60,.35)}
+  input[type=range]:disabled{opacity:.35}
+  .streepjes{display:flex;justify-content:space-between;font-size:.68em;color:var(--zacht);margin-top:-.4em}
+  .vink{display:flex;align-items:center;gap:.4em;min-height:32px;font-weight:600;cursor:pointer;user-select:none;white-space:nowrap;font-size:.9em}
+  .vink input{width:1.05em;height:1.05em;accent-color:var(--acc);margin:0}
+  .vinken{display:flex;flex-wrap:wrap;gap:0 1em}
+  .tijd{flex-direction:row;align-items:center;gap:4px}
+  .tijd .knop,.tijd .seg{box-shadow:none;background:var(--bg)}
+  .verborgen{display:none!important}
+  .bron{position:absolute;right:8px;bottom:4px;font-size:max(11px,calc(var(--fs)*.55));color:var(--zacht);pointer-events:auto}
+  .bron a{color:inherit}
+  .stage.donker{background:#000}
+  .stage.donker .bron{color:#9aa3ad}
+  @media (max-aspect-ratio:1/1){
+    .midden{flex-direction:column}
+    .paneel{width:auto;flex-direction:row;flex-wrap:wrap;overflow:visible}
+    .paneel .kaart{flex:1 1 12em}
+  }
+
+  /* klein venster (bv. halve widget): tekening voorrang, bediening in een uitklaplade */
+  #ladeKnop{display:none}
+  .ladekop{display:none!important}
+  body.compact .ladekop{display:flex!important;justify-content:flex-end}
+  body.compact #ladeKnop{display:inline-flex;align-items:center}
+  body.compact{--fs:clamp(11px,min(1.5vw,2.6vh),15px)}
+  body.compact .seg button,body.compact .knop{min-height:32px;padding:0 .55em}
+  body.compact .kop{flex-wrap:nowrap;overflow:hidden}
+  #lade{display:none;position:fixed;left:6px;right:6px;bottom:6px;z-index:20;flex-direction:column;gap:6px;padding:6px;background:var(--bg);border-radius:14px;box-shadow:0 6px 24px rgba(15,30,60,.25);overflow:auto;font-size:var(--fs)}
+  body.compact.open #lade{display:flex}
+  #lade>*{flex:none}
+  #lade .paneel{width:auto;flex-direction:row;flex-wrap:wrap;overflow:visible}
+  #lade .paneel .kaart{flex:1 1 12em}
+  @media (max-height:620px){
+    .paneel{gap:4px}
+    .paneel .kaart{padding:.2em .5em;gap:0}
+    .paneel input[type=range]{height:26px}
+    .paneel select{min-height:28px;padding:.05em .3em}
+    .paneel .vink{min-height:26px}
+    .paneel .seg button,.paneel .knop{min-height:30px}
+    .paneel .kaart h3{font-size:.68em}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kop">
+    <div class="seg" role="group" aria-label="Scherm">
+      <button data-scherm="intro" aria-pressed="true">Inleiding</button>
+      <button data-scherm="meer" aria-pressed="false">Andere hulpmiddelen</button>
+      <button data-scherm="prisma" aria-pressed="false">Prisma's</button>
+    </div>
+    <div data-lade class="rechts"><button class="knop" id="alles">Opnieuw</button></div>
+  </div>
+  <div class="midden">
+    <div class="stage" id="stage">
+      <svg id="svg" role="img" aria-label="Laser die op een grensvlak tussen twee stoffen schijnt"></svg>
+      <div class="bron">Naar PhET, <a href="https://phet.colorado.edu/nl/simulations/bending-light" target="_blank" rel="noopener">Lichtbreking</a> · CC BY 4.0</div>
+    </div>
+    <div data-lade class="paneel" id="paneel"></div>
+  </div>
+</div>
+<script>
+(() => {
+  const NS = "http://www.w3.org/2000/svg";
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); parent && parent.appendChild(n); return n; };
+  const komma = (x, d) => x.toFixed(d).replace(".", ",");
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+
+  // ---------- natuurkunde (PhET) ----------
+  const RED = 650e-9;
+  const sellmeier = (w) => { const L2 = w * w, B1 = 1.03961212, B2 = 0.231792344, B3 = 1.01046945, C1 = 6.00069867e-15, C2 = 2.00179144e-14, C3 = 1.03560653e-10; return Math.sqrt(1 + B1 * L2 / (L2 - C1) + B2 * L2 / (L2 - C2) + B3 * L2 / (L2 - C3)); };
+  const luchtIndex = (w) => 1 + 5792105e-8 / (238.0185 - Math.pow(w * 1e6, -2)) + 167917e-8 / (57.362 - Math.pow(w * 1e6, -2));
+  function brekingsindex(nRood, wNm) { // PhET DispersionFunction
+    const w = wNm * 1e-9, nA = luchtIndex(RED), nG = sellmeier(RED);
+    const x = Math.max(0, (nRood - nA) / (nG - nA));
+    return x * sellmeier(w) + (1 - x) * luchtIndex(w);
+  }
+  const STOFFEN = [
+    { id: "lucht", naam: "Lucht", n: 1.000293 }, { id: "water", naam: "Water", n: 1.333 }, { id: "glas", naam: "Glas", n: 1.5 },
+    { id: "A", naam: "Onbekende stof A", n: 2.419, myst: true }, { id: "B", naam: "Onbekende stof B", n: 1.4, myst: true }, { id: "eigen", naam: "Zelf kiezen" },
+  ];
+  const R = (n1, n2, c1, c2) => Math.pow((n1 * c1 - n2 * c2) / (n1 * c1 + n2 * c2), 2);
+  const T = (n1, n2, c1, c2) => 4 * n1 * n2 * c1 * c2 / Math.pow(n1 * c1 + n2 * c2, 2);
+  function kleurVan(nm) { // zichtbare kleur van een golflengte
+    let r = 0, g = 0, b = 0;
+    if (nm < 440) { r = -(nm - 440) / 60; b = 1; } else if (nm < 490) { g = (nm - 440) / 50; b = 1; } else if (nm < 510) { g = 1; b = -(nm - 510) / 20; }
+    else if (nm < 580) { r = (nm - 510) / 70; g = 1; } else if (nm < 645) { r = 1; g = -(nm - 645) / 65; } else r = 1;
+    const f = nm < 420 ? 0.3 + 0.7 * (nm - 380) / 40 : nm > 700 ? 0.3 + 0.7 * (780 - nm) / 80 : 1;
+    const c = (v) => Math.round(255 * Math.pow(clamp(v * f, 0, 1), 0.8));
+    return `rgb(${c(r)},${c(g)},${c(b)})`;
+  }
+  function stofKleur(n, donker) { // PhET MediumColorFactory: lucht wit, water lichtblauw, glas lila, diamant donkerblauw
+    const p = donker ? [[1, [0, 0, 0]], [1.333, [26, 26, 26]], [1.5, [52, 52, 52]], [2.419, [78, 78, 78]]] : [[1.000293, [255, 255, 255]], [1.333, [198, 226, 246]], [1.5, [171, 169, 212]], [2.419, [78, 79, 164]]];
+    let i = 0; while (i < p.length - 2 && n > p[i + 1][0]) i++;
+    const [na, ca] = p[i], [nb, cb] = p[i + 1], t = clamp((n - na) / (nb - na), 0, 1);
+    return `rgb(${ca.map((v, k) => Math.round(v + (cb[k] - v) * t)).join(",")})`;
+  }
+
+  // ---------- toestand ----------
+  let m;
+  const nieuwMedium = (id) => { const s = STOFFEN.find((x) => x.id === id); return { id, n: s.n || 1.2 }; };
+  function standaard(scherm) {
+    m = { scherm, aan: true, // PhET start met de laser uit; hier aan, zodat meteen duidelijk is wat er gebeurt
+      golf: false, hoek: (3 * Math.PI) / 4, golflengte: 650, normaal: true, hoeken: false,
+      boven: nieuwMedium("lucht"), onder: nieuwMedium(scherm === "meer" ? "glas" : "water"),
+      gradenboog: false, meter: false, snelheid: false, sensor: false, speelt: true, snel: 1, t: 0,
+      gbPos: { x: 9, y: -9 }, meterPos: { x: -17, y: 12 }, snelPos: { x: 10, y: 8 }, sensorPos: { x: 13, y: -14 }, probes: [{ x: -6, y: -6, data: [] }, { x: -9, y: 4, data: [] }],
+      // prisma's
+      omgeving: nieuwMedium("lucht"), materiaal: nieuwMedium("glas"), wit: false, meerdere: false, terug: false, normalen: false,
+      laser: { x: -20, y: 0, hoek: 0 }, prismas: [] };
+  }
+
+  // ---------- scène ----------
+  const svg = $("svg"), W = 62, H = 43.4;
+  svg.setAttribute("viewBox", `${-W / 2} ${-H / 2} ${W} ${H}`);
+  svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+  const punt = (e) => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
+  function sleep(g, haal, zet, eind) {
+    let id = null, d = null;
+    g.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); g.setPointerCapture(e.pointerId); id = e.pointerId; const p = punt(e), [x, y] = haal(p); d = [x - p.x, y - p.y]; });
+    g.addEventListener("pointermove", (e) => { if (e.pointerId !== id) return; const p = punt(e); zet(p.x + d[0], p.y + d[1], p); teken(); });
+    const los = (e) => { if (e.pointerId !== id) return; id = null; eind && eind(punt(e)); teken(); };
+    g.addEventListener("pointerup", los); g.addEventListener("pointercancel", los);
+  }
+  const beeld = () => { const vb = svg.viewBox.baseVal, r = svg.getBoundingClientRect(), s = Math.max(vb.width / r.width, vb.height / r.height) / Math.max(vb.width / r.width, vb.height / r.height); // zichtbaar deel bij 'slice'
+    const kk = Math.min(r.width / vb.width, r.height / vb.height) || 1; return { w: r.width / kk, h: r.height / kk, s }; };
+  const zichtbaar = () => { const b = beeld(); return { x0: -b.w / 2, x1: b.w / 2, y0: -b.h / 2, y1: b.h / 2 }; };
+  const vastIn = (x, y) => { const z = zichtbaar(); return [clamp(x, z.x0 + 1, z.x1 - 1), clamp(y, z.y0 + 1, z.y1 - 1)]; };
+
+  // ---------- inleiding / andere hulpmiddelen: stralen ----------
+  const LASER_AFSTAND = 9.225e-6 / RED; // 14,19
+  function introStralen() {
+    const nm = m.scherm === "meer" ? m.golflengte : 650;
+    const n1 = brekingsindex(m.boven.n, nm), n2 = brekingsindex(m.onder.n, nm);
+    const a = m.hoek, th1 = a - Math.PI / 2, th2 = Math.asin((n1 / n2) * Math.sin(th1));
+    const E = { x: LASER_AFSTAND * Math.cos(a), y: -LASER_AFSTAND * Math.sin(a) };
+    const stralen = [];
+    const inv = { soort: "inval", x0: E.x, y0: E.y, x1: 0, y1: 0, P: 1, n: n1, op0: 0, breed: 2 };
+    stralen.push(inv);
+    const tir = !(Math.abs(n2 / n1) >= 1) && th1 >= Math.asin(n2 / n1);
+    let Rf = tir ? 1 : R(n1, n2, Math.cos(th1), Math.cos(th2));
+    let heeftT = !tir && Rf !== 1;
+    const lang = 60, opI = n1 * LASER_AFSTAND;
+    if (Rf >= 0.005) stralen.push({ soort: "terug", x0: 0, y0: 0, x1: lang * Math.cos(Math.PI - a), y1: -lang * Math.sin(Math.PI - a), P: Rf, n: n1, op0: opI, breed: 2 });
+    else Rf = 0;
+    if (heeftT && isFinite(th2)) {
+      const Tf = Rf >= 0.005 ? T(n1, n2, Math.cos(th1), Math.cos(th2)) : 1;
+      const r = th2 - Math.PI / 2;
+      stralen.push({ soort: "door", x0: 0, y0: 0, x1: lang * Math.cos(r), y1: -lang * Math.sin(r), P: Tf, n: n2, op0: opI, breed: (2 * Math.cos(th2)) / Math.cos(th1) });
+    }
+    // lichtsterktemeter onderschept een straal (eerste treffer langs de straal)
+    let meting = null;
+    if (m.meter) {
+      for (const s of stralen) {
+        const hit = snijCirkel(s, m.meterPos, 1.25);
+        if (hit != null) { s.x1 = s.x0 + (s.x1 - s.x0) * hit; s.y1 = s.y0 + (s.y1 - s.y0) * hit; meting = (meting || 0) + s.P; if (s.soort === "inval") { stralen.length = 1; break; } }
+      }
+    }
+    return { stralen, n1, n2, th1, th2, tir, meting, nm };
+  }
+  function snijCirkel(s, c, r) { // fractie langs de straal waar die de cirkel raakt (eerste snijpunt), of null
+    const dx = s.x1 - s.x0, dy = s.y1 - s.y0, fx = s.x0 - c.x, fy = s.y0 - c.y;
+    const A = dx * dx + dy * dy, B = 2 * (fx * dx + fy * dy), C = fx * fx + fy * fy - r * r, D = B * B - 4 * A * C;
+    if (D < 0) return null;
+    const t1 = (-B - Math.sqrt(D)) / (2 * A), t2 = (-B + Math.sqrt(D)) / (2 * A);
+    if (t1 >= 0 && t1 <= 1) return t1; if (t1 < 0 && t2 >= 0) return 0; return null;
+  }
+  // golfbeeld: fase = 2π/λ0 · optische weglengte - ωt  (λ0 in eenheden van 650 nm)
+  const C_BEELD = 3; // lichtsnelheid in vacuüm in de tekening: 3 eenheden per seconde (alleen voor de animatie)
+  function faseOp(s, d, nm) { return (2 * Math.PI / (nm / 650)) * (s.op0 + s.n * d) - (2 * Math.PI * C_BEELD / (nm / 650)) * m.t; }
+  function straalOp(stralen, p, rand) { // welke straal (band) bevat punt p
+    for (const s of stralen) {
+      const dx = s.x1 - s.x0, dy = s.y1 - s.y0, L = Math.hypot(dx, dy); if (L < 1e-9) continue;
+      const ux = dx / L, uy = dy / L, px = p.x - s.x0, py = p.y - s.y0, d = px * ux + py * uy, q = Math.abs(-px * uy + py * ux);
+      const aanKant = s.soort === "inval" ? p.y <= 0.001 : s.soort === "terug" ? p.y <= 0.001 : p.y >= -0.001;
+      if (d >= 0 && d <= L && q <= (rand != null ? rand : s.breed / 2) && aanKant) return { s, d };
+    }
+    return null;
+  }
+
+  // ---------- prisma's ----------
+  const VORMEN = (() => {
+    const a = 10, r = 5, cirkel = (cx, a0, a1, n) => Array.from({ length: n + 1 }, (_, k) => { const t = a0 + (a1 - a0) * k / n; return [cx + r * Math.cos(t), -r * Math.sin(t)]; });
+    const yy = (pts) => pts.map(([x, y]) => [x, -y]); // PhET-modelcoördinaten (y omhoog) naar tekening
+    return {
+      driehoek: yy([[-a / 2, -a / (2 * Math.sqrt(3))], [a / 2, -a / (2 * Math.sqrt(3))], [0, a / Math.sqrt(3)]]),
+      trapezium: yy([[-a / 2, -a * Math.sqrt(3) / 4], [a / 2, -a * Math.sqrt(3) / 4], [a / 4, a * Math.sqrt(3) / 4], [-a / 4, a * Math.sqrt(3) / 4]]),
+      vierkant: yy([[-a / 2, a / 2], [a / 2, a / 2], [a / 2, -a / 2], [-a / 2, -a / 2]]),
+      cirkel: cirkel(0, 0, 2 * Math.PI, 144).slice(0, -1),
+      halvecirkel: cirkel(0, Math.PI / 2, 1.5 * Math.PI, 96),
+      hollelens: [...cirkel(-0.6 * r, Math.PI / 2, -Math.PI / 2, 96).map(([x, y]) => [x, y]), [0.6 * r, r], [0.6 * r, -r]].map(([x, y], i, arr) => [x, y]),
+    };
+  })();
+  // holle lens: holle kant links (boog om het midden van de linkerrand), rechte kant rechts
+  VORMEN.hollelens = (() => { const r = 5, pts = []; for (let k = 0; k <= 96; k++) { const t = Math.PI / 2 - Math.PI * k / 96; pts.push([-0.6 * r + r * Math.cos(t), -r * Math.sin(t)]); } pts.push([0.6 * r, r], [0.6 * r, -r]); return pts; })();
+  const NAMEN = { driehoek: "Driehoek", trapezium: "Trapezium", vierkant: "Vierkant", cirkel: "Cirkel", halvecirkel: "Halve cirkel", hollelens: "Holle lens" };
+  const wereld = (p) => { const c = Math.cos(p.rot), s = Math.sin(p.rot); return VORMEN[p.vorm].map(([x, y]) => [p.x + x * c - y * s, p.y + x * s + y * c]); };
+  function binnen(pt, pts) { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > pt[1]) !== (yj > pt[1]) && pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi) + xi) c = !c; } return c; }
+  function prismaStralen() {
+    const polys = m.prismas.map(wereld), uit = [], snijpunten = [];
+    const lijst = m.wit ? Array.from({ length: 30 }, (_, i) => 400 + i * 10) : [m.golflengte];
+    const d = [Math.cos(m.laser.hoek), Math.sin(m.laser.hoek)], nrm = [-d[1], d[0]];
+    const offsets = m.meerdere ? [-1, -0.5, 0, 0.5, 1] : [0];
+    const nVan = (binnenP, nm) => brekingsindex(binnenP ? m.materiaal.n : m.omgeving.n, nm);
+    for (const nm of lijst) for (const o of offsets) {
+      const start = [m.laser.x + nrm[0] * o, m.laser.y + nrm[1] * o];
+      const inP = polys.some((p) => binnen(start, p));
+      volg(start, d, 1, nVan(inP, nm), nm, 0, lijst.length === 1 || nm === lijst[0] || nm === lijst[lijst.length - 1]);
+    }
+    function volg(P0, L, macht, n1, nm, diep, toonSnij) {
+      if (diep > 50 || macht < 0.001) return;
+      let best = null;
+      for (const poly of polys) for (let i = 0; i < poly.length; i++) {
+        const A = poly[i], B = poly[(i + 1) % poly.length], ex = B[0] - A[0], ey = B[1] - A[1];
+        const den = L[0] * ey - L[1] * ex; if (Math.abs(den) < 1e-12) continue;
+        const t = ((A[0] - P0[0]) * ey - (A[1] - P0[1]) * ex) / den, u = ((A[0] - P0[0]) * L[1] - (A[1] - P0[1]) * L[0]) / den;
+        if (t > 1e-7 && u >= 0 && u <= 1 && (!best || t < best.t)) { const len = Math.hypot(ex, ey); best = { t, n: [ey / len, -ex / len] }; }
+      }
+      if (!best) { uit.push({ x0: P0[0], y0: P0[1], x1: P0[0] + L[0] * 200, y1: P0[1] + L[1] * 200, P: macht, nm }); return; }
+      const X = [P0[0] + L[0] * best.t, P0[1] + L[1] * best.t];
+      uit.push({ x0: P0[0], y0: P0[1], x1: X[0], y1: X[1], P: macht, nm });
+      if (toonSnij) snijpunten.push({ x: X[0], y: X[1], n: best.n });
+      let N = best.n; let c1 = -(N[0] * L[0] + N[1] * L[1]); if (c1 < 0) { N = [-N[0], -N[1]]; c1 = -c1; }
+      const voorbij = [X[0] + L[0] * 1e-6, X[1] + L[1] * 1e-6], n2 = nVan(polys.some((p) => binnen(voorbij, p)), nm);
+      const rad = 1 - Math.pow(n1 / n2, 2) * (1 - c1 * c1), tir = rad < 0, c2 = Math.sqrt(Math.abs(rad));
+      const vR = [L[0] + 2 * c1 * N[0], L[1] + 2 * c1 * N[1]];
+      let vT = [(n1 / n2) * L[0] + ((n1 / n2) * c1 - c2) * N[0], (n1 / n2) * L[1] + ((n1 / n2) * c1 - c2) * N[1]];
+      const lt = Math.hypot(vT[0], vT[1]); vT = [vT[0] / lt, vT[1] / lt];
+      const Rp = tir ? 1 : clamp(R(n1, n2, c1, c2), 0, 1), Tp = tir ? 0 : clamp(T(n1, n2, c1, c2), 0, 1);
+      if (m.terug || tir) volg([X[0] - L[0] * 1e-6, X[1] - L[1] * 1e-6], vR, macht * Rp, n1, nm, diep + 1, toonSnij);
+      if (!tir) volg(voorbij, vT, macht * Tp, n2, nm, diep + 1, toonSnij);
+    }
+    return { stralen: uit, snijpunten };
+  }
+
+  // ---------- tekenen ----------
+  const L = {};
+  function bouwScene() {
+    svg.innerHTML = "";
+    const defs = el("defs", {}, svg);
+    const cp1 = el("clipPath", { id: "bovenClip" }, defs); el("rect", { x: -200, y: -200, width: 400, height: 200 }, cp1);
+    const cp2 = el("clipPath", { id: "onderClip" }, defs); el("rect", { x: -200, y: 0, width: 400, height: 200 }, cp2);
+    L.media = el("g", {}, svg);
+    L.mBoven = el("rect", { x: -200, y: -200, width: 400, height: 200 }, L.media);
+    L.mOnder = el("rect", { x: -200, y: 0, width: 400, height: 200 }, L.media);
+    L.prismaLaag = el("g", {}, svg); L.prEls = new Map();
+    L.normaal = el("line", { x1: 0, x2: 0, y1: -12, y2: 12, stroke: "#1e2a3a", "stroke-width": .12, "stroke-dasharray": ".6 .5" }, svg);
+    L.straalLaag = el("g", { "pointer-events": "none" }, svg);
+    L.hoekLaag = el("g", { "pointer-events": "none" }, svg);
+    L.snijLaag = el("g", { "pointer-events": "none" }, svg);
+    // laser
+    L.laser = el("g", { style: "cursor:grab" }, svg);
+    el("rect", { x: -9.5, y: -1.2, width: 9.5, height: 2.4, rx: .4, fill: "#5b6470", stroke: "#2a3038", "stroke-width": .12 }, L.laser);
+    el("rect", { x: -.7, y: -.6, width: .7, height: 1.2, fill: "#2a3038" }, L.laser);
+    el("rect", { x: -12, y: -3, width: 13, height: 6, fill: "transparent" }, L.laser);
+    L.aanKnop = el("g", { style: "cursor:pointer" }, L.laser);
+    el("circle", { cx: -4.8, cy: 0, r: 2.4, fill: "transparent" }, L.aanKnop); // groot raakvlak voor touch
+    L.aanCirkel = el("circle", { cx: -4.8, cy: 0, r: .95, stroke: "#fff", "stroke-width": .18 }, L.aanKnop);
+    L.aanKnop.addEventListener("pointerdown", (e) => e.stopPropagation());
+    L.aanKnop.addEventListener("click", () => { m.aan = !m.aan; m.probes.forEach((p) => p.data = []); teken(); });
+    L.draaiKnop = el("g", { style: "cursor:alias" }, L.laser); el("circle", { cx: -10.6, cy: 0, r: 2.2, fill: "transparent" }, L.draaiKnop); el("circle", { cx: -10.6, cy: 0, r: .9, fill: "#3fae5a", stroke: "#fff", "stroke-width": .15 }, L.draaiKnop);
+    sleep(L.laser, () => m.scherm === "prisma" ? [m.laser.x, m.laser.y] : [0, 0], (x, y, p) => {
+      if (m.scherm === "prisma") { [m.laser.x, m.laser.y] = vastIn(x, y); }
+      else { let a = Math.atan2(-p.y, p.x); if (a < 0) a += 2 * Math.PI; a = clamp(a, Math.PI / 2, m.golf ? 3.0194 : Math.PI); m.hoek = a; }
+    });
+    sleep(L.draaiKnop, () => [0, 0], (x, y, p) => { m.laser.hoek = Math.atan2(m.laser.y - p.y, m.laser.x - p.x); });
+    // gradenboog (cirkel, 0-90-0)
+    L.gb = el("g", { style: "cursor:move" }, svg);
+    el("circle", { r: 7.6, fill: "rgba(255,240,180,.35)", stroke: "#8a7a3a", "stroke-width": .1 }, L.gb);
+    el("circle", { r: 5.4, fill: "none", stroke: "#8a7a3a", "stroke-width": .06 }, L.gb);
+    let d = "";
+    for (let g = 0; g < 360; g++) { const r = (g * Math.PI) / 180, l = g % 10 === 0 ? 1.3 : g % 5 === 0 ? .8 : .45; d += `M ${7.6 * Math.cos(r)} ${7.6 * Math.sin(r)} L ${(7.6 - l) * Math.cos(r)} ${(7.6 - l) * Math.sin(r)} `; if (g % 30 === 0) { const lab = el("text", { x: 5.85 * Math.cos(r), y: 5.85 * Math.sin(r) + .35, "text-anchor": "middle", "font-size": .95, fill: "#5a4a10" }, L.gb); const h = g % 180; lab.textContent = (h <= 90 ? 90 - h : h - 90) + "°"; } }
+    el("path", { d, stroke: "#5a4a10", "stroke-width": .06 }, L.gb);
+    el("line", { x1: -7.6, x2: 7.6, y1: 0, y2: 0, stroke: "#5a4a10", "stroke-width": .06 }, L.gb); el("line", { y1: -7.6, y2: 7.6, x1: 0, x2: 0, stroke: "#5a4a10", "stroke-width": .06 }, L.gb);
+    sleep(L.gb, () => [m.gbPos.x, m.gbPos.y], (x, y) => { [m.gbPos.x, m.gbPos.y] = vastIn(x, y); });
+    // lichtsterktemeter
+    L.meter = el("g", { style: "cursor:move" }, svg);
+    el("circle", { r: 1.25, fill: "rgba(255,255,255,.25)", stroke: "#1e2a3a", "stroke-width": .25 }, L.meter);
+    el("line", { x1: 0, x2: 0, y1: 1.25, y2: 2.4, stroke: "#1e2a3a", "stroke-width": .25 }, L.meter);
+    el("rect", { x: -4, y: 2.4, width: 8, height: 3.6, rx: .5, fill: "#1e2a3a" }, L.meter);
+    el("text", { x: 0, y: 3.6, "text-anchor": "middle", "font-size": .85, fill: "#cfd8e3" }, L.meter).textContent = "Lichtsterkte";
+    L.meterT = el("text", { x: 0, y: 5.3, "text-anchor": "middle", "font-size": 1.3, "font-weight": 700, fill: "#fff" }, L.meter);
+    sleep(L.meter, () => [m.meterPos.x, m.meterPos.y], (x, y) => { [m.meterPos.x, m.meterPos.y] = vastIn(x, y); });
+    // snelheidsmeter
+    L.snel = el("g", { style: "cursor:move" }, svg);
+    el("rect", { x: -4.2, y: -2, width: 8.4, height: 3.6, rx: .5, fill: "#1e2a3a" }, L.snel);
+    el("text", { x: 0, y: -.65, "text-anchor": "middle", "font-size": 1, fill: "#cfd8e3" }, L.snel).textContent = "Snelheid";
+    L.snelT = el("text", { x: 0, y: 1.2, "text-anchor": "middle", "font-size": 1.45, "font-weight": 700, fill: "#fff" }, L.snel);
+    el("path", { d: "M -.5 1.6 L 0 2.6 L .5 1.6 Z", fill: "#1e2a3a" }, L.snel);
+    L.snelPijl = el("path", { fill: "#ffd400", stroke: "#1e2a3a", "stroke-width": .08 }, L.snel);
+    sleep(L.snel, () => [m.snelPos.x, m.snelPos.y], (x, y) => { [m.snelPos.x, m.snelPos.y] = vastIn(x, y); });
+    // golfsensor: twee voelers + kastje met grafiek
+    L.sensor = el("g", {}, svg);
+    L.draden = [0, 1].map((i) => el("path", { fill: "none", stroke: i ? "#3fae5a" : "#2f5fd0", "stroke-width": .15 }, L.sensor));
+    L.kast = el("g", { style: "cursor:move" }, L.sensor);
+    el("rect", { x: 0, y: 0, width: 13, height: 7.5, rx: .6, fill: "#1e2a3a" }, L.kast);
+    el("rect", { x: .5, y: 1.6, width: 12, height: 5.4, fill: "#fff" }, L.kast);
+    el("text", { x: .6, y: 1.2, "font-size": .85, fill: "#cfd8e3" }, L.kast).textContent = "Tijd";
+    el("line", { x1: .5, x2: 12.5, y1: 4.3, y2: 4.3, stroke: "#cfd8e3", "stroke-width": .05 }, L.kast);
+    L.lijnen = [0, 1].map((i) => el("polyline", { fill: "none", stroke: i ? "#3fae5a" : "#2f5fd0", "stroke-width": .12 }, L.kast));
+    sleep(L.kast, () => [m.sensorPos.x, m.sensorPos.y], (x, y) => { [m.sensorPos.x, m.sensorPos.y] = vastIn(x, y); });
+    L.voelers = [0, 1].map((i) => { const g = el("g", { style: "cursor:move" }, L.sensor); el("circle", { r: .7, fill: "rgba(255,255,255,.3)", stroke: i ? "#3fae5a" : "#2f5fd0", "stroke-width": .25 }, g); el("line", { x1: -.4, x2: .4, y1: 0, y2: 0, stroke: "#1e2a3a", "stroke-width": .08 }, g); el("line", { y1: -.4, y2: .4, x1: 0, x2: 0, stroke: "#1e2a3a", "stroke-width": .08 }, g); sleep(g, () => [m.probes[i].x, m.probes[i].y], (x, y) => { [m.probes[i].x, m.probes[i].y] = vastIn(x, y); m.probes[i].data = []; }); return g; });
+    // prisma-gereedschapskist onderin
+    L.kist = el("g", {}, svg);
+    L.kistAchter = el("rect", { rx: .6, fill: "rgba(240,244,250,.95)", stroke: "#cfd8e3", "stroke-width": .1 }, L.kist);
+    L.kistItems = Object.keys(VORMEN).map((v) => { const g = el("g", { style: "cursor:grab" }, L.kist); el("rect", { x: -3, y: -3, width: 6, height: 6, fill: "transparent" }, g); el("polygon", { points: VORMEN[v].map(([x, y]) => `${x * .42},${y * .42}`).join(" "), fill: "#aba9d4", stroke: "#4e4fa4", "stroke-width": .12 }, g); const t = el("title", {}, g); t.textContent = NAMEN[v]; g.addEventListener("pointerdown", (e) => pakNieuw(e, v)); return g; });
+    L.kistT = el("text", { "font-size": .85, fill: "#5b6b80" }, L.kist); L.kistT.textContent = "Sleep naar het veld; terug = weg";
+  }
+  let nieuwSleep = null;
+  function pakNieuw(e, vorm) {
+    e.preventDefault(); const p = punt(e);
+    const pr = { vorm, x: p.x, y: p.y, rot: 0 }; m.prismas.push(pr); teken();
+    nieuwSleep = { id: e.pointerId, pr }; svg.setPointerCapture(e.pointerId);
+  }
+  svg.addEventListener("pointermove", (e) => { if (nieuwSleep && e.pointerId === nieuwSleep.id) { const p = punt(e); nieuwSleep.pr.x = p.x; nieuwSleep.pr.y = p.y; teken(); } });
+  svg.addEventListener("pointerup", (e) => { if (nieuwSleep && e.pointerId === nieuwSleep.id) { wegAlsInKist(nieuwSleep.pr, punt(e)); nieuwSleep = null; teken(); } });
+  function wegAlsInKist(pr, p) { const z = zichtbaar(); if (p.y > z.y1 - 5.6) m.prismas = m.prismas.filter((x) => x !== pr); else [pr.x, pr.y] = vastIn(pr.x, pr.y); }
+
+  function bundelPad(x0, y0, x1, y1, w) { const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L * w / 2, ny = dx / L * w / 2; return `M ${x0 + nx} ${y0 + ny} L ${x1 + nx} ${y1 + ny} L ${x1 - nx} ${y1 - ny} L ${x0 - nx} ${y0 - ny} Z`; }
+  function teken() {
+    const intro = m.scherm !== "prisma", donker = !intro && m.wit;
+    $("stage").classList.toggle("donker", donker);
+    const z = zichtbaar();
+    // media
+    if (intro) { L.mBoven.setAttribute("fill", stofKleur(m.boven.n)); L.mOnder.setAttribute("fill", stofKleur(m.onder.n)); L.mOnder.style.display = ""; }
+    else { L.mBoven.setAttribute("fill", "none"); L.mOnder.style.display = "none"; $("stage").style.background = stofKleur(m.omgeving.n, donker); }
+    if (intro) $("stage").style.background = "";
+    L.normaal.style.display = intro && m.normaal ? "" : "none";
+    L.straalLaag.innerHTML = ""; L.hoekLaag.innerHTML = ""; L.snijLaag.innerHTML = "";
+    for (const [pr, e] of L.prEls) if (!m.prismas.includes(pr) || intro) { e.g.remove(); e.knop.remove(); L.prEls.delete(pr); }
+    // laser
+    let lx, ly, la;
+    if (intro) { lx = LASER_AFSTAND * Math.cos(m.hoek); ly = -LASER_AFSTAND * Math.sin(m.hoek); la = Math.atan2(-ly, -lx); }
+    else { lx = m.laser.x; ly = m.laser.y; la = m.laser.hoek; }
+    L.laser.setAttribute("transform", `translate(${lx} ${ly}) rotate(${(la * 180) / Math.PI})`);
+    L.aanCirkel.setAttribute("fill", m.aan ? "#3fae5a" : "#d9483b");
+    L.draaiKnop.style.display = intro ? "none" : "";
+    let info = null;
+    if (intro) {
+      info = introStralen();
+      const kleur = kleurVan(info.nm);
+      if (m.aan) for (const s of info.stralen) {
+        const clip = s.soort === "door" ? "url(#onderClip)" : "url(#bovenClip)";
+        if (!m.golf) el("line", { x1: s.x0, y1: s.y0, x2: s.x1, y2: s.y1, stroke: kleur, "stroke-width": .28, "stroke-opacity": Math.sqrt(s.P), "stroke-linecap": "butt" }, L.straalLaag);
+        else {
+          const g = el("g", { "clip-path": clip, opacity: Math.max(.15, Math.sqrt(s.P)) }, L.straalLaag);
+          el("path", { d: bundelPad(s.x0, s.y0, s.x1, s.y1, s.breed), fill: "#111" }, g);
+          const dx = s.x1 - s.x0, dy = s.y1 - s.y0, Ls = Math.hypot(dx, dy), ux = dx / Ls, uy = dy / Ls, lm = (info.nm / 650) / s.n;
+          const f0 = faseOp(s, 0, info.nm), eerste = ((-f0 / (2 * Math.PI)) % 1 + 1) % 1 * lm; let d = "";
+          for (let q = eerste; q < Math.min(Ls, 70); q += lm) { const cx = s.x0 + ux * q, cy = s.y0 + uy * q; d += `M ${cx - uy * s.breed / 2} ${cy + ux * s.breed / 2} L ${cx + uy * s.breed / 2} ${cy - ux * s.breed / 2} `; }
+          el("path", { d, stroke: kleur, "stroke-width": lm * .5, fill: "none" }, g);
+        }
+      }
+      // hoeken bij de normaal
+      if (m.aan && m.hoeken) {
+        const boog = (a0, a1, r, kl) => el("polyline", { points: Array.from({ length: 25 }, (_, k) => { const a = a0 + (a1 - a0) * k / 24; return `${r * Math.sin(a)},${r * Math.cos(a)}`; }).join(" "), fill: "none", stroke: kl, "stroke-width": .12 }, L.hoekLaag);
+        const lab = (a, r, t) => { const x = r * Math.sin(a), y = r * Math.cos(a); const tx = el("text", { x, y: y + .4, "text-anchor": "middle", "font-size": 1.1, "font-weight": 700, fill: "#1e2a3a", "paint-order": "stroke", stroke: "#fff", "stroke-width": .25 }, L.hoekLaag); tx.textContent = t; };
+        const t1 = info.th1, deg = (x) => komma((x * 180) / Math.PI, 1) + "°";
+        // inval (boven, links): hoek t1 met de normaal omhoog
+        boog(Math.PI + 0, Math.PI + t1, 3.2, "#1e2a3a"); lab(Math.PI + t1 / 2, 4.6, deg(t1));
+        if (info.stralen.some((s) => s.soort === "terug")) { boog(Math.PI, Math.PI - t1, 3.2, "#1e2a3a"); lab(Math.PI - t1 / 2, 4.6, deg(t1)); }
+        if (info.stralen.some((s) => s.soort === "door")) { boog(0, info.th2, 3.2, "#1e2a3a"); lab(info.th2 / 2, 4.6, deg(info.th2)); }
+      }
+    } else {
+      // prisma's
+      for (const pr of m.prismas) {
+        let e = L.prEls.get(pr);
+        if (!e) {
+          const g = el("g", { style: "cursor:move" }, L.prismaLaag), poly = el("polygon", { "stroke-width": .1 }, g);
+          const knop = el("g", { style: "cursor:alias" }, L.prismaLaag); el("circle", { r: 2.2, fill: "transparent" }, knop); el("circle", { r: .85, fill: "#3fae5a", stroke: "#fff", "stroke-width": .15 }, knop);
+          sleep(g, () => [pr.x, pr.y], (x, y) => { pr.x = x; pr.y = y; }, (p) => wegAlsInKist(pr, p));
+          sleep(knop, () => [0, 0], (x, y, p) => { pr.rot = Math.atan2(p.y - pr.y, p.x - pr.x) + Math.PI / 4; });
+          e = { g, poly, knop }; L.prEls.set(pr, e);
+        }
+        const pts = wereld(pr);
+        e.poly.setAttribute("points", pts.map((p) => p.join(",")).join(" ")); e.poly.setAttribute("fill", stofKleur(m.materiaal.n, donker)); e.poly.setAttribute("stroke", donker ? "#888" : "#4e4fa4"); e.poly.setAttribute("fill-opacity", donker ? 1 : .85);
+        e.knop.setAttribute("transform", `translate(${pr.x + 6.3 * Math.cos(pr.rot - Math.PI / 4)} ${pr.y + 6.3 * Math.sin(pr.rot - Math.PI / 4)})`);
+      }
+      if (m.aan) {
+        info = prismaStralen();
+        const g = el("g", { style: donker ? "mix-blend-mode:screen" : "" }, L.straalLaag);
+        for (const s of info.stralen) el("line", { x1: s.x0, y1: s.y0, x2: s.x1, y2: s.y1, stroke: kleurVan(s.nm), "stroke-width": m.wit ? .2 : .28, "stroke-opacity": clamp(Math.sqrt(s.P) * (m.wit ? .9 : 1), 0, 1), style: donker ? "mix-blend-mode:screen" : "" }, g);
+        if (m.normalen) for (const p of info.snijpunten) el("line", { x1: p.x - p.n[0] * 2, y1: p.y - p.n[1] * 2, x2: p.x + p.n[0] * 2, y2: p.y + p.n[1] * 2, stroke: donker ? "#fff" : "#1e2a3a", "stroke-width": .1, "stroke-dasharray": ".4 .3" }, L.snijLaag);
+      }
+    }
+    // gereedschap
+    L.gb.style.display = m.gradenboog ? "" : "none"; L.gb.setAttribute("transform", `translate(${m.gbPos.x} ${m.gbPos.y})`);
+    L.meter.style.display = intro && m.meter ? "" : "none"; L.meter.setAttribute("transform", `translate(${m.meterPos.x} ${m.meterPos.y})`);
+    L.meterT.textContent = info && intro && m.aan && info.meting != null ? komma(info.meting * 100, 2) + " %" : "–";
+    const meer = m.scherm === "meer";
+    L.snel.style.display = meer && m.snelheid ? "" : "none"; L.snel.setAttribute("transform", `translate(${m.snelPos.x} ${m.snelPos.y - 2.6})`);
+    if (meer && m.snelheid) {
+      const hit = m.aan && info ? straalOp(info.stralen, { x: m.snelPos.x, y: m.snelPos.y }, m.golf ? null : .4) : null;
+      if (hit) { const v = 1 / hit.s.n, dx = hit.s.x1 - hit.s.x0, dy = hit.s.y1 - hit.s.y0, Ls = Math.hypot(dx, dy), ux = dx / Ls, uy = dy / Ls, l = v * 4;
+        L.snelT.textContent = komma(v, 2) + " c";
+        const bx = ux * l, by = uy * l, nx = -uy * .2, ny = ux * .2; L.snelPijl.setAttribute("d", `M ${nx} ${2.6 + ny} L ${bx * .8 + nx} ${2.6 + by * .8 + ny} L ${bx * .8 + nx * 2.5} ${2.6 + by * .8 + ny * 2.5} L ${bx} ${2.6 + by} L ${bx * .8 - nx * 2.5} ${2.6 + by * .8 - ny * 2.5} L ${bx * .8 - nx} ${2.6 + by * .8 - ny} L ${-nx} ${2.6 - ny} Z`); }
+      else { L.snelT.textContent = "?"; L.snelPijl.setAttribute("d", ""); }
+    }
+    L.sensor.style.display = meer && m.sensor ? "" : "none";
+    if (meer && m.sensor) {
+      L.kast.setAttribute("transform", `translate(${m.sensorPos.x} ${m.sensorPos.y})`);
+      m.probes.forEach((p, i) => {
+        L.voelers[i].setAttribute("transform", `translate(${p.x} ${p.y})`);
+        L.draden[i].setAttribute("d", `M ${p.x} ${p.y} C ${p.x} ${p.y + 3} ${m.sensorPos.x + 3 + i * 5} ${m.sensorPos.y + 10} ${m.sensorPos.x + 3 + i * 5} ${m.sensorPos.y + 7.5}`);
+        const tMin = m.t - 4;
+        L.lijnen[i].setAttribute("points", p.data.filter(([t]) => t >= tMin).map(([t, v]) => `${.5 + (t - tMin) / 4 * 12},${4.3 - v * 2.4}`).join(" "));
+      });
+    }
+    // gereedschapskist voor prisma's
+    L.kist.style.display = intro ? "none" : "";
+    if (!intro) {
+      const kh = 5.2, y = z.y1 - kh - 1.7, x0 = z.x0 + .4, bw = Math.min(z.x1 - z.x0 - .8, 56);
+      L.kistAchter.setAttribute("x", x0); L.kistAchter.setAttribute("y", y); L.kistAchter.setAttribute("width", bw); L.kistAchter.setAttribute("height", kh);
+      const ks = Math.min(1, (bw - .6) / (6 * 6.4)); L.kistItems.forEach((g, i) => g.setAttribute("transform", `translate(${x0 + (3.4 + i * 6.4) * ks} ${y + kh / 2}) scale(${ks})`));
+      L.kistT.setAttribute("x", x0 + 39); L.kistT.setAttribute("y", y + kh / 2 + .3);
+      L.kistT.style.display = bw > 55 ? "" : "none"; L.kistAchter.setAttribute("width", bw > 55 ? bw : Math.min(bw, 38.6));
+    }
+    m.info = info;
+  }
+
+  // ---------- bediening ----------
+  function mediumKaart(titel, med, opnieuw) {
+    const k = document.createElement("div"); k.className = "kaart";
+    k.innerHTML = `<h3>${titel}</h3><div class="rij"><select aria-label="${titel}">${STOFFEN.map((s) => `<option value="${s.id}">${s.naam}</option>`).join("")}</select></div>
+      <div class="rij klein"><span>Brekingsindex (n)</span><b></b></div><input type="range" min="1.000293" max="1.6" step="0.001" aria-label="Brekingsindex ${titel}"><div class="streepjes"><span>lucht</span><span>water</span><span>glas</span><span>1,6</span></div>`;
+    const sel = k.querySelector("select"), inp = k.querySelector("input"), out = k.querySelector("b"), st = k.querySelector(".streepjes");
+    const toon = () => { const s = STOFFEN.find((x) => x.id === med.id); sel.value = med.id; out.textContent = s.myst ? "?" : komma(med.n, 3); inp.value = Math.min(1.6, med.n); inp.disabled = !!s.myst; inp.classList.toggle("verborgen", !!s.myst); st.classList.toggle("verborgen", !!s.myst); };
+    sel.onchange = () => { const s = STOFFEN.find((x) => x.id === sel.value); med.id = s.id; if (s.n) med.n = s.n; toon(); opnieuw(); };
+    inp.oninput = () => { med.n = +inp.value; const s = STOFFEN.find((x) => !x.myst && x.n && Math.abs(x.n - med.n) < 0.0006); med.id = s ? s.id : "eigen"; if (s) med.n = s.n; toon(); opnieuw(); };
+    toon(); return k;
+  }
+  function vink(tekst, sleutel, extra) { const l = document.createElement("label"); l.className = "vink"; l.innerHTML = `<input type="checkbox">${tekst}`; const i = l.querySelector("input"); i.checked = m[sleutel]; i.onchange = () => { m[sleutel] = i.checked; extra && extra(); teken(); }; return l; }
+  function segment(opties, sleutel, extra) { const s = document.createElement("div"); s.className = "seg"; s.style.boxShadow = "none"; s.style.background = "var(--bg)"; for (const [w, t] of opties) { const b = document.createElement("button"); b.textContent = t; b.setAttribute("aria-pressed", m[sleutel] === w); b.onclick = () => { m[sleutel] = w; s.querySelectorAll("button").forEach((x, i) => x.setAttribute("aria-pressed", opties[i][0] === w)); extra && extra(); teken(); }; s.appendChild(b); } return s; }
+  function golflengteKaart() {
+    const k = document.createElement("div"); k.className = "kaart";
+    k.innerHTML = `<div class="rij klein"><span>Golflengte</span><b></b></div><input type="range" min="380" max="700" step="1" aria-label="Golflengte">`;
+    const inp = k.querySelector("input"), out = k.querySelector("b");
+    inp.style.setProperty("--spoor", `linear-gradient(90deg,${[380, 420, 460, 500, 540, 580, 620, 660, 700].map(kleurVan).join(",")})`);
+    const toon = () => { inp.value = m.golflengte; out.textContent = m.golflengte + " nm"; out.style.color = "#1e2a3a"; };
+    inp.oninput = () => { m.golflengte = +inp.value; toon(); m.probes.forEach((p) => p.data = []); teken(); };
+    toon(); return k;
+  }
+  function bouwPaneel() {
+    const p = $("paneel"); p.innerHTML = ""; document.querySelector(".stage > .tijd")?.remove();
+    if (m.scherm !== "prisma") {
+      p.appendChild(mediumKaart("Bovenste stof", m.boven, teken));
+      p.appendChild(mediumKaart("Onderste stof", m.onder, teken));
+      const k = document.createElement("div"); k.className = "kaart"; p.appendChild(k);
+      k.appendChild(segment([[false, "Straal"], [true, "Golf"]], "golf", () => { if (m.golf) m.hoek = Math.min(m.hoek, 3.0194); bouwPaneel(); }));
+      const v = document.createElement("div"); v.className = "vinken"; k.appendChild(v);
+      v.append(vink("Normaal", "normaal"), vink("Hoeken", "hoeken"), vink("Gradenboog", "gradenboog"), vink("Lichtsterkte", "meter"));
+      if (m.scherm === "meer") { v.append(vink("Snelheid", "snelheid"), vink("Golfsensor", "sensor", () => m.probes.forEach((q) => q.data = []))); p.insertBefore(golflengteKaart(), k); }
+      if (m.golf || (m.scherm === "meer" && m.sensor)) {
+        const t = document.createElement("div"); t.className = "kaart tijd"; t.style.cssText = "position:absolute;left:8px;bottom:8px;z-index:2"; $("stage").appendChild(t);
+        const sp = document.createElement("button"); sp.className = "knop"; sp.textContent = m.speelt ? "❚❚" : "▶"; sp.setAttribute("aria-label", m.speelt ? "Pauze" : "Speel");
+        const st = document.createElement("button"); st.className = "knop"; st.textContent = "▸|"; st.title = "Eén stap"; st.disabled = m.speelt;
+        sp.onclick = () => { m.speelt = !m.speelt; bouwPaneel(); }; st.onclick = () => { stapTijd(1 / 30); teken(); };
+        t.append(sp, st, segment([[1, "Normaal"], [0.5, "Vertraagd"]], "snel"));
+      }
+    } else {
+      const k = document.createElement("div"); k.className = "kaart"; p.appendChild(k);
+      k.appendChild(segment([[false, "Eén kleur"], [true, "Wit licht"]], "wit", bouwPaneel));
+      if (!m.wit) k.appendChild(golflengteKaart());
+      k.appendChild(segment([[false, "Eén straal"], [true, "Meerdere stralen"]], "meerdere"));
+      const v = document.createElement("div"); v.className = "vinken"; k.appendChild(v);
+      v.append(vink("Normaal", "normalen"), vink("Terugkaatsingen", "terug"), vink("Gradenboog", "gradenboog"));
+      p.appendChild(mediumKaart("Omgeving", m.omgeving, teken));
+      p.appendChild(mediumKaart("Voorwerpen", m.materiaal, teken));
+    }
+  }
+  function stapTijd(dt) {
+    m.t += dt;
+    if (m.scherm === "meer" && m.sensor && m.info) m.probes.forEach((p) => {
+      const hit = m.aan ? straalOp(m.info.stralen, p, null) : null;
+      const v = hit ? Math.sqrt(hit.s.P) * Math.cos(faseOp(hit.s, hit.d, m.info.nm)) : 0;
+      p.data.push([m.t, v]); while (p.data.length && p.data[0][0] < m.t - 4.2) p.data.shift();
+    });
+  }
+  function kies(sel, attr, waarde) { document.querySelectorAll(sel).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset[attr] === String(waarde)))); }
+  function naarScherm(s) { standaard(s); kies("[data-scherm]", "scherm", s); if (s === "prisma") { m.prismas.push({ vorm: "driehoek", x: 0, y: 0, rot: 0 }); m.laser.x = Math.max(-20, zichtbaar().x0 + 12); } bouwPaneel(); teken(); }
+  document.querySelectorAll("[data-scherm]").forEach((b) => b.onclick = () => naarScherm(b.dataset.scherm));
+  $("alles").onclick = () => naarScherm(m.scherm);
+  new ResizeObserver(() => { const r = svg.getBoundingClientRect(); svg.setAttribute("viewBox", r.width < r.height * 0.9 ? `-16 ${-H / 2} 32 ${H}` : `${-W / 2} ${-H / 2} ${W} ${H}`); m && teken(); }).observe(svg);
+
+  bouwScene(); naarScherm("intro");
+  let vorige = performance.now();
+  function lus(t) {
+    const dt = Math.min(0.05, (t - vorige) / 1000); vorige = t;
+    const loopt = m.scherm !== "prisma" && m.aan && m.speelt && (m.golf || (m.scherm === "meer" && m.sensor));
+    if (loopt) { stapTijd(dt * m.snel); teken(); }
+    requestAnimationFrame(lus);
+  }
+  requestAnimationFrame(lus);
+  window.__breking = () => m;
+
+  // ---- klein venster: bediening naar een uitklaplade, zodat de tekening minstens ~55% van de hoogte krijgt ----
+  (() => {
+    const lade = document.createElement("div"); lade.id = "lade"; document.body.appendChild(lade);
+    const knop = document.createElement("button"); knop.id = "ladeKnop"; knop.className = "knop"; knop.textContent = "Instellingen"; knop.setAttribute("aria-expanded", "false");
+    let kop = document.querySelector(".kop");
+    if (!kop) { kop = document.createElement("div"); kop.className = "kop ladekop"; document.querySelector(".wrap").prepend(kop); }
+    kop.appendChild(knop);
+    const delen = [...document.querySelectorAll("[data-lade]")].map((n) => ({ n, ouder: n.parentNode, na: n.nextSibling }));
+    const stage = document.querySelector(".stage");
+    const zet = (aan) => {
+      document.body.classList.toggle("compact", aan);
+      if (aan) { delen.forEach(({ n }) => lade.appendChild(n)); }
+      else { document.body.classList.remove("open"); knop.setAttribute("aria-expanded", "false"); delen.forEach(({ n, ouder, na }) => ouder.insertBefore(n, na && na.parentNode === ouder ? na : null)); }
+    };
+    knop.onclick = () => { const o = document.body.classList.toggle("open"); knop.setAttribute("aria-expanded", o); knop.textContent = o ? "Sluiten" : "Instellingen"; lade.style.maxHeight = `calc(100% - ${kop.getBoundingClientRect().bottom + 12}px)`; };
+    let bezig = false;
+    const meet = () => {
+      if (bezig) return; bezig = true;
+      const was = document.body.classList.contains("compact");
+      if (was) zet(false);
+      const klein = stage.clientHeight < innerHeight * 0.55 || delen.some(({ n }) => n.scrollHeight > n.clientHeight + 2);
+      zet(klein); if (klein && was) {}
+      knop.textContent = document.body.classList.contains("open") ? "Sluiten" : "Instellingen";
+      requestAnimationFrame(() => bezig = false);
+    };
+    lade.addEventListener("pointerdown", (e) => { if (e.target.closest(".item")) { document.body.classList.remove("open"); knop.textContent = "Instellingen"; } });
+    addEventListener("resize", meet); meet();
+    new ResizeObserver(() => { if (!document.body.classList.contains("compact")) meet(); }).observe(stage);
+    const mo = new MutationObserver(() => { if (!document.body.classList.contains("compact")) requestAnimationFrame(meet); }); delen.forEach(({ n }) => mo.observe(n, { childList: true, subtree: true }));
+  })();
+})();
+</script>
+</body>
+</html>
