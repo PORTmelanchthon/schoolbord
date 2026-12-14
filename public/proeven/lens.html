@@ -265,9 +265,11 @@
       // lichtvlek op het scherm: kegel tussen de randstralen van de lens
       if (metLamp && bereikt) {
         const ys = [m.d / 2 * .999, -m.d / 2 * .999].map((h) => { const P = { x: 0, y: h }; let ux = P.x - I.x, uy = P.y - I.y; const l = Math.hypot(ux, uy) || 1; ux /= l; uy /= l; if (ux < 0) { ux = -ux; uy = -uy; } if (!isFinite(I.x) || Math.abs(I.x) > 1e6) { ux = 1; uy = 0; } return P.y + uy * (m.scherm2.x / ux); });
-        const top = Math.max(...ys), bot = Math.min(...ys), hgt = Math.max(1, top - bot), cy = (top + bot) / 2;
+        let top = Math.max(...ys), bot = Math.min(...ys); const cy = (top + bot) / 2, MIN = 4; // lamp is geen punt: vlek nooit kleiner dan 4 cm
+        if (top - bot < MIN) { top = cy + MIN / 2; bot = cy - MIN / 2; }
+        const hgt = top - bot;
         const zicht = Math.min(top, 70) > Math.max(bot, -70);
-        if (zicht) { const t2 = Math.min(top, 70), b2 = Math.max(bot, -70); L.vlek.style.display = ""; L.vlek.setAttribute("cx", m.scherm2.x); L.vlek.setAttribute("cy", sv((t2 + b2) / 2)); L.vlek.setAttribute("rx", 3); L.vlek.setAttribute("ry", (t2 - b2) / 2); L.vlek.setAttribute("fill-opacity", clamp(m.d / hgt, .15, 1)); }
+        if (zicht) { const t2 = Math.min(top, 70), b2 = Math.max(bot, -70); L.vlek.style.display = ""; L.vlek.setAttribute("cx", m.scherm2.x); L.vlek.setAttribute("cy", sv((t2 + b2) / 2)); L.vlek.setAttribute("rx", 3); L.vlek.setAttribute("ry", (t2 - b2) / 2); L.vlek.setAttribute("fill-opacity", clamp(Math.sqrt(MIN / hgt), .15, 1)); } // kleinere vlek = feller
       }
     }
     if (!m.licht) bereikt = false;
@@ -299,7 +301,8 @@
     // getallen
     const uit = $("getallen");
     if (uit) uit.innerHTML = m.scherm === "lens"
-      ? `v = ${komma(-O.x, 0)} cm · b = ${Math.abs(I.b) > 1e5 ? "∞" : komma(I.b, 0) + " cm"}<br>N = ${Math.abs(I.N) > 1e3 ? "∞" : komma(I.N, 2)}`
+      ? (Math.abs(I.b) > 1e5 ? `v = ${komma(-O.x, 0)} cm · b = ∞<br>geen beeld (voorwerp in F)`
+      : `v = ${komma(-O.x, 0)} cm · b = ${komma(Math.abs(I.b), 0)} cm<br>N = ${komma(Math.abs(I.N), 2)} · ${I.virtueel ? "virtueel, rechtop" : "reëel, omgekeerd"}`)
       : `v = ${komma(-O.x, 0)} cm · b = ${komma(-O.x, 0)} cm (achter de spiegel)`;
   }
 
