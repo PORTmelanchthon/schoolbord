@@ -9,6 +9,7 @@ import { GEBIEDEN, HOOFDSTAD, KAARTTYPEN, PROV_HOOFDSTAD, inBox, landNaam, volge
 import { playSound } from "../audio";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useKaartGebaren } from "@/sb/gebaren";
 
 interface Gebiedsdeel { id: string; naam: string; hoofdstad?: string | undefined; f: Feature<Geometry> }
 
@@ -91,8 +92,7 @@ export function Kaarten({ data, update }: WidgetProps) {
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
-      const r = el.getBoundingClientRect();
-      const px = ((e.clientX - r.left) / r.width) * W, py = ((e.clientY - r.top) / r.height) * H;
+      const [px, py] = gebaren.punt(e.clientX, e.clientY);
       const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1);
       zoomOm(px, py, Math.exp(-dy * 0.002));
     };
@@ -103,24 +103,21 @@ export function Kaarten({ data, update }: WidgetProps) {
     const v = viewRef.current;
     const k = Math.min(12, Math.max(1, v.k * f));
     const q = k / v.k;
-    setView({ k, x: px - (px - v.x) * q, y: py - (py - v.y) * q });
+    zetView({ k, x: px - (px - v.x) * q, y: py - (py - v.y) * q });
   };
+  // Niet verder schuiven dan dat er nog kaart in beeld blijft (een kwart van het vak mag leeg).
+  const zetView = (v: { k: number; x: number; y: number }) => {
+    const mx = W * 0.25, my = H * 0.25;
+    const n = { k: v.k, x: Math.min(mx, Math.max(W * (1 - v.k) - mx, v.x)), y: Math.min(my, Math.max(H * (1 - v.k) - my, v.y)) };
+    viewRef.current = n;
+    setView(n);
+  };
+  // Slepen met één vinger of de muis, knijpen en schuiven met twee vingers; de kaart blijft precies onder de vingers.
+  const gebaren = useKaartGebaren({ svg: svgRef, W, H, pas: "meet", kMin: 1, kMax: 12, view: () => viewRef.current, zet: zetView });
 
-  const sleep = useRef<{ x: number; y: number; vx: number; vy: number; moved: boolean } | null>(null);
-  const down = (e: React.PointerEvent) => { sleep.current = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y, moved: false }; };
-  const move = (e: React.PointerEvent) => {
-    const s = sleep.current;
-    if (!s || !svgRef.current) return;
-    const dx = e.clientX - s.x, dy = e.clientY - s.y;
-    if (!s.moved && Math.hypot(dx, dy) < 5) return;
-    if (!s.moved) { s.moved = true; (e.currentTarget as Element).setPointerCapture(e.pointerId); }
-    const r = svgRef.current.getBoundingClientRect();
-    setView((v) => ({ ...v, x: s.vx + (dx / r.width) * W, y: s.vy + (dy / r.height) * H }));
-  };
-  const up = () => { setTimeout(() => (sleep.current = null), 0); };
 
   const klik = (d: Gebiedsdeel) => {
-    if (sleep.current?.moved) return;
+    if (gebaren.bewogen()) return;
     if (quiz && quiz.vraag) {
       const ok = d.id === quiz.vraag;
       playSound(ok ? "goed" : "fout", 0.5);
@@ -171,7 +168,7 @@ export function Kaarten({ data, update }: WidgetProps) {
         {fout && <div className="absolute inset-0 flex items-center justify-center text-sm font-semibold text-destructive">Kaart kon niet laden.</div>}
         {delen && (
           <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" className="h-full w-full cursor-grab touch-none select-none active:cursor-grabbing"
-            onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} role="img" aria-label="Kaart">
+            {...gebaren.handlers} role="img" aria-label="Kaart">
             <g transform={`translate(${view.x} ${view.y}) scale(${view.k})`}>
               {type === "natuurkundig" && <path d={path(geoGraticule10()) ?? ""} fill="none" stroke="var(--sb-map-raster)" strokeWidth={0.6 / view.k} />}
               {delen.map((d) => (
@@ -181,8 +178,13 @@ export function Kaarten({ data, update }: WidgetProps) {
                 </path>
               ))}
               {namen && !quiz && zichtbaar.map((d) => {
-                const c = path.centroid(d.f);
-                const [[x0, y0], [x1, y1]] = path.bounds(d.f);
+                // Naam op het grootste deel van het land (anders trekt bv. Svalbard Noorwegen de zee in).
+                const g = d.f.geometry as { type: string; coordinates: unknown[] } | null;
+                const hoofd = g?.type === "MultiPolygon"
+                  ? g.coordinates.map((c) => ({ type: "Polygon", coordinates: c }) as never).reduce((a, b) => (path.area(b) > path.area(a) ? b : a))
+                  : d.f;
+                const c = path.centroid(hoofd);
+                const [[x0, y0], [x1, y1]] = path.bounds(hoofd);
                 if (!Number.isFinite(c[0]) || (x1 - x0) * view.k < 28 || (y1 - y0) * view.k < 12) return null;
                 return <text key={d.id} x={c[0]} y={c[1]} textAnchor="middle" dominantBaseline="middle" fontSize={labelGrootte} fontWeight={700}
                   fill="var(--sb-map-tekst)" stroke="var(--sb-map-halo)" strokeWidth={2.5 / view.k} paintOrder="stroke" pointerEvents="none">{d.naam}</text>;
