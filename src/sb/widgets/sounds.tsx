@@ -21,15 +21,15 @@ export function Geluiden({ data, update }: WidgetProps) {
             className={cn("rounded-full px-3 py-1 text-xs font-semibold transition", groep === g ? "bg-primary text-primary-foreground" : "bg-muted hover:bg-muted/70")}>{g}</button>
         ))}
       </div>
-      <div className="grid min-h-0 flex-1 auto-rows-[minmax(76px,1fr)] content-start gap-2 overflow-auto" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(92px, 1fr))" }}>
+      <div className="grid min-h-0 flex-1 auto-rows-[minmax(76px,1fr)] content-start gap-2 overflow-auto" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(clamp(92px, 14cqi, 260px), 1fr))" }}>
         {lijst.map((s) => (
           <button key={s.id}
             onClick={() => { playSound(s.id, vol); setActief(s.id); setTimeout(() => setActief((a) => (a === s.id ? null : a)), 600); }}
-            className={cn("group relative flex min-h-[72px] flex-col items-center justify-center gap-1 overflow-hidden rounded-2xl p-1 text-center transition active:scale-[.98]",
+            className={cn("group @container relative flex min-h-[72px] flex-col items-center justify-center gap-1 overflow-hidden rounded-2xl p-1 text-center transition active:scale-[.98]",
               actief === s.id && "sb-pop")}
             style={{ background: `${s.kleur}1a` }}>
-            <span className="text-[clamp(1.5rem,6cqmin,5rem)] leading-none transition group-hover:scale-110">{s.emoji}</span>
-            <span className="text-xs font-semibold text-foreground">{s.label}</span>
+            <span className="text-[clamp(1.5rem,32cqi,5rem)] leading-none transition group-hover:scale-110">{s.emoji}</span>
+            <span className="max-w-full px-0.5 text-[clamp(0.7rem,12.5cqi,1.6rem)] font-semibold leading-tight text-foreground [overflow-wrap:anywhere]">{s.label}</span>
           </button>
         ))}
       </div>

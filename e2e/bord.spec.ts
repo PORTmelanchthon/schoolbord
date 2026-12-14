@@ -49,3 +49,15 @@ test("Menselijk lichaam opent met stelselknoppen en laadt het model", async ({ p
   await expect(page.getByRole("button", { name: "Voortplanting" })).toBeVisible();
   expect(kapot, kapot.join("\n")).toEqual([]);
 });
+
+test("Verjaardag: leeftijd aanpassen en kaarsjes uitblazen", async ({ page }) => {
+  await page.goto("./");
+  await page.getByRole("button", { name: "Widgets" }).first().click();
+  await page.getByRole("button", { name: /^Verjaardag/ }).first().click();
+  await expect(page.locator("[data-kaars]")).toHaveCount(13);
+  await page.getByRole("button", { name: "Ouder" }).click();
+  await expect(page.locator("[data-kaars]")).toHaveCount(14);
+  const raak = await page.locator('[data-kaars="12"] [data-raak]').boundingBox();
+  await page.mouse.click(raak!.x + raak!.width / 2, raak!.y + raak!.height / 2);
+  await expect(page.locator("[data-brandt]")).toHaveCount(13);
+});
