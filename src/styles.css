@@ -546,3 +546,16 @@ button.sb-chip:hover { background: color-mix(in oklab, var(--muted) 70%, var(--c
 .sb-kopbalk > .sb-chip { background: transparent; }
 @media (max-width:620px) { .sb-kopbalk { padding-left: 0; } .sb-kopbalk .sb-logo-vlak { padding: 0 24px 0 8px; clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%); } .sb-kopbalk .sb-logo-vlak img { height: 30px !important; max-width: 84px !important; } }
 @media (max-width:639px) { .sb-kopbalk { height: calc(64px + env(safe-area-inset-top)); } }
+
+/* Schoolkiezer past ook op een liggende telefoon: compacte tegels bij weinig hoogte, en nooit hoger dan het scherm. */
+.sb-schoolkiezer { max-height: calc(100dvh / var(--sb-zoom, 1) - 90px); }
+@media (max-height: 560px) {
+  .sb-schoolkiezer > .grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .sb-schoolkiezer > .grid > button > span:first-child { height: 2.25rem; }
+  .sb-schoolkiezer > .grid > button > span:nth-child(2) { padding-block: 2px; font-size: 11px; }
+  .sb-schoolkiezer { width: min(44rem, calc(100vw - 16px)); }
+}
+@media (min-width: 621px) { .sb-kopbalk .sb-logo-vlak { min-width: 13rem; } }
+@media (max-width: 620px) { .sb-kopbalk .sb-logo-vlak img { height: 36px !important; max-width: 112px !important; } }
+.sb-logo-acties > button { width: auto; flex: 1 1 auto; }
+@media (max-height: 560px) { .sb-schoolkiezer > p { display: none; } }

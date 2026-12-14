@@ -213,9 +213,9 @@ export function Header() {
       </div></div>
 
       {logoOpen && <Popover anchor={logoBtn.current} onClose={() => setLogoOpen(false)}>
-        <div className="flex w-[34rem] max-w-full flex-col gap-1 text-sm" role="dialog" aria-label="School kiezen">
+        <div className="sb-schoolkiezer flex w-[34rem] max-w-full flex-col gap-1 overflow-y-auto text-sm" role="dialog" aria-label="School kiezen">
           <p className="px-1 pb-1 font-semibold">Welke school?</p>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <div className="grid grid-cols-3 gap-2">
             {SCHOLEN.map((sc) => { const on = schoolId === sc.id; return (
               <button key={sc.id} type="button" aria-pressed={on} onClick={() => { useBoard.getState().setSchool(sc.id); setLogoOpen(false); }}
                 className={cn("relative flex flex-col overflow-hidden rounded-xl border-2 text-left transition hover:shadow-md", on ? "border-[color:var(--tint)]" : "border-border hover:border-[color:var(--tint)]")}
@@ -230,9 +230,9 @@ export function Header() {
           </div>
           <p className="px-1 pt-1 text-xs text-muted-foreground">Logo, kleuren en achtergrond passen zich aan.</p>
           <div className="my-1 h-px bg-border" />
-          <MenuItem icon={ImagePlus} onClick={() => { setLogoOpen(false); if (settings.logo && settings.school !== "eigen") setSettings({ school: "eigen", logoZichtbaar: true }); else logoInput.current?.click(); }}>{settings.logo ? "Eigen logo gebruiken" : "Eigen logo uploaden…"}</MenuItem>
+          <div className="sb-logo-acties flex flex-wrap gap-x-1"><MenuItem icon={ImagePlus} onClick={() => { setLogoOpen(false); if (settings.logo && settings.school !== "eigen") setSettings({ school: "eigen", logoZichtbaar: true }); else logoInput.current?.click(); }}>{settings.logo ? "Eigen logo gebruiken" : "Eigen logo uploaden…"}</MenuItem>
           {settings.logo && <MenuItem icon={Trash2} onClick={() => { setSettings({ logo: null, school: DEFAULT_SCHOOL }); setLogoOpen(false); }}>Eigen logo verwijderen</MenuItem>}
-          <MenuItem icon={settings.logoZichtbaar ? EyeOff : Eye} onClick={() => { setSettings({ logoZichtbaar: !settings.logoZichtbaar }); setLogoOpen(false); }}>{settings.logoZichtbaar ? "Logo verbergen" : "Logo tonen"}</MenuItem>
+          <MenuItem icon={settings.logoZichtbaar ? EyeOff : Eye} onClick={() => { setSettings({ logoZichtbaar: !settings.logoZichtbaar }); setLogoOpen(false); }}>{settings.logoZichtbaar ? "Logo verbergen" : "Logo tonen"}</MenuItem></div>
         </div>
       </Popover>}
 
