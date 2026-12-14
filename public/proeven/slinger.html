@@ -75,6 +75,17 @@
     .paneel .kaart{flex:1 1 12em}
     .energie{width:clamp(8em,34%,13em)}
   }
+
+  /* klein venster (bv. halve widget): tekening voorrang, bediening in een uitklaplade */
+  #ladeKnop{display:none}
+  body.compact #ladeKnop{display:inline-flex;align-items:center}
+  body.compact{--fs:clamp(11px,min(1.5vw,2.6vh),15px)}
+  body.compact .seg button,body.compact .knop{min-height:32px;padding:0 .55em}
+  #lade{display:none;position:fixed;left:6px;right:6px;bottom:6px;z-index:20;flex-direction:column;gap:6px;padding:6px;background:var(--bg);border-radius:14px;box-shadow:0 6px 24px rgba(15,30,60,.25);overflow:auto;font-size:var(--fs)}
+  body.compact.open #lade{display:flex}
+  #lade>*{flex:none}
+  #lade .paneel{width:auto;flex-direction:row;flex-wrap:wrap;overflow:visible}
+  #lade .paneel .kaart{flex:1 1 12em}
 </style>
 </head>
 <body>
@@ -89,7 +100,7 @@
       <button data-aantal="1" aria-pressed="true">1 slinger</button>
       <button data-aantal="2" aria-pressed="false">2 slingers</button>
     </div>
-    <div class="rechts"><button class="knop" id="alles">Alles opnieuw</button></div>
+    <div data-lade class="rechts"><button class="knop" id="alles">Alles opnieuw</button></div>
   </div>
   <div class="midden">
     <div class="stage" id="stage">
@@ -102,9 +113,9 @@
       </div>
       <div class="bron">Naar PhET, <a href="https://phet.colorado.edu/nl/simulations/pendulum-lab" target="_blank" rel="noopener">Slinger lab</a> · CC BY 4.0</div>
     </div>
-    <div class="paneel" id="paneel"></div>
+    <div data-lade class="paneel" id="paneel"></div>
   </div>
-  <div class="onder">
+  <div data-lade class="onder">
     <div class="kaart vinken">
       <label class="vink"><input type="checkbox" id="vLat">Meetlat</label>
       <label class="vink"><input type="checkbox" id="vChrono">Chronometer</label>
@@ -435,8 +446,8 @@
     }
     const k = document.createElement("div"); k.className = "kaart"; p.appendChild(k);
     const lab = m.scherm === "lab";
-    const gr = regelaar(k, { naam: "Valversnelling", min: 0, max: 25, stap: lab ? 0.01 : 0.5, eenheid: "m/s²", dec: 2, kleur: "#0aa3bd", rand: lab ? null : ["Geen", "Veel"],
-      waarde: () => m.g, zonderWaarde: () => !lab || m.hemel === "Planeet X",
+    const gr = regelaar(k, { naam: "Valversnelling", min: 0, max: 25, stap: lab ? 0.01 : 0.5, eenheid: "m/s²", dec: 2, kleur: "#0aa3bd", rand: m.scherm === "intro" ? ["Geen", "Veel"] : null,
+      waarde: () => m.g, zonderWaarde: () => m.scherm === "intro" || m.hemel === "Planeet X",
       zet: (v) => { m.g = v; const h = HEMEL.find(([, gg]) => gg === v); m.hemel = h ? h[0] : "Zelf te kiezen"; if (m.hemel === "Zelf te kiezen") m.eigenG = v; sel.value = m.hemel; vraag.classList.toggle("verborgen", m.hemel !== "Planeet X"); m.s.forEach((s) => { afgeleid(s); wisSpoor(s); }); m.pt.loopt = false; m.pt.t = 0; } });
     regelaars.push(gr);
     const vraag = document.createElement("div"); vraag.className = "vraag"; vraag.textContent = "Hoe groot is de valversnelling?"; k.appendChild(vraag);
@@ -495,6 +506,32 @@
   }
   requestAnimationFrame(lus);
   window.__slinger = () => m; // voor tests
+
+  // ---- klein venster: bediening naar een uitklaplade, zodat de tekening minstens ~55% van de hoogte krijgt ----
+  (() => {
+    const lade = document.createElement("div"); lade.id = "lade"; document.body.appendChild(lade);
+    const knop = document.createElement("button"); knop.id = "ladeKnop"; knop.className = "knop"; knop.textContent = "Instellingen"; knop.setAttribute("aria-expanded", "false");
+    const kop = document.querySelector(".kop"); kop.appendChild(knop);
+    const delen = [...document.querySelectorAll("[data-lade]")].map((n) => ({ n, ouder: n.parentNode, na: n.nextSibling }));
+    const stage = document.querySelector(".stage");
+    const zet = (aan) => {
+      document.body.classList.toggle("compact", aan);
+      if (aan) { delen.forEach(({ n }) => lade.appendChild(n)); }
+      else { document.body.classList.remove("open"); knop.setAttribute("aria-expanded", "false"); delen.forEach(({ n, ouder, na }) => ouder.insertBefore(n, na && na.parentNode === ouder ? na : null)); }
+    };
+    knop.onclick = () => { const o = document.body.classList.toggle("open"); knop.setAttribute("aria-expanded", o); knop.textContent = o ? "Sluiten" : "Instellingen"; lade.style.maxHeight = `calc(100% - ${kop.getBoundingClientRect().bottom + 12}px)`; };
+    let bezig = false;
+    const meet = () => {
+      if (bezig) return; bezig = true;
+      const was = document.body.classList.contains("compact");
+      if (was) zet(false);
+      const klein = stage.clientHeight < innerHeight * 0.55;
+      zet(klein); if (klein && was) {}
+      knop.textContent = document.body.classList.contains("open") ? "Sluiten" : "Instellingen";
+      requestAnimationFrame(() => bezig = false);
+    };
+    addEventListener("resize", meet); meet();
+  })();
 })();
 </script>
 </body>

@@ -64,6 +64,20 @@
     .bron{display:none}
     .rechts{margin-left:0}
   }
+
+  /* klein venster (bv. halve widget): tekening voorrang, bediening in een uitklaplade */
+  #ladeKnop{display:none}
+  .ladekop{display:none!important}
+  body.compact .ladekop{display:flex!important;justify-content:flex-end}
+  body.compact #ladeKnop{display:inline-flex;align-items:center}
+  body.compact{--fs:clamp(11px,min(1.5vw,2.6vh),15px)}
+  body.compact .seg button,body.compact .knop{min-height:32px;padding:0 .55em}
+  body.compact .kop{flex-wrap:nowrap;overflow:hidden}
+  #lade{display:none;position:fixed;left:6px;right:6px;bottom:6px;z-index:20;flex-direction:column;gap:6px;padding:6px;background:var(--bg);border-radius:14px;box-shadow:0 6px 24px rgba(15,30,60,.25);overflow:auto;font-size:var(--fs)}
+  body.compact.open #lade{display:flex}
+  #lade>*{flex:none}
+  #lade .paneel{width:auto;flex-direction:row;flex-wrap:wrap;overflow:visible}
+  #lade .paneel .kaart{flex:1 1 12em}
 </style>
 </head>
 <body>
@@ -74,14 +88,14 @@
       <button class="tab" role="tab" data-scherm="vergelijk" aria-selected="false">Vergelijk</button>
       <button class="tab" role="tab" data-scherm="mysterie" aria-selected="false">Mysterie</button>
     </div>
-    <div class="rechts">
+    <div data-lade class="rechts">
       <label class="vink"><input type="checkbox" id="toonMassa" checked>Massa tonen</label>
       <button class="knop" id="opnieuw">Opnieuw</button>
     </div>
   </div>
   <div class="hoofd">
     <div class="stage"><svg id="svg" role="img" aria-label="Bak met water en blokken die je kunt slepen"></svg></div>
-    <div class="paneel" id="paneel"></div>
+    <div data-lade class="paneel" id="paneel"></div>
   </div>
 </div>
 <script>
@@ -426,6 +440,35 @@
     requestAnimationFrame(lus);
   }
   requestAnimationFrame(lus);
+
+  // ---- klein venster: bediening naar een uitklaplade, zodat de tekening minstens ~55% van de hoogte krijgt ----
+  (() => {
+    const lade = document.createElement("div"); lade.id = "lade"; document.body.appendChild(lade);
+    const knop = document.createElement("button"); knop.id = "ladeKnop"; knop.className = "knop"; knop.textContent = "Instellingen"; knop.setAttribute("aria-expanded", "false");
+    let kop = document.querySelector(".kop");
+    if (!kop) { kop = document.createElement("div"); kop.className = "kop ladekop"; document.querySelector(".wrap").prepend(kop); }
+    kop.appendChild(knop);
+    const delen = [...document.querySelectorAll("[data-lade]")].map((n) => ({ n, ouder: n.parentNode, na: n.nextSibling }));
+    const stage = document.querySelector(".stage");
+    const zet = (aan) => {
+      document.body.classList.toggle("compact", aan);
+      if (aan) { delen.forEach(({ n }) => lade.appendChild(n)); }
+      else { document.body.classList.remove("open"); knop.setAttribute("aria-expanded", "false"); delen.forEach(({ n, ouder, na }) => ouder.insertBefore(n, na && na.parentNode === ouder ? na : null)); }
+    };
+    knop.onclick = () => { const o = document.body.classList.toggle("open"); knop.setAttribute("aria-expanded", o); knop.textContent = o ? "Sluiten" : "Instellingen"; lade.style.maxHeight = `calc(100% - ${kop.getBoundingClientRect().bottom + 12}px)`; };
+    let bezig = false;
+    const meet = () => {
+      if (bezig) return; bezig = true;
+      const was = document.body.classList.contains("compact");
+      if (was) zet(false);
+      const klein = stage.clientHeight < innerHeight * 0.55;
+      zet(klein); if (klein && was) {}
+      knop.textContent = document.body.classList.contains("open") ? "Sluiten" : "Instellingen";
+      requestAnimationFrame(() => bezig = false);
+    };
+    lade.addEventListener("pointerdown", (e) => { if (e.target.closest(".item")) { document.body.classList.remove("open"); knop.textContent = "Instellingen"; } });
+    addEventListener("resize", meet); meet();
+  })();
 })();
 </script>
 </body>

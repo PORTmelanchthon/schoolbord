@@ -39,6 +39,20 @@
   :focus-visible{outline:3px solid color-mix(in oklab,var(--acc) 40%,white);outline-offset:1px}
   .bron{position:absolute;left:8px;bottom:4px;font-size:max(11px,calc(var(--fs)*.55));color:var(--zacht)}
   .bron a{color:inherit}
+
+  /* klein venster (bv. halve widget): tekening voorrang, bediening in een uitklaplade */
+  #ladeKnop{display:none}
+  .ladekop{display:none!important}
+  body.compact .ladekop{display:flex!important;justify-content:flex-end}
+  body.compact #ladeKnop{display:inline-flex;align-items:center}
+  body.compact{--fs:clamp(11px,min(1.5vw,2.6vh),15px)}
+  body.compact .seg button,body.compact .knop{min-height:32px;padding:0 .55em}
+  body.compact .kop{flex-wrap:nowrap;overflow:hidden}
+  #lade{display:none;position:fixed;left:6px;right:6px;bottom:6px;z-index:20;flex-direction:column;gap:6px;padding:6px;background:var(--bg);border-radius:14px;box-shadow:0 6px 24px rgba(15,30,60,.25);overflow:auto;font-size:var(--fs)}
+  body.compact.open #lade{display:flex}
+  #lade>*{flex:none}
+  #lade .paneel{width:auto;flex-direction:row;flex-wrap:wrap;overflow:visible}
+  #lade .paneel .kaart{flex:1 1 12em}
 </style>
 </head>
 <body>
@@ -47,7 +61,7 @@
     <svg id="svg" role="img" aria-label="Twee bollen die elkaar aantrekken"></svg>
     <div class="bron">Naar PhET, <a href="https://phet.colorado.edu/nl/simulations/gravity-force-lab-basics" target="_blank" rel="noopener">Gravitatiekracht lab</a> · CC BY 4.0</div>
   </div>
-  <div class="onder">
+  <div data-lade class="onder">
     <div class="kaart massa"><span class="naam" style="color:var(--m1)">Massa 1</span><div class="teller"><button data-m="0" data-d="-1" aria-label="Massa 1 kleiner">−</button><b id="w0">2</b><button data-m="0" data-d="1" aria-label="Massa 1 groter">+</button></div><span class="eenheid">miljard kg</span></div>
     <div class="kaart massa"><span class="naam" style="color:var(--m2)">Massa 2</span><div class="teller"><button data-m="1" data-d="-1" aria-label="Massa 2 kleiner">−</button><b id="w1">4</b><button data-m="1" data-d="1" aria-label="Massa 2 groter">+</button></div><span class="eenheid">miljard kg</span></div>
     <div class="kaart vinkjes">
@@ -196,6 +210,35 @@
   }
   st = begin(); maak(); schaalTekst(); teken();
   new ResizeObserver(() => { schaalTekst(); teken(); }).observe(svg);
+
+  // ---- klein venster: bediening naar een uitklaplade, zodat de tekening minstens ~55% van de hoogte krijgt ----
+  (() => {
+    const lade = document.createElement("div"); lade.id = "lade"; document.body.appendChild(lade);
+    const knop = document.createElement("button"); knop.id = "ladeKnop"; knop.className = "knop"; knop.textContent = "Instellingen"; knop.setAttribute("aria-expanded", "false");
+    let kop = document.querySelector(".kop");
+    if (!kop) { kop = document.createElement("div"); kop.className = "kop ladekop"; document.querySelector(".wrap").prepend(kop); }
+    kop.appendChild(knop);
+    const delen = [...document.querySelectorAll("[data-lade]")].map((n) => ({ n, ouder: n.parentNode, na: n.nextSibling }));
+    const stage = document.querySelector(".stage");
+    const zet = (aan) => {
+      document.body.classList.toggle("compact", aan);
+      if (aan) { delen.forEach(({ n }) => lade.appendChild(n)); }
+      else { document.body.classList.remove("open"); knop.setAttribute("aria-expanded", "false"); delen.forEach(({ n, ouder, na }) => ouder.insertBefore(n, na && na.parentNode === ouder ? na : null)); }
+    };
+    knop.onclick = () => { const o = document.body.classList.toggle("open"); knop.setAttribute("aria-expanded", o); knop.textContent = o ? "Sluiten" : "Instellingen"; lade.style.maxHeight = `calc(100% - ${kop.getBoundingClientRect().bottom + 12}px)`; };
+    let bezig = false;
+    const meet = () => {
+      if (bezig) return; bezig = true;
+      const was = document.body.classList.contains("compact");
+      if (was) zet(false);
+      const klein = stage.clientHeight < innerHeight * 0.55;
+      zet(klein); if (klein && was) {}
+      knop.textContent = document.body.classList.contains("open") ? "Sluiten" : "Instellingen";
+      requestAnimationFrame(() => bezig = false);
+    };
+    lade.addEventListener("pointerdown", (e) => { if (e.target.closest(".item")) { document.body.classList.remove("open"); knop.textContent = "Instellingen"; } });
+    addEventListener("resize", meet); meet();
+  })();
 })();
 </script>
 </body>
