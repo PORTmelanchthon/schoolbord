@@ -327,12 +327,14 @@
       if (bezig) return; bezig = true;
       const was = document.body.classList.contains("compact");
       if (was) zet(false);
-      const klein = stage.clientHeight < innerHeight * 0.55;
+      const klein = stage.clientHeight < innerHeight * 0.55 || delen.some(({ n }) => n.scrollHeight > n.clientHeight + 2);
       zet(klein); if (klein && was) {}
       knop.textContent = document.body.classList.contains("open") ? "Sluiten" : "Instellingen";
       requestAnimationFrame(() => bezig = false);
     };
     addEventListener("resize", meet); meet();
+    new ResizeObserver(() => { if (!document.body.classList.contains("compact")) meet(); }).observe(stage);
+    const mo = new MutationObserver(() => { if (!document.body.classList.contains("compact")) requestAnimationFrame(meet); }); delen.forEach(({ n }) => mo.observe(n, { childList: true, subtree: true }));
   })();
 })();
 </script>
