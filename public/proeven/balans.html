@@ -40,11 +40,12 @@
   .groep{display:flex;flex-direction:column;gap:2px}
   .groep .keuze{text-align:left}
   .rij{display:grid;grid-template-columns:repeat(3,auto);gap:2px}.rij .keuze{padding:0 .3em;font-size:.86em;min-height:38px}
-  .bak{display:grid;grid-template-columns:repeat(2,1fr);gap:4px}
-  .item{border:1px solid var(--lijn);border-radius:10px;background:var(--bg);min-height:3.3em;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;user-select:none;padding:.2em}
+  .bak{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
+  .item{border:1px solid var(--lijn);border-radius:10px;background:var(--bg);min-height:3.6em;font-size:.8em;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;user-select:none;padding:.2em}
   .item svg{position:static;width:100%;height:2.1em;pointer-events:none}
   .bron{font-size:max(11px,calc(var(--fs)*.55));color:var(--zacht);padding:0 4px;margin-top:auto}
   .bron a{color:inherit}
+  @media (max-height:560px){.vink{min-height:28px}.kaart{padding:.3em .5em;gap:.1em}.rij .keuze{min-height:34px}}
   @media (max-aspect-ratio:1/1),(max-width:640px){
     .hoofd{flex-direction:column}
     .paneel{width:auto;max-height:46%;flex-direction:row;flex-wrap:wrap;overflow:auto}
@@ -79,8 +80,8 @@
   const L = 4.5, DIK = 0.05, M_PLANK = 75, STAP = 0.25, N_PLEK = Math.floor(L / STAP - 1); // 17 plekken
   const PIVOT = { x: 0, y: 0.85 }, PLANK_Y = 0.75, I_PLANK = M_PLANK * (L * L + DIK * DIK) / 12;
   const MAX_HOEK = Math.asin(PLANK_Y / (L / 2));
-  const XMIN = -4.3, XMAX = 4.3, YMIN = -0.25, PX = 200;
-  let YMAX = 2.75;
+  const YMIN = -0.25, PX = 200;
+  let XMIN = -4.3, XMAX = 4.3, YMAX = 2.75;
   const sx = (x) => (x - XMIN) * PX, sy = (y) => (YMAX - y) * PX;
   const svg = $("svg");
   svg.setAttribute("preserveAspectRatio", "xMidYMax meet");
@@ -126,7 +127,8 @@
   // ---- tekenen ----
   let lagen = {};
   function maakScene() {
-    YMAX = scherm === "intro" ? 1.95 : 2.75;
+    // beeld zo krap mogelijk om wat er kan staan: Inleiding tot de voorwerpen rechts, Lab alleen de plank (+ zittende man)
+    if (scherm === "intro") { XMIN = -2.65; XMAX = 4.05; YMAX = 1.95; } else { XMIN = -2.75; XMAX = 2.75; YMAX = 2.75; }
     svg.setAttribute("viewBox", `0 0 ${(XMAX - XMIN) * PX} ${(YMAX - YMIN) * PX}`);
     svg.innerHTML = "";
     el("rect", { x: sx(-20), y: sy(0), width: 40 * PX, height: 20 * PX, fill: "#cfe3b8" }, svg);
@@ -203,7 +205,9 @@
       }
       const rot = opPlank ? -hoek * 180 / Math.PI : 0;
       g.setAttribute("transform", `translate(${sx(m.x)} ${sy(m.y)}) rotate(${rot})`);
-      const lab = g.querySelector(".lab"); lab.setAttribute("y", -hoogte(m) * PX - 14); lab.style.display = toon.labels ? "" : "none";
+      const lab = g.querySelector(".lab"), naast = toon.krachten && opPlank;
+      lab.setAttribute("y", -hoogte(m) * PX - 14); lab.setAttribute("x", naast ? 16 : 0); lab.setAttribute("text-anchor", naast ? "start" : "middle");
+      lab.style.display = toon.labels ? "" : "none";
     }
     lagen.massas.querySelectorAll("[data-id]").forEach((g) => { if (!bestaand.has(+g.dataset.id)) g.remove(); });
     if (sleep) lagen.massas.appendChild(lagen.massas.querySelector(`[data-id="${sleep.m.id}"]`));
@@ -211,10 +215,11 @@
     lagen.pijlen.innerHTML = "";
     if (toon.krachten) for (const m of massas) {
       if (m.plek === null || m === sleep?.m) continue;
-      // pijl evenredig met de zwaartekracht (0,001 m per N), met de waarde erbij (PhET toont alleen de pijl)
-      const F = m.m * 9.8, len = Math.max(26, F * 0.001 * PX), x = sx(m.x), y0 = sy(m.y) + 2;
-      el("path", { d: `M ${x - 7} ${y0} h 14 v ${len - 24} h 11 l -18 24 l -18 -24 h 11 Z`, fill: "#4f8ff0", stroke: "#1e3a8a", "stroke-width": 2.5 }, lagen.pijlen);
-      el("text", { x: x + 22, y: y0 + Math.min(len, 60) - 6, "font-size": 28, "font-weight": 700, fill: "#1e3a8a", "paint-order": "stroke", stroke: "#fff", "stroke-width": 7 }, lagen.pijlen).textContent = m.myst ? "?" : komma(Math.round(F * 10) / 10) + " N";
+      // pijl precies evenredig met de zwaartekracht (0,45 eenheid per N: 49 N = 22, 784 N = 353), punt op de plank
+      // zodat hij omhoog de lege ruimte gebruikt en niet over meetlat of merktekens valt; waarde in N ernaast
+      const F = m.m * 9.8, len = F * 0.45, x = sx(m.x), y1 = sy(m.y) - 2, kop = Math.min(18, len * 0.6);
+      el("path", { d: `M ${x} ${y1} l -13 ${-kop} h 7 v ${-(len - kop)} h 12 v ${len - kop} h 7 Z`, fill: "#4f8ff0", "fill-opacity": .9, stroke: "#1e3a8a", "stroke-width": 2.5 }, lagen.pijlen);
+      el("text", { x: x - 16, y: y1 - Math.max(len, 24) / 2 + 9, "text-anchor": "end", "font-size": 28, "font-weight": 700, fill: "#1e3a8a", "paint-order": "stroke", stroke: "#fff", "stroke-width": 7 }, lagen.pijlen).textContent = m.myst ? "?" : komma(Math.round(F * 10) / 10) + " N";
     }
   }
 
@@ -261,7 +266,7 @@
       for (const s of lijst) {
         const it = h(`<div class="item" title="Sleep naar de plank"></div>`);
         const m = { ...SOORT[s], plek: null };
-        const hh = m.mens ? m.zit : m.h, bb = Math.max(m.b || 0, hh * 0.9, 0.3);
+        const hh = m.mens ? m.zit : m.h, bb = Math.max(m.b || 0, hh * 0.9, 0.22);
         const mini = el("svg", { viewBox: `${-bb * PX * 0.6} ${-hh * PX - 12} ${bb * PX * 1.2} ${hh * PX + 16}` }, it);
         tekenMassa(el("g", {}, mini), m, !!m.mens);
         if (!m.myst) { const t = h(`<span style="font-weight:700;font-size:.85em;white-space:nowrap">${komma(m.m)} kg</span>`); it.appendChild(t); it.style.flexDirection = "column"; }
