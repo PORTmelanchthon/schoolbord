@@ -83,7 +83,7 @@
     <div class="bron">Naar PhET, <a href="https://phet.colorado.edu/nl/simulations/ohms-law" target="_blank" rel="noopener">Wet van Ohm</a> · CC BY 4.0</div>
   </div>
   <div class="stage">
-    <svg id="svg" viewBox="0 0 640 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Formule U = I maal R en een stroomkring met batterijen en een weerstand">
+    <svg id="svg" viewBox="0 0 640 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Formule U = I × R en een stroomkring met batterijen en een weerstand">
       <defs>
         <linearGradient id="draad" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stop-color="#c4392f"/><stop offset=".27" stop-color="#fff"/><stop offset=".41" stop-color="#fcfcfc"/><stop offset="1" stop-color="#c4392f"/>
@@ -98,8 +98,9 @@
       <!-- formule: de letters groeien mee met hun waarde, zoals in het origineel -->
       <g id="formule" font-weight="700" text-anchor="middle" dominant-baseline="central">
         <text id="f_u" x="0" y="0" font-size="20" fill="var(--u)">U</text>
-        <text x="245" y="150" font-size="120" fill="var(--tekst)">=</text>
+        <text id="f_is" x="225" y="150" font-size="110" fill="var(--tekst)">=</text>
         <text id="f_i" x="0" y="0" font-size="20" fill="var(--i)">I</text>
+        <text id="f_x" x="400" y="150" font-size="56" fill="var(--tekst)">×</text>
         <text id="f_r" x="0" y="0" font-size="20" fill="var(--r)">R</text>
       </g>
       <!-- stroomkring -->
@@ -173,7 +174,7 @@
   const PIJL = "5,-30 13,-30 13,13 -25,13 -25,17 -40,8.5 -25,0 -25,5 5,5";
   const pijlen = [$("pijlL"), $("pijlR")].map((g) => el("polygon", { points: PIJL, fill: "var(--i)", stroke: "#222", "stroke-width": .3 }, g));
 
-  const X_U = 100, X_I = 340, X_R = 505, Y_F = 150, S_MIN = 3, S_MAX = 11, I_SMAX = 11;
+  const X_U = 95, X_I = 315, X_R = 510, Y_F = 150, S_MIN = 3, S_MAX = 11, I_SMAX = 10;
   const fU = $("f_u"), fI = $("f_i"), fR = $("f_r");
   function teken() {
     const u = +$("u").value, r = +$("r").value, i = 1000 * u / r;
