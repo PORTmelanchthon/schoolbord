@@ -38,7 +38,7 @@ function Clock() {
   const tijd = new Intl.DateTimeFormat("nl-NL", { hour: "2-digit", minute: "2-digit" }).format(now);
   return (
     <div className="sb-chip hidden whitespace-nowrap px-4 py-2 sm:block text-center font-semibold text-foreground">
-      <span className="hidden text-lg md:inline">{datum.charAt(0).toUpperCase() + datum.slice(1)} <span className="text-muted-foreground/60">·</span> </span>
+      <span className="hidden text-lg lg:inline">{datum.charAt(0).toUpperCase() + datum.slice(1)} <span className="text-muted-foreground/60">·</span> </span>
       <span className="text-lg tabular-nums">{tijd}</span>
     </div>
   );
@@ -65,7 +65,7 @@ function ClassPicker() {
   return (
     <>
       <Button ref={btn} variant="ghost" onClick={() => setOpen((o) => !o)} aria-label="Klas kiezen"
-        className="sb-chip sb-class-picker flex h-11 min-w-[4.75rem] max-w-[min(16rem,30vw)] shrink items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-foreground">
+        className="sb-chip sb-class-picker flex h-11 min-w-[5.5rem] max-w-[min(16rem,30vw)] shrink-0 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-foreground">
         <span className="min-w-0 truncate" title={active.naam}>{active.naam}</span><ChevronDown className="h-4 w-4 shrink-0" />
       </Button>
       {open && (
@@ -187,17 +187,17 @@ export function Header() {
   const go = (fn: () => void) => () => { fn(); setMenu(null); };
 
   return (
-    <header className="sb-header pointer-events-none fixed inset-x-0 top-0 z-50 grid h-16 grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-3 [&>*]:pointer-events-auto">
-      <div className="flex min-w-0 items-center gap-2">
+    <header className="sb-header sb-kopbalk fixed inset-x-0 top-0 z-50 grid h-16 grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] items-center gap-2 pl-0 pr-3"
+      style={{ "--sb-balk": school?.balk ?? "var(--primary)", "--sb-lijn": school?.accent ?? "var(--primary)", "--sb-thema": school?.thema ?? "var(--primary)" } as React.CSSProperties}>
+      <div className="flex min-w-0 items-center gap-2 self-stretch">
         <button ref={logoBtn} type="button" onClick={() => setLogoOpen((o) => !o)} aria-label="School wisselen" title="School wisselen" aria-haspopup="dialog" aria-expanded={logoOpen}
-          className={cn("sb-logo-btn flex h-11 min-w-0 shrink items-center overflow-hidden rounded-xl shadow-[var(--sb-shadow)] transition hover:-translate-y-px hover:shadow-md focus-visible:outline-2 focus-visible:outline-primary", logoOpen && "ring-2 ring-primary/40 ring-offset-2")}
-          style={{ background: settings.logoZichtbaar && logoSrc ? school?.balk ?? "var(--card)" : "var(--card)" }}>
+          className={cn("sb-logo-vlak flex shrink-0 items-center self-stretch transition focus-visible:outline-none", logoOpen && "sb-open")}>
           {settings.logoZichtbaar && logoSrc ? (
-            <span className="flex h-11 min-w-0 items-center overflow-hidden px-1.5 py-1">
+            <span className="flex h-11 items-center">
               <img src={logoSrc} alt="Schoollogo" className="h-full w-auto max-w-[160px] object-contain sm:max-w-[210px]" />
             </span>
           ) : (
-            <span className="flex h-11 w-11 items-center justify-center text-muted-foreground"><School className="h-5 w-5" /></span>
+            <span className="flex h-11 w-11 items-center justify-center text-white"><School className="h-6 w-6" /></span>
           )}
         </button>
         <ClassPicker />
@@ -213,14 +213,14 @@ export function Header() {
       </div></div>
 
       {logoOpen && <Popover anchor={logoBtn.current} onClose={() => setLogoOpen(false)}>
-        <div className="flex w-[22rem] max-w-full flex-col gap-1 text-sm" role="dialog" aria-label="School kiezen">
+        <div className="flex w-[34rem] max-w-full flex-col gap-1 text-sm" role="dialog" aria-label="School kiezen">
           <p className="px-1 pb-1 font-semibold">Welke school?</p>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {SCHOLEN.map((sc) => { const on = schoolId === sc.id; return (
               <button key={sc.id} type="button" aria-pressed={on} onClick={() => { useBoard.getState().setSchool(sc.id); setLogoOpen(false); }}
                 className={cn("relative flex flex-col overflow-hidden rounded-xl border-2 text-left transition hover:shadow-md", on ? "border-[color:var(--tint)]" : "border-border hover:border-[color:var(--tint)]")}
                 style={{ "--tint": sc.thema } as React.CSSProperties}>
-                <span className="flex h-16 items-center justify-center overflow-hidden px-2 py-1.5" style={{ background: sc.balk }}><img src={sc.logo} alt="" className="h-full w-full object-contain" /></span>
+                <span className="flex h-12 items-center justify-center overflow-hidden px-2 py-1.5" style={{ background: sc.balk }}><img src={sc.logo} alt="" className="h-full w-full object-contain" /></span>
                 <span className="flex items-center gap-1.5 px-2 py-1.5">
                   <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: sc.thema }} />
                   <span className="min-w-0 flex-1 truncate font-medium">{sc.naam}</span>
