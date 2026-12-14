@@ -178,8 +178,13 @@ export function Kaarten({ data, update }: WidgetProps) {
                 </path>
               ))}
               {namen && !quiz && zichtbaar.map((d) => {
-                const c = path.centroid(d.f);
-                const [[x0, y0], [x1, y1]] = path.bounds(d.f);
+                // Naam op het grootste deel van het land (anders trekt bv. Svalbard Noorwegen de zee in).
+                const g = d.f.geometry as { type: string; coordinates: unknown[] } | null;
+                const hoofd = g?.type === "MultiPolygon"
+                  ? g.coordinates.map((c) => ({ type: "Polygon", coordinates: c }) as never).reduce((a, b) => (path.area(b) > path.area(a) ? b : a))
+                  : d.f;
+                const c = path.centroid(hoofd);
+                const [[x0, y0], [x1, y1]] = path.bounds(hoofd);
                 if (!Number.isFinite(c[0]) || (x1 - x0) * view.k < 28 || (y1 - y0) * view.k < 12) return null;
                 return <text key={d.id} x={c[0]} y={c[1]} textAnchor="middle" dominantBaseline="middle" fontSize={labelGrootte} fontWeight={700}
                   fill="var(--sb-map-tekst)" stroke="var(--sb-map-halo)" strokeWidth={2.5 / view.k} paintOrder="stroke" pointerEvents="none">{d.naam}</text>;
