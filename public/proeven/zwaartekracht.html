@@ -129,7 +129,7 @@
       if (te) { const bx = x0 + dir * L * 0.55; p.breuk.setAttribute("d", `M ${bx - 60} ${p.y + 160} L ${bx + 20} ${p.y - 160} M ${bx + 40} ${p.y + 160} L ${bx + 120} ${p.y - 160}`); }
       p.t.setAttribute("x", Math.max(-W / 2 + 2600, Math.min(W / 2 - 2600, x0 + dir * Math.min(L, 1600) / 2)));
       p.t.setAttribute("y", p.y - 260);
-      p.t.textContent = `Kracht op massa ${i + 1} door massa ${2 - i}` + ($("vWaarden").checked ? ` = ${komma(f, 1)} N` : "");
+      p.t.textContent = (tekstK > 1.3 ? `Kracht op m${i + 1}` : `Kracht op massa ${i + 1} door massa ${2 - i}`) + ($("vWaarden").checked ? ` = ${komma(f, 1)} N` : "");
     }
     lagen.afstand.style.display = $("vAfstand").checked ? "" : "none";
     const y = 1700;
@@ -182,7 +182,18 @@
   $("vWaarden").onchange = teken; $("vAfstand").onchange = teken;
   $("opnieuw").onclick = () => { st = begin(); $("vWaarden").checked = true; $("vAfstand").checked = true; $("vConstant").checked = false; teken(); };
 
-  st = begin(); maak(); teken();
+  // smal/staand scherm (bv. iPhone): de scène blijft 12 km breed, dus teksten groter maken tot minstens ~14 px
+  let tekstK = 1;
+  function schaalTekst() {
+    const k = tekstK = Math.max(1, Math.min(2.4, 14 * W / (Math.max(1, svg.clientWidth) * 225)));
+    svg.querySelectorAll("text").forEach((t) => {
+      t.dataset.fs ??= t.getAttribute("font-size"); t.dataset.sw ??= t.getAttribute("stroke-width"); t.dataset.y ??= t.getAttribute("y") ?? "";
+      t.setAttribute("font-size", t.dataset.fs * k); t.setAttribute("stroke-width", t.dataset.sw * k);
+      if (t.dataset.y) t.setAttribute("y", t.dataset.y * k);
+    });
+  }
+  st = begin(); maak(); schaalTekst(); teken();
+  new ResizeObserver(() => { schaalTekst(); teken(); }).observe(svg);
 })();
 </script>
 </body>
