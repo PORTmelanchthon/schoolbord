@@ -98,7 +98,7 @@
   function standaard() {
     Object.assign(m, { modus: "hand", eind: "vast", speelt: true, snel: 1, spanning: 0.8, demping: 0.2, freq: 1.5, puls: 0.5, ampl: 0.75,
       tijd: 0, hoek: 0, pulsWacht: false, pulsTeken: 1, pulsActief: false, linksY: 0, stapRest: 0, lastDt: 0.03,
-      chrono: { t: 0, loopt: false, x: 380, y: -215 }, lat: { hx: 0, hy: 150, vx: 650, vy: 200 }, ref: { y: -100 } });
+      chrono: { t: 0, loopt: false, x: 260, y: -215 }, lat: { hx: 0, hy: 150, vx: 520, vy: 200 }, ref: { y: -100 } });
     herstart();
   }
   function herstart() {
@@ -218,9 +218,9 @@
   }
   function lat(cm, staand) {
     const g = el("g", { style: "cursor:move" }, L.lat), len = cm * CM;
-    el("rect", { x: -14, y: 0, width: len + 28, height: 50, rx: 4, fill: "rgba(255,236,160,.85)", stroke: "#a08a3c", "stroke-width": 1.5 }, g);
-    for (let i = 0; i <= cm * 10; i++) { const x = i * CM / 10, lang = i % 10 === 0 ? 18 : i % 5 === 0 ? 12 : 7; el("line", { x1: x, x2: x, y1: 0, y2: lang, stroke: "#3b2f08", "stroke-width": 1.4 }, g); if (i % 10 === 0) el("text", { x, y: 38, "text-anchor": "middle", "font-size": 16, fill: "#3b2f08" }, g).textContent = i / 10; }
-    el("text", { x: len - 18, y: 40, "font-size": 14, fill: "#3b2f08" }, g).textContent = "cm";
+    el("rect", { x: -14, y: 0, width: len + 28, height: 54, rx: 4, fill: "rgba(255,236,160,.85)", stroke: "#a08a3c", "stroke-width": 1.5 }, g);
+    for (let i = 0; i <= cm * 10; i++) { const x = i * CM / 10, lang = i % 10 === 0 ? 18 : i % 5 === 0 ? 12 : 7; el("line", { x1: x, x2: x, y1: 0, y2: lang, stroke: "#3b2f08", "stroke-width": 1.4 }, g); if (i % 10 === 0) el("text", { x, y: 42, "text-anchor": "middle", "font-size": 24, "font-weight": 600, fill: "#3b2f08" }, g).textContent = i / 10; }
+    el("text", { x: 16, y: 44, "font-size": 16, fill: "#3b2f08" }, g).textContent = "cm";
     if (staand) g.dataset.staand = "1";
     return g;
   }

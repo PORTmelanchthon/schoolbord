@@ -124,15 +124,15 @@
       // te lange pijl: stopt bij de rand met een onderbreking (//), de waarde blijft erbij staan
       const p = lagen.pijl[i], dir = i === 0 ? 1 : -1, x0 = st.x[i], ruimte = W / 2 - 120 - dir * x0;
       const L0 = f * 0.003 * W, L = Math.min(Math.max(L0, 40), ruimte), te = L0 > ruimte;
-      p.p.setAttribute("d", pijlPad(x0, x0 + dir * L, p.y, 90));
+      p.p.setAttribute("d", pijlPad(x0, x0 + dir * L, p.y * tekstK, 90));
       p.breuk.style.display = te ? "" : "none";
-      if (te) { const bx = x0 + dir * L * 0.55; p.breuk.setAttribute("d", `M ${bx - 60} ${p.y + 160} L ${bx + 20} ${p.y - 160} M ${bx + 40} ${p.y + 160} L ${bx + 120} ${p.y - 160}`); }
+      if (te) { const bx = x0 + dir * L * 0.55; p.breuk.setAttribute("d", `M ${bx - 60} ${p.y * tekstK + 160} L ${bx + 20} ${p.y * tekstK - 160} M ${bx + 40} ${p.y * tekstK + 160} L ${bx + 120} ${p.y * tekstK - 160}`); }
       p.t.setAttribute("x", Math.max(-W / 2 + 2600, Math.min(W / 2 - 2600, x0 + dir * Math.min(L, 1600) / 2)));
-      p.t.setAttribute("y", p.y - 260);
+      p.t.setAttribute("y", p.y * tekstK - 230);
       p.t.textContent = (tekstK > 1.3 ? `Kracht op m${i + 1}` : `Kracht op massa ${i + 1} door massa ${2 - i}`) + ($("vWaarden").checked ? ` = ${komma(f, 1)} N` : "");
     }
     lagen.afstand.style.display = $("vAfstand").checked ? "" : "none";
-    const y = 1700;
+    const y = 1700 * tekstK;
     lagen.afLijn.setAttribute("d", `M ${st.x[0]} ${y - 160} V ${y + 160} M ${st.x[0]} ${y} H ${st.x[1]} M ${st.x[1]} ${y - 160} V ${y + 160} M ${st.x[0] + 200} ${y - 120} L ${st.x[0]} ${y} L ${st.x[0] + 200} ${y + 120} M ${st.x[1] - 200} ${y - 120} L ${st.x[1]} ${y} L ${st.x[1] - 200} ${y + 120}`);
     lagen.afText.setAttribute("x", (st.x[0] + st.x[1]) / 2); lagen.afText.setAttribute("y", y - 160);
     lagen.afText.textContent = komma((st.x[1] - st.x[0]) / 1000, 1) + " km";
@@ -186,6 +186,8 @@
   let tekstK = 1;
   function schaalTekst() {
     const k = tekstK = Math.max(1, Math.min(2.4, 14 * W / (Math.max(1, svg.clientWidth) * 225)));
+    // staand scherm: scène hoger maken (bollen blijven even groot), zodat grotere labels er niet af vallen
+    svg.setAttribute("viewBox", `${-W / 2} ${-H * k / 2} ${W} ${H * k}`);
     svg.querySelectorAll("text").forEach((t) => {
       t.dataset.fs ??= t.getAttribute("font-size"); t.dataset.sw ??= t.getAttribute("stroke-width"); t.dataset.y ??= t.getAttribute("y") ?? "";
       t.setAttribute("font-size", t.dataset.fs * k); t.setAttribute("stroke-width", t.dataset.sw * k);
