@@ -23,7 +23,7 @@
   .schuiven{flex:1;min-height:0;display:flex;gap:8px}
   .schuif{flex:1;min-width:5.2em;background:var(--card);border-radius:12px;box-shadow:0 1px 3px rgba(15,30,60,.08);display:flex;flex-direction:column;align-items:center;padding:.4em .4em .5em;gap:.2em}
   .sym{font-size:2.4em;font-weight:700;line-height:1;color:var(--u)}
-  .naam{font-size:.72em;color:var(--zacht);font-weight:600}
+  .naam{font-size:.8em;color:var(--zacht);font-weight:600}
   .waarde{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;background:var(--bg);border-radius:8px;padding:.1em .5em;min-width:4.6em;text-align:center}
   input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;flex:1;min-height:0;margin:.4em 0;cursor:pointer;writing-mode:vertical-lr;direction:rtl;width:max(44px,1.8em);touch-action:none;font-size:inherit}
   input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(var(--lijn),var(--lijn)) center/.3em 100% no-repeat;border-radius:99px}
@@ -64,7 +64,7 @@
       <div class="schuif">
         <span class="sym" aria-hidden="true">U</span><span class="naam">spanning</span>
         <input id="u" type="range" min="0.1" max="9" step="0.1" value="4.5" aria-label="Spanning U in volt">
-        <span class="waarde" id="u_w">4.5 V</span>
+        <span class="waarde" id="u_w">4,5 V</span>
       </div>
       <div class="schuif">
         <span class="sym" aria-hidden="true">R</span><span class="naam">weerstand</span>
@@ -98,7 +98,7 @@
       <!-- formule: de letters groeien mee met hun waarde, zoals in het origineel -->
       <g id="formule" font-weight="700" text-anchor="middle" dominant-baseline="central">
         <text id="f_u" x="0" y="0" font-size="20" fill="var(--u)">U</text>
-        <text x="250" y="150" font-size="140" fill="var(--tekst)">=</text>
+        <text x="245" y="150" font-size="120" fill="var(--tekst)">=</text>
         <text id="f_i" x="0" y="0" font-size="20" fill="var(--i)">I</text>
         <text id="f_r" x="0" y="0" font-size="20" fill="var(--r)">R</text>
       </g>
@@ -111,7 +111,7 @@
         <g id="pijlR" transform="translate(515 175)"></g>
         <g transform="translate(252.5 82.5)">
           <rect x="-118" y="-30" width="236" height="60" rx="12" fill="var(--bg)" stroke="var(--lijn)"/>
-          <text id="meter" x="0" y="1" text-anchor="middle" dominant-baseline="central" font-size="28" font-weight="700" fill="var(--tekst)"><tspan fill="var(--i)">I</tspan> = 9.0 mA</text>
+          <text id="meter" x="0" y="1" text-anchor="middle" dominant-baseline="central" font-size="28" font-weight="700" fill="var(--tekst)"><tspan fill="var(--i)">I</tspan> = 9,0 mA</text>
         </g>
       </g>
     </svg>
@@ -126,6 +126,7 @@
   const I_MIN = 1000 * U_MIN / R_MAX, I_MAX = 1000 * U_MAX / R_MIN; // mA
   const W = 505, AANTAL_BAT = Math.ceil(U_MAX / AA), BAT_B = (W - 60) / AANTAL_BAT, BAT_H = 38;
   let eenheid = "mA";
+  const komma = (t) => t.replace(".", ",");
 
   // Batterijen: elk 1,5 V; de laatste toont de rest (bv. 0.6 V) en wordt korter, + aan de rechterkant.
   const bats = [];
@@ -134,7 +135,7 @@
     const romp = el("rect", { x: 0, y: -BAT_H / 2, height: BAT_H, rx: 3, fill: "url(#bat)", stroke: "#222", "stroke-width": 1 }, g);
     const kop = el("rect", { y: -BAT_H / 2, height: BAT_H, rx: 3, fill: "url(#koper)", stroke: "#222", "stroke-width": 1 }, g);
     const nop = el("rect", { y: -7, width: 6, height: 14, rx: 2, fill: "#b9bec5", stroke: "#222", "stroke-width": 1 }, g);
-    const t = el("text", { y: 1, "text-anchor": "middle", "dominant-baseline": "central", "font-size": 15, "font-weight": 700, fill: "var(--u)" }, g);
+    const t = el("text", { y: 1, "text-anchor": "middle", "dominant-baseline": "central", "font-size": 17, "font-weight": 700, fill: "var(--u)" }, g);
     bats.push({ g, romp, kop, nop, t });
   }
   function tekenBatterijen(u) {
@@ -147,7 +148,7 @@
       b.kop.setAttribute("x", lengte * .72); b.kop.setAttribute("width", lengte * .28);
       b.nop.setAttribute("x", lengte - 1);
       b.t.setAttribute("x", lengte * .36);
-      b.t.textContent = v.toFixed(1) + " V";
+      b.t.textContent = komma(v.toFixed(1)) + " V";
     });
   }
 
@@ -172,21 +173,24 @@
   const PIJL = "5,-30 13,-30 13,13 -25,13 -25,17 -40,8.5 -25,0 -25,5 5,5";
   const pijlen = [$("pijlL"), $("pijlR")].map((g) => el("polygon", { points: PIJL, fill: "var(--i)", stroke: "#222", "stroke-width": .3 }, g));
 
+  const X_U = 100, X_I = 340, X_R = 505, Y_F = 150, S_MIN = 3, S_MAX = 11, I_SMAX = 11;
   const fU = $("f_u"), fI = $("f_i"), fR = $("f_r");
   function teken() {
     const u = +$("u").value, r = +$("r").value, i = 1000 * u / r;
-    $("u_w").textContent = u.toFixed(1) + " V";
+    $("u_w").textContent = komma(u.toFixed(1)) + " V";
     $("r_w").textContent = r.toFixed(0) + " Ω";
     const nu = (u - U_MIN) / (U_MAX - U_MIN), nr = (r - R_MIN) / (R_MAX - R_MIN), ni = (i - I_MIN) / (I_MAX - I_MIN);
-    fU.setAttribute("transform", `translate(100 150) scale(${16 * nu + 4})`);
-    fR.setAttribute("transform", `translate(490 150) scale(${16 * nr + 4})`);
-    fI.setAttribute("transform", `translate(330 150) scale(${150 * ni + 1})`);
-    const s = Math.pow(i * .1, .7) * .85;
+    // Letters groeien mee zoals bij PhET, maar begrensd zodat de formule altijd in zijn eigen vlak past.
+    // I via een wortelschaal: 0,1 mA tot 900 mA blijft zichtbaar verschillend zonder alles te bedekken.
+    fU.setAttribute("transform", `translate(${X_U} ${Y_F}) scale(${S_MIN + (S_MAX - S_MIN) * nu})`);
+    fR.setAttribute("transform", `translate(${X_R} ${Y_F}) scale(${S_MIN + (S_MAX - S_MIN) * nr})`);
+    fI.setAttribute("transform", `translate(${X_I} ${Y_F}) scale(${1 + (I_SMAX - 1) * Math.sqrt(ni)})`);
+    const s = .4 + 1.8 * Math.sqrt(ni);
     pijlen.forEach((p) => p.setAttribute("transform", `scale(${s})`));
     tekenBatterijen(u); tekenStippen(r);
-    const waarde = eenheid === "A" ? (i / 1000).toFixed(3) : i.toFixed(1);
+    const waarde = komma(eenheid === "A" ? (i / 1000).toFixed(i < 10 ? 4 : 3) : i.toFixed(1));
     $("meter").lastChild.textContent = ` = ${waarde} ${eenheid}`;
-    $("svg").setAttribute("aria-label", `U = I maal R. Spanning ${u.toFixed(1)} volt, weerstand ${r} ohm, stroom ${waarde} ${eenheid === "A" ? "ampère" : "milliampère"}.`);
+    $("svg").setAttribute("aria-label", `U = I maal R. Spanning ${komma(u.toFixed(1))} volt, weerstand ${r} ohm, stroom ${waarde} ${eenheid === "A" ? "ampère" : "milliampère"}.`);
   }
   $("u").addEventListener("input", teken);
   $("r").addEventListener("input", teken);
