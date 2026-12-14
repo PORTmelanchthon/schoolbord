@@ -536,7 +536,7 @@ button.sb-chip:hover { background: color-mix(in oklab, var(--muted) 70%, var(--c
 .sb-dock-teken #sb-draw-tools > div { border-top: 0; }
 
 /* Kopbalk in schoolstijl: witte balk over de hele breedte, logo in een schuin vlak in de schoolkleur, accentlijn eronder. */
-.sb-kopbalk { background: var(--card); border-bottom: 3px solid var(--sb-lijn); box-shadow: 0 4px 14px -10px oklch(0.25 0.05 255 / 0.4); }
+.sb-kopbalk { background: var(--card); border-bottom: 1px solid color-mix(in oklab, var(--border) 80%, transparent); box-shadow: 0 6px 18px -14px oklch(0.25 0.05 255 / 0.45); }
 .sb-kopbalk .sb-logo-vlak { height: 100%; background: var(--sb-balk); padding: 0 34px 0 14px; clip-path: polygon(0 0, 100% 0, calc(100% - 24px) 100%, 0 100%); cursor: pointer; }
 .sb-kopbalk .sb-logo-vlak:hover, .sb-kopbalk .sb-logo-vlak.sb-open { filter: brightness(1.08); }
 .sb-kopbalk .sb-logo-vlak:focus-visible { box-shadow: inset 0 0 0 3px #fff; }
@@ -564,3 +564,8 @@ button.sb-chip:hover { background: color-mix(in oklab, var(--muted) 70%, var(--c
   .sb-schoolkiezer > .grid > button > span:first-child { height: 2.5rem; }
   .sb-schoolkiezer > .grid > button > span:nth-child(2) { padding-block: 4px; }
 }
+/* logovlak loopt door tot de bovenrand, ook onder de statusbalk van iPhone/iPad */
+.sb-kopbalk > div:first-child { margin-top: calc(-1 * env(safe-area-inset-top)); }
+.sb-kopbalk .sb-logo-vlak { padding-top: env(safe-area-inset-top); }
+.sb-kopbalk { padding-top: env(safe-area-inset-top); height: calc(64px + env(safe-area-inset-top)); }
+@media (min-width: 621px) { .sb-kopbalk .sb-logo-vlak { width: 15rem; min-width: 0; } }

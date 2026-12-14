@@ -188,7 +188,7 @@ export function Header() {
 
   return (
     <header className="sb-header sb-kopbalk fixed inset-x-0 top-0 z-50 grid h-16 grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] items-center gap-2 pl-0 pr-3"
-      style={{ "--sb-balk": school?.balk ?? "var(--primary)", "--sb-lijn": school?.accent ?? "var(--primary)", "--sb-thema": school?.thema ?? "var(--primary)" } as React.CSSProperties}>
+      style={{ "--sb-balk": school?.balk ?? "var(--primary)", "--sb-thema": school?.thema ?? "var(--primary)" } as React.CSSProperties}>
       <div className="flex min-w-0 items-center gap-2 self-stretch">
         <button ref={logoBtn} type="button" onClick={() => setLogoOpen((o) => !o)} aria-label="School wisselen" title="School wisselen" aria-haspopup="dialog" aria-expanded={logoOpen}
           className={cn("sb-logo-vlak flex shrink-0 items-center self-stretch transition focus-visible:outline-none", logoOpen && "sb-open")}>
