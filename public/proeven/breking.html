@@ -147,7 +147,8 @@
   let m;
   const nieuwMedium = (id) => { const s = STOFFEN.find((x) => x.id === id); return { id, n: s.n || 1.2 }; };
   function standaard(scherm) {
-    m = { scherm, aan: false, golf: false, hoek: (3 * Math.PI) / 4, golflengte: 650, normaal: true, hoeken: false,
+    m = { scherm, aan: true, // PhET start met de laser uit; hier aan, zodat meteen duidelijk is wat er gebeurt
+      golf: false, hoek: (3 * Math.PI) / 4, golflengte: 650, normaal: true, hoeken: false,
       boven: nieuwMedium("lucht"), onder: nieuwMedium(scherm === "meer" ? "glas" : "water"),
       gradenboog: false, meter: false, snelheid: false, sensor: false, speelt: true, snel: 1, t: 0,
       gbPos: { x: 9, y: -9 }, meterPos: { x: -17, y: 12 }, snelPos: { x: 10, y: 8 }, sensorPos: { x: 13, y: -14 }, probes: [{ x: -6, y: -6, data: [] }, { x: -9, y: 4, data: [] }],
@@ -300,10 +301,11 @@
     el("rect", { x: -.7, y: -.6, width: .7, height: 1.2, fill: "#2a3038" }, L.laser);
     el("rect", { x: -12, y: -3, width: 13, height: 6, fill: "transparent" }, L.laser);
     L.aanKnop = el("g", { style: "cursor:pointer" }, L.laser);
-    L.aanCirkel = el("circle", { cx: -4.8, cy: 0, r: .85, stroke: "#fff", "stroke-width": .18 }, L.aanKnop);
+    el("circle", { cx: -4.8, cy: 0, r: 2.4, fill: "transparent" }, L.aanKnop); // groot raakvlak voor touch
+    L.aanCirkel = el("circle", { cx: -4.8, cy: 0, r: .95, stroke: "#fff", "stroke-width": .18 }, L.aanKnop);
     L.aanKnop.addEventListener("pointerdown", (e) => e.stopPropagation());
     L.aanKnop.addEventListener("click", () => { m.aan = !m.aan; m.probes.forEach((p) => p.data = []); teken(); });
-    L.draaiKnop = el("circle", { cx: -10.4, cy: 0, r: .9, fill: "#3fae5a", stroke: "#fff", "stroke-width": .15, style: "cursor:alias" }, L.laser);
+    L.draaiKnop = el("g", { style: "cursor:alias" }, L.laser); el("circle", { cx: -10.6, cy: 0, r: 2.2, fill: "transparent" }, L.draaiKnop); el("circle", { cx: -10.6, cy: 0, r: .9, fill: "#3fae5a", stroke: "#fff", "stroke-width": .15 }, L.draaiKnop);
     sleep(L.laser, () => m.scherm === "prisma" ? [m.laser.x, m.laser.y] : [0, 0], (x, y, p) => {
       if (m.scherm === "prisma") { [m.laser.x, m.laser.y] = vastIn(x, y); }
       else { let a = Math.atan2(-p.y, p.x); if (a < 0) a += 2 * Math.PI; a = clamp(a, Math.PI / 2, m.golf ? 3.0194 : Math.PI); m.hoek = a; }
@@ -328,9 +330,9 @@
     sleep(L.meter, () => [m.meterPos.x, m.meterPos.y], (x, y) => { [m.meterPos.x, m.meterPos.y] = vastIn(x, y); });
     // snelheidsmeter
     L.snel = el("g", { style: "cursor:move" }, svg);
-    el("rect", { x: -3.6, y: -1.6, width: 7.2, height: 3.2, rx: .5, fill: "#1e2a3a" }, L.snel);
-    el("text", { x: 0, y: -.45, "text-anchor": "middle", "font-size": .8, fill: "#cfd8e3" }, L.snel).textContent = "Snelheid";
-    L.snelT = el("text", { x: 0, y: 1.15, "text-anchor": "middle", "font-size": 1.2, "font-weight": 700, fill: "#fff" }, L.snel);
+    el("rect", { x: -4.2, y: -2, width: 8.4, height: 3.6, rx: .5, fill: "#1e2a3a" }, L.snel);
+    el("text", { x: 0, y: -.65, "text-anchor": "middle", "font-size": 1, fill: "#cfd8e3" }, L.snel).textContent = "Snelheid";
+    L.snelT = el("text", { x: 0, y: 1.2, "text-anchor": "middle", "font-size": 1.45, "font-weight": 700, fill: "#fff" }, L.snel);
     el("path", { d: "M -.5 1.6 L 0 2.6 L .5 1.6 Z", fill: "#1e2a3a" }, L.snel);
     L.snelPijl = el("path", { fill: "#ffd400", stroke: "#1e2a3a", "stroke-width": .08 }, L.snel);
     sleep(L.snel, () => [m.snelPos.x, m.snelPos.y], (x, y) => { [m.snelPos.x, m.snelPos.y] = vastIn(x, y); });
@@ -412,14 +414,14 @@
         let e = L.prEls.get(pr);
         if (!e) {
           const g = el("g", { style: "cursor:move" }, L.prismaLaag), poly = el("polygon", { "stroke-width": .1 }, g);
-          const knop = el("circle", { r: .8, fill: "#3fae5a", stroke: "#fff", "stroke-width": .15, style: "cursor:alias" }, L.prismaLaag);
+          const knop = el("g", { style: "cursor:alias" }, L.prismaLaag); el("circle", { r: 2.2, fill: "transparent" }, knop); el("circle", { r: .85, fill: "#3fae5a", stroke: "#fff", "stroke-width": .15 }, knop);
           sleep(g, () => [pr.x, pr.y], (x, y) => { pr.x = x; pr.y = y; }, (p) => wegAlsInKist(pr, p));
           sleep(knop, () => [0, 0], (x, y, p) => { pr.rot = Math.atan2(p.y - pr.y, p.x - pr.x) + Math.PI / 4; });
           e = { g, poly, knop }; L.prEls.set(pr, e);
         }
         const pts = wereld(pr);
         e.poly.setAttribute("points", pts.map((p) => p.join(",")).join(" ")); e.poly.setAttribute("fill", stofKleur(m.materiaal.n, donker)); e.poly.setAttribute("stroke", donker ? "#888" : "#4e4fa4"); e.poly.setAttribute("fill-opacity", donker ? 1 : .85);
-        e.knop.setAttribute("cx", pr.x + 6.3 * Math.cos(pr.rot - Math.PI / 4)); e.knop.setAttribute("cy", pr.y + 6.3 * Math.sin(pr.rot - Math.PI / 4));
+        e.knop.setAttribute("transform", `translate(${pr.x + 6.3 * Math.cos(pr.rot - Math.PI / 4)} ${pr.y + 6.3 * Math.sin(pr.rot - Math.PI / 4)})`);
       }
       if (m.aan) {
         info = prismaStralen();
@@ -454,9 +456,9 @@
     // gereedschapskist voor prisma's
     L.kist.style.display = intro ? "none" : "";
     if (!intro) {
-      const kh = 5.2, y = z.y1 - kh - .4, x0 = z.x0 + .4, bw = Math.min(z.x1 - z.x0 - .8, 56);
+      const kh = 5.2, y = z.y1 - kh - 1.7, x0 = z.x0 + .4, bw = Math.min(z.x1 - z.x0 - .8, 56);
       L.kistAchter.setAttribute("x", x0); L.kistAchter.setAttribute("y", y); L.kistAchter.setAttribute("width", bw); L.kistAchter.setAttribute("height", kh);
-      L.kistItems.forEach((g, i) => g.setAttribute("transform", `translate(${x0 + 3.4 + i * 6.4} ${y + kh / 2})`));
+      const ks = Math.min(1, (bw - .6) / (6 * 6.4)); L.kistItems.forEach((g, i) => g.setAttribute("transform", `translate(${x0 + (3.4 + i * 6.4) * ks} ${y + kh / 2}) scale(${ks})`));
       L.kistT.setAttribute("x", x0 + 39); L.kistT.setAttribute("y", y + kh / 2 + .3);
       L.kistT.style.display = bw > 55 ? "" : "none"; L.kistAchter.setAttribute("width", bw > 55 ? bw : Math.min(bw, 38.6));
     }
@@ -522,7 +524,7 @@
     });
   }
   function kies(sel, attr, waarde) { document.querySelectorAll(sel).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset[attr] === String(waarde)))); }
-  function naarScherm(s) { standaard(s); kies("[data-scherm]", "scherm", s); if (s === "prisma") { m.prismas.push({ vorm: "driehoek", x: 0, y: 0, rot: 0 }); m.laser.x = Math.max(-20, zichtbaar().x0 + 3); } bouwPaneel(); teken(); }
+  function naarScherm(s) { standaard(s); kies("[data-scherm]", "scherm", s); if (s === "prisma") { m.prismas.push({ vorm: "driehoek", x: 0, y: 0, rot: 0 }); m.laser.x = Math.max(-20, zichtbaar().x0 + 12); } bouwPaneel(); teken(); }
   document.querySelectorAll("[data-scherm]").forEach((b) => b.onclick = () => naarScherm(b.dataset.scherm));
   $("alles").onclick = () => naarScherm(m.scherm);
   new ResizeObserver(() => { const r = svg.getBoundingClientRect(); svg.setAttribute("viewBox", r.width < r.height * 0.9 ? `-16 ${-H / 2} 32 ${H}` : `${-W / 2} ${-H / 2} ${W} ${H}`); m && teken(); }).observe(svg);

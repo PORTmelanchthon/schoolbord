@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lenzen</title>
+<!--
+  Eigen nabouw voor Schoolbord, naar de PhET-simulatie "Geometrische optiek: basis" (Geometric Optics: Basics; PhET Interactive
+  Simulations, University of Colorado Boulder, CC BY 4.0, https://phet.colorado.edu/nl/simulations/geometric-optics-basics).
+  Zelfde model: dunne lens met 1/v + 1/b = 1/f (b = f·v/(v - f), vergroting N = -b/v), brandpuntsafstand 40-120 cm (standaard 80),
+  diameter 60-120 cm (standaard 80), bolle of holle lens, vlakke spiegel (diameter 60-120 cm). Stralen: uiterste (naar midden en
+  randen van de lens), karakteristieke (evenwijdig, door het midden, door F), veel (waaier van 120°, 20 per 3 m afstand), geen.
+  Licht gaat met 400 cm/s; het beeld verschijnt zodra de stralen er zijn. Lamp met lichtvlek op een scherm (alleen bij de lens).
+-->
+<style>
+  @font-face{font-family:"Lexend";font-weight:400 700;font-display:swap;src:url("../animaties/lexend-latin.woff2") format("woff2")}
+  :root{--bg:#f4f7fb;--card:#fff;--tekst:#1e2a3a;--zacht:#5b6b80;--acc:#00447C;--lijn:#cfd8e3}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--tekst);font-family:"Lexend",system-ui,sans-serif;overflow:hidden}
+  body{--fs:clamp(12px,min(1.15vw,2.2vh),44px)}
+  .wrap{position:fixed;inset:0;display:flex;flex-direction:column;gap:6px;padding:6px;font-size:var(--fs)}
+  .kop{flex:none;display:flex;gap:6px;flex-wrap:wrap;align-items:stretch}
+  .midden{flex:1;min-height:0;display:flex;gap:6px}
+  .seg{display:flex;gap:2px;background:var(--card);border-radius:12px;padding:3px;box-shadow:0 1px 3px rgba(15,30,60,.08)}
+  .seg button,.knop{font:inherit;font-weight:600;border:0;border-radius:9px;min-height:40px;padding:0 .8em;cursor:pointer;background:transparent;color:var(--tekst);white-space:nowrap}
+  .seg button[aria-pressed=true]{background:color-mix(in oklab,var(--acc) 12%,white);color:var(--acc)}
+  .knop{background:var(--card);color:var(--acc);box-shadow:0 1px 3px rgba(15,30,60,.08)}
+  .rechts{margin-left:auto;display:flex;gap:6px}
+  :focus-visible{outline:3px solid color-mix(in oklab,var(--acc) 40%,white);outline-offset:1px}
+  .stage{position:relative;flex:1;min-width:0;background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(15,30,60,.08);overflow:hidden}
+  .stage svg{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none}
+  text{font-family:"Lexend",system-ui,sans-serif}
+  .paneel{flex:none;width:clamp(15em,22vw,18em);display:flex;flex-direction:column;gap:6px;min-height:0;overflow:auto}
+  .kaart{background:var(--card);border-radius:12px;box-shadow:0 1px 3px rgba(15,30,60,.08);padding:.35em .6em;display:flex;flex-direction:column;gap:.15em}
+  .kaart h3{margin:0;font-size:.75em;text-transform:uppercase;letter-spacing:.05em;color:var(--zacht)}
+  .rij{display:flex;align-items:center;gap:.4em}
+  .rij b{margin-left:auto;font-variant-numeric:tabular-nums;font-size:.9em}
+  .klein{font-size:.85em}
+  select{font:inherit;font-size:.9em;border:1px solid var(--lijn);border-radius:8px;padding:.2em .4em;background:#fff;color:var(--tekst);min-height:34px;width:100%}
+  input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;width:100%;height:max(30px,1.4em);cursor:pointer;margin:0;font-size:inherit}
+  input[type=range]::-webkit-slider-runnable-track{height:.3em;background:var(--lijn);border-radius:99px}
+  input[type=range]::-moz-range-track{height:.3em;background:var(--lijn);border-radius:99px}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:max(22px,1em);height:max(22px,1em);margin-top:calc(.15em - max(11px,.5em));border-radius:50%;background:var(--acc);border:3px solid #fff;box-shadow:0 1px 4px rgba(15,30,60,.35)}
+  input[type=range]::-moz-range-thumb{width:max(22px,1em);height:max(22px,1em);border-radius:50%;background:var(--acc);border:3px solid #fff;box-shadow:0 1px 4px rgba(15,30,60,.35)}
+  .vink{display:flex;align-items:center;gap:.4em;min-height:30px;font-weight:600;cursor:pointer;user-select:none;white-space:nowrap;font-size:.9em}
+  .vink input{width:1.05em;height:1.05em;accent-color:var(--acc);margin:0}
+  .vinken{display:grid;grid-template-columns:1fr 1fr;gap:0 .6em}
+  .seg.vol{box-shadow:none;background:var(--bg);flex-wrap:wrap}
+  .seg.vol button{flex:1;min-height:34px;padding:0 .4em}
+  .verborgen{display:none!important}
+  .bron{position:absolute;right:8px;bottom:4px;font-size:max(11px,calc(var(--fs)*.55));color:var(--zacht)}
+  .bron a{color:inherit}
+  @media (max-height:620px){
+    .paneel{gap:4px}
+    .paneel .kaart{padding:.2em .5em;gap:0}
+    .paneel input[type=range]{height:26px}
+    .paneel .vink{min-height:26px}
+    .paneel .seg button,.paneel .knop{min-height:30px}
+  }
+  @media (max-aspect-ratio:1/1){
+    .midden{flex-direction:column}
+    .paneel{width:auto;flex-direction:row;flex-wrap:wrap;overflow:visible}
+    .paneel .kaart{flex:1 1 12em}
+  }
+
+  /* klein venster (bv. halve widget): tekening voorrang, bediening in een uitklaplade */
+  #ladeKnop{display:none}
+  .ladekop{display:none!important}
+  body.compact .ladekop{display:flex!important;justify-content:flex-end}
+  body.compact #ladeKnop{display:inline-flex;align-items:center}
+  body.compact{--fs:clamp(11px,min(1.5vw,2.6vh),15px)}
+  body.compact .seg button,body.compact .knop{min-height:32px;padding:0 .55em}
+  body.compact .kop{flex-wrap:nowrap;overflow:hidden}
+  #lade{display:none;position:fixed;left:6px;right:6px;bottom:6px;z-index:20;flex-direction:column;gap:6px;padding:6px;background:var(--bg);border-radius:14px;box-shadow:0 6px 24px rgba(15,30,60,.25);overflow:auto;font-size:var(--fs)}
+  body.compact.open #lade{display:flex}
+  #lade>*{flex:none}
+  #lade .paneel{width:auto;flex-direction:row;flex-wrap:wrap;overflow:visible}
+  #lade .paneel .kaart{flex:1 1 12em}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kop">
+    <div class="seg" role="group" aria-label="Scherm">
+      <button data-scherm="lens" aria-pressed="true">Lens</button>
+      <button data-scherm="spiegel" aria-pressed="false">Spiegel</button>
+    </div>
+    <div data-lade class="rechts"><button class="knop" id="licht" aria-pressed="true">Licht aan</button><button class="knop" id="alles">Opnieuw</button></div>
+  </div>
+  <div class="midden">
+    <div class="stage" id="stage">
+      <svg id="svg" role="img" aria-label="Lens met een voorwerp, lichtstralen en het beeld; sleep het voorwerp"></svg>
+      <div class="bron">Naar PhET, <a href="https://phet.colorado.edu/nl/simulations/geometric-optics-basics" target="_blank" rel="noopener">Geometrische optiek: basis</a> · CC BY 4.0</div>
+    </div>
+    <div data-lade class="paneel" id="paneel"></div>
+  </div>
+</div>
+<script>
+(() => {
+  const NS = "http://www.w3.org/2000/svg";
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); parent && parent.appendChild(n); return n; };
+  const komma = (x, d) => x.toFixed(d).replace(".", ",");
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const LICHTSNELHEID = 400, ANIM_MAX = 10; // cm/s en s (PhET)
+
+  // ---------- toestand (cm; y omhoog = positief, zoals PhET) ----------
+  let m;
+  function standaard(scherm) {
+    const lens = scherm === "lens";
+    m = { scherm, voorwerp: "potlood", stralen: "uiterste", licht: true, t: 0,
+      bol: true, f: lens ? 80 : 90, d: 80,
+      F: true, F2: false, virt: true, labels: true, latH: false, latV: false, merk1: false, merk2: false,
+      pijl: lens ? { x: -160, y: 60 } : { x: -150, y: 60 }, kader: { x: -170, y: 45 }, lamp: { x: -170, y: 20 }, scherm2: { x: 200, y: 0 },
+      latHPos: { x: -250, y: -100 }, latVPos: { x: 250, y: 90 }, m1: { x: -60, y: -80 }, m2: { x: 60, y: -80 } };
+  }
+  const brand = () => (m.scherm === "spiegel" ? Infinity : m.bol ? m.f : -m.f);
+  const bron = () => (m.voorwerp === "pijl" ? m.pijl : m.voorwerp === "licht" ? m.lamp : m.kader);
+  function beeldVan(O) { // dunne lens / vlakke spiegel
+    const v = -O.x, f = brand();
+    if (m.scherm === "spiegel") return { x: -O.x, y: O.y, b: -v, N: 1, virtueel: true };
+    const b = v === f ? 1e7 : (f * v) / (v - f), N = v === 0 ? 1 : -b / v;
+    return { x: b, y: N * O.y, b, N, virtueel: b < 0 };
+  }
+
+  // ---------- stralen (PhET LightRays/LightRay, dunne lens) ----------
+  function richtingen(O, I) {
+    const r = [], len = Math.hypot(O.x, O.y), naarMidden = { x: -O.x / len, y: -O.y / len };
+    const naar = (P) => { const dx = P.x - O.x, dy = P.y - O.y, l = Math.hypot(dx, dy); return { x: dx / l, y: dy / l }; };
+    if (m.stralen === "uiterste") { r.push(naarMidden, naar({ x: 0, y: m.d / 2 * 0.985 }), naar({ x: 0, y: -m.d / 2 * 0.985 })); }
+    else if (m.stralen === "karakteristiek") {
+      r.push({ x: 1, y: 0 }, naarMidden);
+      if (m.scherm === "lens") { let fx = -O.x - brand(), fy = -O.y; if (fx < 0) { fx = -fx; fy = -fy; } const l = Math.hypot(fx, fy) || 1; r.push({ x: fx / l, y: fy / l }); }
+      else r.push(naar({ x: 0, y: m.d / 4 }));
+    } else if (m.stralen === "veel") {
+      const n = 20 * (Math.floor(Math.abs(O.x) / 300) + 1), a0 = (60 * Math.PI) / 180;
+      for (let i = 0; i < n; i++) { const a = a0 - (i * 2 * a0) / (n - 1); r.push({ x: Math.cos(a), y: Math.sin(a) }); }
+    }
+    return r;
+  }
+  function straal(O, dir, I, schermX) {
+    // geeft echte segmenten [{a,b,len}] (laatste mag oneindig) en een virtueel segment
+    const seg = [], spiegel = m.scherm === "spiegel";
+    if (dir.x <= 0) return { seg: [{ a: O, b: { x: O.x + dir.x * 2000, y: O.y + dir.y * 2000 }, len: Infinity }], virt: null };
+    const t = -O.x / dir.x, P = { x: 0, y: O.y + dir.y * t };
+    if (Math.abs(P.y) > m.d / 2) return { seg: [{ a: O, b: { x: O.x + dir.x * 2000, y: O.y + dir.y * 2000 }, len: Infinity }], virt: null };
+    seg.push({ a: O, b: P, len: Math.hypot(P.x - O.x, P.y - O.y) });
+    let ux, uy;
+    if (spiegel) { ux = -dir.x; uy = dir.y; }
+    else if (!isFinite(I.x) || Math.abs(I.x) > 1e6) { const l = Math.hypot(O.x, O.y) || 1; ux = -O.x / l; uy = -O.y / l; } // voorwerp in F: evenwijdige bundel
+    else { ux = P.x - I.x; uy = P.y - I.y; const l = Math.hypot(ux, uy) || 1; ux /= l; uy /= l; if (ux < 0) { ux = -ux; uy = -uy; } }
+    let eind = { x: P.x + ux * 2000, y: P.y + uy * 2000 }, len = Infinity;
+    if (schermX != null && ux > 0) { const tt = (schermX - P.x) / ux; eind = { x: schermX, y: P.y + uy * tt }; len = tt; }
+    seg.push({ a: P, b: eind, len });
+    let virt = null;
+    if (I.virtueel && m.voorwerp !== "licht") virt = { a: P, b: { x: I.x, y: I.y }, len: Math.hypot(I.x - P.x, I.y - P.y) };
+    return { seg, virt };
+  }
+
+  // ---------- tekening ----------
+  const svg = $("svg"), L = {};
+  const VB = { x: -300, y: -135, w: 600, h: 270 };
+  svg.setAttribute("viewBox", `${VB.x} ${VB.y} ${VB.w} ${VB.h}`);
+  svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+  const punt = (e) => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; const q = p.matrixTransform(svg.getScreenCTM().inverse()); return { x: q.x, y: -q.y }; };
+  function sleep(g, haal, zet) {
+    let id = null, d = null;
+    g.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); g.setPointerCapture(e.pointerId); id = e.pointerId; const p = punt(e), [x, y] = haal(); d = [x - p.x, y - p.y]; });
+    g.addEventListener("pointermove", (e) => { if (e.pointerId !== id) return; const p = punt(e); zet(p.x + d[0], p.y + d[1]); m.t = 0; teken(); });
+    const los = (e) => { if (e.pointerId === id) id = null; };
+    g.addEventListener("pointerup", los); g.addEventListener("pointercancel", los);
+  }
+  // voorwerptekeningen (cm, oorsprong = punt waar de stralen vertrekken, y omhoog)
+  const TEKEN = { // oorsprong = bovenste punt (daar vertrekken de stralen), tekening hangt eronder (70 cm hoog)
+    potlood: (g) => { el("polygon", { points: "0,0 5,12 5,60 -5,60 -5,12", fill: "#f2b705", stroke: "#7a5a00", "stroke-width": 1 }, g); el("polygon", { points: "0,0 5,12 -5,12", fill: "#f1d2a3" }, g); el("polygon", { points: "0,0 1.8,4.3 -1.8,4.3", fill: "#333" }, g); el("rect", { x: -5, y: 60, width: 10, height: 3, fill: "#9aa3ad" }, g); el("rect", { x: -5, y: 63, width: 10, height: 7, rx: 1.5, fill: "#e06a8a" }, g); },
+    pinguin: (g) => { el("circle", { cx: 0, cy: 10, r: 10, fill: "#1e2a3a" }, g); el("circle", { cx: 3.5, cy: 8, r: 2, fill: "#fff" }, g); el("polygon", { points: "8,9 15,11 8,13", fill: "#f29a05" }, g); el("ellipse", { cx: 0, cy: 40, rx: 19, ry: 28, fill: "#1e2a3a" }, g); el("ellipse", { cx: 2, cy: 42, rx: 12, ry: 22, fill: "#fff" }, g); el("ellipse", { cx: -7, cy: 69, rx: 7, ry: 2.5, fill: "#f29a05" }, g); el("ellipse", { cx: 9, cy: 69, rx: 7, ry: 2.5, fill: "#f29a05" }, g); },
+    ster: (g) => { const p = []; for (let i = 0; i < 10; i++) { const r = i % 2 ? 15 : 36, a = -Math.PI / 2 + (i * Math.PI) / 5; p.push(`${r * Math.cos(a)},${36 + r * Math.sin(a)}`); } el("polygon", { points: p.join(" "), fill: "#f6c90e", stroke: "#a07800", "stroke-width": 1.2 }, g); },
+  };
+  function bouwScene() {
+    svg.innerHTML = "";
+    L.raster = el("g", {}, svg);
+    el("line", { x1: -400, x2: 400, y1: 0, y2: 0, stroke: "#5b6b80", "stroke-width": .8 }, svg); // optische as
+    L.asLabel = el("text", { x: 285, y: -4, "text-anchor": "end", "font-size": 8, fill: "#5b6b80" }, svg); L.asLabel.textContent = "Optische as";
+    L.optiek = el("g", {}, svg);
+    L.punten = el("g", { "pointer-events": "none" }, svg);
+    L.scherm = el("g", { style: "cursor:ew-resize" }, svg);
+    L.vlek = el("ellipse", { fill: "#fff7a8" }, svg);
+    L.virt = el("g", { "pointer-events": "none" }, svg);
+    L.echt = el("g", { "pointer-events": "none" }, svg);
+    L.beeld = el("g", { "pointer-events": "none" }, svg);
+    L.voorwerp = el("g", { style: "cursor:grab" }, svg);
+    L.labels = el("g", { "pointer-events": "none" }, svg);
+    L.gereedschap = el("g", {}, svg);
+    // scherm (alleen lamp)
+    el("rect", { x: -3, y: -70, width: 6, height: 140, fill: "#e4e7ec", stroke: "#9aa3ad", "stroke-width": .8 }, L.scherm);
+    el("rect", { x: -12, y: -80, width: 24, height: 160, fill: "transparent" }, L.scherm);
+    sleep(L.scherm, () => [m.scherm2.x, m.scherm2.y], (x) => { m.scherm2.x = clamp(x, 20, 290); });
+    // meetlatten en markeringen
+    const lat = (lang, staand) => { const g = el("g", { style: "cursor:move" }, L.gereedschap); el("rect", { x: 0, y: 0, width: lang, height: 12, fill: "rgba(255,236,160,.92)", stroke: "#a08a3c", "stroke-width": .5 }, g); for (let c = 0; c <= lang; c += 10) { el("line", { x1: c, x2: c, y1: 0, y2: c % 50 ? 3 : 5, stroke: "#3b2f08", "stroke-width": .4 }, g); if (c % 50 === 0) el("text", { x: c, y: 10, "text-anchor": "middle", "font-size": 5, fill: "#3b2f08" }, g).textContent = c; } el("text", { x: lang - 2, y: 10, "text-anchor": "end", "font-size": 4.5, fill: "#3b2f08" }, g).textContent = "cm"; return g; };
+    L.latH = lat(260); L.latV = lat(160);
+    sleep(L.latH, () => [m.latHPos.x, m.latHPos.y], (x, y) => { m.latHPos = { x, y }; });
+    sleep(L.latV, () => [m.latVPos.x, m.latVPos.y], (x, y) => { m.latVPos = { x, y }; });
+    L.merk = [1, 2].map((i) => { const g = el("g", { style: "cursor:move" }, L.gereedschap); el("path", { d: "M 0 0 L -5 -9 A 6 6 0 1 1 5 -9 Z", fill: i === 1 ? "#f2b705" : "#e06a8a", stroke: "#1e2a3a", "stroke-width": .6 }, g); el("text", { x: 0, y: -12, "text-anchor": "middle", "font-size": 6, "font-weight": 700, fill: "#1e2a3a" }, g).textContent = i; sleep(g, () => [m["m" + i].x, m["m" + i].y], (x, y) => { m["m" + i] = { x, y }; }); return g; });
+    sleep(L.voorwerp, () => { const b = bron(); return [b.x, b.y]; }, (x, y) => {
+      x = clamp(x, -290, -20);
+      if (m.voorwerp === "pijl") { y = clamp(y, -110, 110); if (Math.abs(y) < 8) y = y < 0 ? -8 : 8; m.pijl = { x, y }; }
+      else if (m.voorwerp === "licht") m.lamp = { x, y: clamp(y, -60, 60) };
+      else m.kader = { x, y: clamp(y, -45, 100) };
+    });
+  }
+  const sv = (y) => -y; // modeld-y naar svg-y
+  function tekenVoorwerp(g, schaal, x0, y0, beeld) {
+    const s = el("g", { transform: `translate(${x0} ${sv(y0)}) scale(${schaal} ${schaal})` }, g);
+    if (m.voorwerp === "pijl") { el("line", { x1: 0, y1: 0, x2: 0, y2: m.pijl.y - 6 * Math.sign(m.pijl.y), stroke: beeld ? "#1f9e55" : "#2f5fd0", "stroke-width": 3 / Math.abs(schaal) * Math.min(1, Math.abs(schaal)) || 3, transform: `translate(0 ${-0}) scale(1 -1) translate(0 ${-m.pijl.y}) scale(1 1)` }, s); }
+    else if (m.voorwerp === "licht") { el("circle", { cx: 0, cy: 0, r: 7, fill: "#fff4a8", stroke: "#a07800", "stroke-width": 1 }, s); el("rect", { x: -18, y: -5, width: 12, height: 10, rx: 2, fill: "#5b6470" }, s); }
+    else TEKEN[m.voorwerp](s);
+    return s;
+  }
+  function tekenPijl(g, x, y, kleur, open) {
+    const s = Math.sign(y) || 1, h = Math.abs(y);
+    el("line", { x1: x, y1: 0, x2: x, y2: sv(y - s * Math.min(8, h * .4)), stroke: kleur, "stroke-width": 3, "stroke-opacity": open ? .55 : 1 }, g);
+    el("polygon", { points: `${x},${sv(y)} ${x - 5},${sv(y - s * Math.min(8, h * .4))} ${x + 5},${sv(y - s * Math.min(8, h * .4))}`, fill: kleur, "fill-opacity": open ? .55 : 1 }, g);
+  }
+  function teken() {
+    const lens = m.scherm === "lens", f = brand(), O = bron(), I = beeldVan(O);
+    // optiek
+    L.optiek.innerHTML = "";
+    if (lens) {
+      const h = m.d / 2, R = Math.abs(f), sag = Math.max(1.5, R - Math.sqrt(Math.max(0, R * R - h * h))), w = m.bol ? sag : 2;
+      const pad = m.bol ? `M 0 ${-h} Q ${2 * sag} 0 0 ${h} Q ${-2 * sag} 0 0 ${-h} Z` : `M ${-sag - 2} ${-h} L ${sag + 2} ${-h} Q ${2} 0 ${sag + 2} ${h} L ${-sag - 2} ${h} Q ${-2} 0 ${-sag - 2} ${-h} Z`;
+      el("path", { d: pad, fill: "rgba(150,200,240,.55)", stroke: "#2f6fa8", "stroke-width": 1 }, L.optiek);
+    } else {
+      el("rect", { x: 0, y: -m.d / 2, width: 4, height: m.d, fill: "#9aa3ad" }, L.optiek);
+      el("line", { x1: 0, x2: 0, y1: -m.d / 2, y2: m.d / 2, stroke: "#5b6b80", "stroke-width": 1.6 }, L.optiek);
+      for (let y = -m.d / 2; y < m.d / 2; y += 6) el("line", { x1: 4, x2: 9, y1: y, y2: y + 5, stroke: "#9aa3ad", "stroke-width": .8 }, L.optiek);
+    }
+    // brandpunten
+    L.punten.innerHTML = "";
+    if (lens) {
+      const pt = (x, t) => { el("circle", { cx: x, cy: 0, r: 2.6, fill: "#d9483b" }, L.punten); if (m.labels) el("text", { x, y: 11, "text-anchor": "middle", "font-size": 7, "font-weight": 700, fill: "#d9483b" }, L.punten).textContent = t; };
+      if (m.F) { pt(-Math.abs(f), "F"); pt(Math.abs(f), "F"); }
+      if (m.F2) { pt(-2 * Math.abs(f), "2F"); pt(2 * Math.abs(f), "2F"); }
+    }
+    // scherm + lichtvlek
+    const metLamp = m.voorwerp === "licht" && lens;
+    L.scherm.style.display = metLamp ? "" : "none"; L.scherm.setAttribute("transform", `translate(${m.scherm2.x} 0)`);
+    // stralen
+    L.echt.innerHTML = ""; L.virt.innerHTML = "";
+    const afstand = LICHTSNELHEID * m.t; let bereikt = false;
+    L.vlek.style.display = "none";
+    if (m.licht && m.stralen !== "geen") {
+      const schermX = metLamp ? m.scherm2.x : null;
+      for (const dir of richtingen(O, I)) {
+        const { seg, virt } = straal(O, dir, I, schermX);
+        let rest = afstand, totaal = 0;
+        for (const s of seg) {
+          const l = Math.min(rest, s.len); if (l <= 0) break;
+          const dx = s.b.x - s.a.x, dy = s.b.y - s.a.y, L0 = Math.hypot(dx, dy) || 1, ex = s.a.x + dx / L0 * Math.min(l, L0), ey = s.a.y + dy / L0 * Math.min(l, L0);
+          el("line", { x1: s.a.x, y1: sv(s.a.y), x2: ex, y2: sv(ey), stroke: metLamp ? "#e0b400" : "#1e2a3a", "stroke-width": .8 }, L.echt);
+          if (s === seg[1] && virt && m.virt) { const vl = Math.min(l, virt.len), vdx = virt.b.x - virt.a.x, vdy = virt.b.y - virt.a.y, vL = Math.hypot(vdx, vdy) || 1; el("line", { x1: virt.a.x, y1: sv(virt.a.y), x2: virt.a.x + vdx / vL * vl, y2: sv(virt.a.y + vdy / vL * vl), stroke: "#1e2a3a", "stroke-width": .7, "stroke-dasharray": "3 3", opacity: .6 }, L.virt); }
+          rest -= l; totaal += s.len;
+        }
+        if (seg.length > 1) { const nodig = seg[0].len + (virt ? Math.min(virt.len, 1e9) : Math.hypot(I.x - seg[1].a.x, I.y - seg[1].a.y)); if (afstand > (metLamp ? m.scherm2.x - O.x : nodig)) bereikt = true; }
+      }
+      // lichtvlek op het scherm: kegel tussen de randstralen van de lens
+      if (metLamp && bereikt) {
+        const ys = [m.d / 2 * .999, -m.d / 2 * .999].map((h) => { const P = { x: 0, y: h }; let ux = P.x - I.x, uy = P.y - I.y; const l = Math.hypot(ux, uy) || 1; ux /= l; uy /= l; if (ux < 0) { ux = -ux; uy = -uy; } if (!isFinite(I.x) || Math.abs(I.x) > 1e6) { ux = 1; uy = 0; } return P.y + uy * (m.scherm2.x / ux); });
+        const top = Math.max(...ys), bot = Math.min(...ys), hgt = Math.max(1, top - bot), cy = (top + bot) / 2;
+        const zicht = Math.min(top, 70) > Math.max(bot, -70);
+        if (zicht) { const t2 = Math.min(top, 70), b2 = Math.max(bot, -70); L.vlek.style.display = ""; L.vlek.setAttribute("cx", m.scherm2.x); L.vlek.setAttribute("cy", sv((t2 + b2) / 2)); L.vlek.setAttribute("rx", 3); L.vlek.setAttribute("ry", (t2 - b2) / 2); L.vlek.setAttribute("fill-opacity", clamp(m.d / hgt, .15, 1)); }
+      }
+    }
+    if (!m.licht) bereikt = false;
+    if (m.stralen === "geen" && m.licht) bereikt = true;
+    // voorwerp en beeld
+    L.voorwerp.innerHTML = ""; L.beeld.innerHTML = "";
+    if (m.voorwerp === "pijl") { tekenPijl(L.voorwerp, O.x, O.y, "#2f5fd0"); el("rect", { x: O.x - 9, y: Math.min(0, sv(O.y)) - 4, width: 18, height: Math.abs(O.y) + 8, fill: "transparent" }, L.voorwerp); }
+    else tekenVoorwerp(L.voorwerp, 1, O.x, O.y);
+    const toonBeeld = bereikt && !metLamp && Math.abs(I.x) < 2000 && (!I.virtueel || m.virt);
+    if (toonBeeld) {
+      if (m.voorwerp === "pijl") tekenPijl(L.beeld, I.x, I.y, I.virtueel ? "#2f5fd0" : "#1f9e55", I.virtueel);
+      else { const g = tekenVoorwerp(L.beeld, I.N, I.x, I.y, true); g.setAttribute("opacity", I.virtueel ? .5 : 1); if (m.scherm === "spiegel") g.setAttribute("transform", `translate(${I.x} ${sv(I.y)}) scale(-1 1)`); }
+    }
+    // labels
+    L.labels.innerHTML = ""; L.asLabel.style.display = m.labels ? "" : "none";
+    if (m.labels) {
+      const lab = (x, y, t) => { const tx = el("text", { x, y, "text-anchor": "middle", "font-size": 7.5, "font-weight": 600, fill: "#1e2a3a", "paint-order": "stroke", stroke: "#fff", "stroke-width": 2.5 }, L.labels); tx.textContent = t; };
+      const onder = m.voorwerp === "pijl" ? Math.max(sv(O.y), 0) : m.voorwerp === "licht" ? sv(O.y) + 7 : sv(O.y) + 70;
+      lab(O.x, onder + 11, "Voorwerp");
+      lab(0, -m.d / 2 - 6, lens ? (m.bol ? "Bolle lens" : "Holle lens") : "Vlakke spiegel");
+      if (toonBeeld) { const ob = m.voorwerp === "pijl" ? Math.max(sv(I.y), 0) : Math.max(sv(I.y), sv(I.y) + 70 * I.N); lab(I.x, Math.min(130, ob + 11), I.virtueel ? "Virtueel beeld" : "Reëel beeld"); }
+      if (metLamp) lab(m.scherm2.x, 82, "Scherm");
+    }
+    // gereedschap
+    L.latH.style.display = m.latH ? "" : "none"; L.latH.setAttribute("transform", `translate(${m.latHPos.x} ${sv(m.latHPos.y)})`);
+    L.latV.style.display = m.latV ? "" : "none"; L.latV.setAttribute("transform", `translate(${m.latVPos.x} ${sv(m.latVPos.y)}) rotate(-90)`);
+    L.merk[0].style.display = m.merk1 ? "" : "none"; L.merk[0].setAttribute("transform", `translate(${m.m1.x} ${sv(m.m1.y)})`);
+    L.merk[1].style.display = m.merk2 ? "" : "none"; L.merk[1].setAttribute("transform", `translate(${m.m2.x} ${sv(m.m2.y)})`);
+    // getallen
+    const uit = $("getallen");
+    if (uit) uit.innerHTML = m.scherm === "lens"
+      ? `v = ${komma(-O.x, 0)} cm · b = ${Math.abs(I.b) > 1e5 ? "∞" : komma(I.b, 0) + " cm"}<br>N = ${Math.abs(I.N) > 1e3 ? "∞" : komma(I.N, 2)}`
+      : `v = ${komma(-O.x, 0)} cm · b = ${komma(-O.x, 0)} cm (achter de spiegel)`;
+  }
+
+  // ---------- bediening ----------
+  function schuif(titel, sleutel, min, max, stap, eenheid) {
+    const d = document.createElement("div");
+    d.innerHTML = `<div class="rij klein"><span>${titel}</span><b></b></div><input type="range" min="${min}" max="${max}" step="${stap}" aria-label="${titel}">`;
+    const i = d.querySelector("input"), b = d.querySelector("b");
+    const toon = () => { i.value = m[sleutel]; b.textContent = komma(+m[sleutel], 0) + " " + eenheid; };
+    i.oninput = () => { m[sleutel] = +i.value; m.t = 0; toon(); teken(); };
+    toon(); return d;
+  }
+  function vink(tekst, sleutel) { const l = document.createElement("label"); l.className = "vink"; l.innerHTML = `<input type="checkbox">${tekst}`; const i = l.querySelector("input"); i.checked = m[sleutel]; i.onchange = () => { m[sleutel] = i.checked; teken(); }; return l; }
+  function segment(opties, sleutel, extra) { const s = document.createElement("div"); s.className = "seg vol"; for (const [w, t] of opties) { const b = document.createElement("button"); b.textContent = t; b.setAttribute("aria-pressed", m[sleutel] === w); b.onclick = () => { m[sleutel] = w; m.t = 0; s.querySelectorAll("button").forEach((x, i) => x.setAttribute("aria-pressed", opties[i][0] === w)); extra && extra(); teken(); }; s.appendChild(b); } return s; }
+  function bouwPaneel() {
+    const p = $("paneel"); p.innerHTML = "";
+    const lens = m.scherm === "lens";
+    const k1 = document.createElement("div"); k1.className = "kaart"; p.appendChild(k1);
+    k1.innerHTML = `<h3>Voorwerp</h3>`;
+    const sel = document.createElement("select"); sel.setAttribute("aria-label", "Voorwerp");
+    const keuzes = [["potlood", "Potlood"], ["pinguin", "Pinguïn"], ["ster", "Ster"], ["pijl", "Pijl"]].concat(lens ? [["licht", "Licht"]] : []);
+    sel.innerHTML = keuzes.map(([w, t]) => `<option value="${w}">${t}</option>`).join(""); sel.value = m.voorwerp;
+    sel.onchange = () => { m.voorwerp = sel.value; m.t = 0; teken(); }; k1.appendChild(sel);
+    const k2 = document.createElement("div"); k2.className = "kaart"; p.appendChild(k2);
+    if (lens) { k2.appendChild(segment([[true, "Bolle lens"], [false, "Holle lens"]], "bol")); k2.appendChild(schuif("Brandpuntsafstand", "f", 40, 120, 1, "cm")); }
+    else { const h = document.createElement("h3"); h.textContent = "Vlakke spiegel"; k2.appendChild(h); }
+    k2.appendChild(schuif("Diameter", "d", 60, 120, 1, "cm"));
+    const k3 = document.createElement("div"); k3.className = "kaart"; p.appendChild(k3);
+    k3.innerHTML = `<h3>Stralen</h3>`;
+    const ss = document.createElement("select"); ss.setAttribute("aria-label", "Stralen");
+    ss.innerHTML = [["uiterste", "Uiterste stralen"], ["karakteristiek", "Karakteristieke stralen"], ["veel", "Veel stralen"], ["geen", "Geen stralen"]].map(([w, t]) => `<option value="${w}">${t}</option>`).join("");
+    ss.value = m.stralen; ss.onchange = () => { m.stralen = ss.value; m.t = 0; teken(); }; k3.appendChild(ss);
+    const k4 = document.createElement("div"); k4.className = "kaart"; p.appendChild(k4);
+    const v = document.createElement("div"); v.className = "vinken"; k4.appendChild(v);
+    if (lens) v.append(vink("Brandpunten (F)", "F"), vink("2F-punten", "F2"));
+    v.append(vink("Virtueel beeld", "virt"), vink("Labels", "labels"), vink("Meetlat ↔", "latH"), vink("Meetlat ↕", "latV"), vink("Markering 1", "merk1"), vink("Markering 2", "merk2"));
+    document.getElementById("getallen")?.remove();
+    const k5 = document.createElement("div"); k5.className = "kaart klein"; k5.id = "getallen"; k5.style.cssText = "position:absolute;left:8px;top:8px;box-shadow:none;border:1px solid var(--lijn);font-variant-numeric:tabular-nums"; $("stage").appendChild(k5);
+  }
+  function kies(sel, attr, w) { document.querySelectorAll(sel).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset[attr] === w))); }
+  function naar(s) { standaard(s); kies("[data-scherm]", "scherm", s); $("licht").textContent = "Licht aan"; $("licht").setAttribute("aria-pressed", "true"); bouwPaneel(); teken(); }
+  document.querySelectorAll("[data-scherm]").forEach((b) => b.onclick = () => naar(b.dataset.scherm));
+  $("alles").onclick = () => naar(m.scherm);
+  $("licht").onclick = () => { m.licht = !m.licht; m.t = 0; $("licht").textContent = m.licht ? "Licht aan" : "Licht uit"; $("licht").setAttribute("aria-pressed", String(m.licht)); teken(); };
+
+  bouwScene(); naar("lens");
+  let vorige = performance.now();
+  function lus(t) { const dt = Math.min(0.05, (t - vorige) / 1000); vorige = t; if (m.licht && m.stralen !== "geen" && m.t < ANIM_MAX) { m.t = Math.min(ANIM_MAX, m.t + dt); teken(); } requestAnimationFrame(lus); }
+  requestAnimationFrame(lus);
+  window.__lens = () => m;
+
+  // ---- klein venster: bediening naar een uitklaplade, zodat de tekening minstens ~55% van de hoogte krijgt ----
+  (() => {
+    const lade = document.createElement("div"); lade.id = "lade"; document.body.appendChild(lade);
+    const knop = document.createElement("button"); knop.id = "ladeKnop"; knop.className = "knop"; knop.textContent = "Instellingen"; knop.setAttribute("aria-expanded", "false");
+    let kop = document.querySelector(".kop");
+    if (!kop) { kop = document.createElement("div"); kop.className = "kop ladekop"; document.querySelector(".wrap").prepend(kop); }
+    kop.appendChild(knop);
+    const delen = [...document.querySelectorAll("[data-lade]")].map((n) => ({ n, ouder: n.parentNode, na: n.nextSibling }));
+    const stage = document.querySelector(".stage");
+    const zet = (aan) => {
+      document.body.classList.toggle("compact", aan);
+      if (aan) { delen.forEach(({ n }) => lade.appendChild(n)); }
+      else { document.body.classList.remove("open"); knop.setAttribute("aria-expanded", "false"); delen.forEach(({ n, ouder, na }) => ouder.insertBefore(n, na && na.parentNode === ouder ? na : null)); }
+    };
+    knop.onclick = () => { const o = document.body.classList.toggle("open"); knop.setAttribute("aria-expanded", o); knop.textContent = o ? "Sluiten" : "Instellingen"; lade.style.maxHeight = `calc(100% - ${kop.getBoundingClientRect().bottom + 12}px)`; };
+    let bezig = false;
+    const meet = () => {
+      if (bezig) return; bezig = true;
+      const was = document.body.classList.contains("compact");
+      if (was) zet(false);
+      const klein = stage.clientHeight < innerHeight * 0.55 || delen.some(({ n }) => n.scrollHeight > n.clientHeight + 2);
+      zet(klein); if (klein && was) {}
+      knop.textContent = document.body.classList.contains("open") ? "Sluiten" : "Instellingen";
+      requestAnimationFrame(() => bezig = false);
+    };
+    lade.addEventListener("pointerdown", (e) => { if (e.target.closest(".item")) { document.body.classList.remove("open"); knop.textContent = "Instellingen"; } });
+    addEventListener("resize", meet); meet();
+    new ResizeObserver(() => { if (!document.body.classList.contains("compact")) meet(); }).observe(stage);
+    const mo = new MutationObserver(() => { if (!document.body.classList.contains("compact")) requestAnimationFrame(meet); }); delen.forEach(({ n }) => mo.observe(n, { childList: true, subtree: true }));
+  })();
+})();
+</script>
+</body>
+</html>
