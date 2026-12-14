@@ -44,7 +44,7 @@
   .ctl .rand{grid-area:r;display:flex;justify-content:space-between;font-size:.7em;color:var(--zacht);margin-top:-.35em}
   .ctl.zonder .min,.ctl.zonder .plus{display:none}
   .ctl.zonder input{grid-column:1/4}
-  .vraag{font-size:.8em;color:var(--zacht);font-weight:600}
+  .vraag{font-size:.8em;color:var(--zacht);font-weight:600;display:flex;align-items:center;gap:.4em}
   select{font:inherit;font-size:.85em;border:1px solid var(--lijn);border-radius:8px;padding:.2em .4em;background:#fff;color:var(--tekst);min-height:34px}
   .s1 label{color:var(--s1)}.s2 label{color:var(--s2)}
   input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;width:100%;height:max(30px,1.4em);cursor:pointer;margin:0;font-size:inherit}
@@ -447,15 +447,19 @@
     const k = document.createElement("div"); k.className = "kaart"; p.appendChild(k);
     const lab = m.scherm === "lab";
     const gr = regelaar(k, { naam: "Valversnelling", min: 0, max: 25, stap: lab ? 0.01 : 0.5, eenheid: "m/s²", dec: 2, kleur: "#0aa3bd", rand: m.scherm === "intro" ? ["Geen", "Veel"] : null,
-      waarde: () => m.g, zonderWaarde: () => m.scherm === "intro" || m.hemel === "Planeet X",
+      waarde: () => m.g, zonderWaarde: () => m.scherm === "intro" || (m.hemel === "Planeet X" && !m.toonX),
       zet: (v) => { m.g = v; const h = HEMEL.find(([, gg]) => gg === v); m.hemel = h ? h[0] : "Zelf te kiezen"; if (m.hemel === "Zelf te kiezen") m.eigenG = v; sel.value = m.hemel; vraag.classList.toggle("verborgen", m.hemel !== "Planeet X"); m.s.forEach((s) => { afgeleid(s); wisSpoor(s); }); m.pt.loopt = false; m.pt.t = 0; } });
     regelaars.push(gr);
-    const vraag = document.createElement("div"); vraag.className = "vraag"; vraag.textContent = "Hoe groot is de valversnelling?"; k.appendChild(vraag);
+    const vraag = document.createElement("div"); vraag.className = "vraag";
+    vraag.innerHTML = `<span>Planeet X: g is onbekend</span><button class="knop" style="min-height:30px;margin-left:auto">Toon g</button>`; k.appendChild(vraag);
+    const toonKnop = vraag.querySelector("button");
+    const zetToon = () => { toonKnop.textContent = m.toonX ? "Verberg g" : "Toon g"; vraag.querySelector("span").textContent = m.toonX ? "Planeet X: g = 14,20 m/s²" : "Planeet X: g is onbekend"; };
+    toonKnop.onclick = () => { m.toonX = !m.toonX; zetToon(); gr.toon(); }; zetToon();
     vraag.classList.toggle("verborgen", m.hemel !== "Planeet X");
     const sel = document.createElement("select"); sel.setAttribute("aria-label", "Hemellichaam");
     sel.innerHTML = HEMEL.map(([n]) => `<option>${n}</option>`).join(""); sel.value = m.hemel; k.appendChild(sel);
     sel.onchange = () => {
-      const oud = m.hemel; m.hemel = sel.value; const h = HEMEL.find(([n]) => n === sel.value);
+      const oud = m.hemel; m.hemel = sel.value; m.toonX = false; zetToon(); const h = HEMEL.find(([n]) => n === sel.value);
       if (h[1] != null) m.g = h[1]; else if (oud === "Planeet X") m.g = m.eigenG; else m.eigenG = m.g;
       vraag.classList.toggle("verborgen", m.hemel !== "Planeet X"); m.s.forEach((s) => { afgeleid(s); wisSpoor(s); }); m.pt.loopt = false; m.pt.t = 0; gr.toon();
     };

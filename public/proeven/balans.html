@@ -94,7 +94,7 @@
   const L = 4.5, DIK = 0.05, M_PLANK = 75, STAP = 0.25, N_PLEK = Math.floor(L / STAP - 1); // 17 plekken
   const PIVOT = { x: 0, y: 0.85 }, PLANK_Y = 0.75, I_PLANK = M_PLANK * (L * L + DIK * DIK) / 12;
   const MAX_HOEK = Math.asin(PLANK_Y / (L / 2));
-  const DOORKANTELEN = false; // true = elk onevenwicht kantelt door (keuze ligt bij de persoon); false = precies PhET
+  const DOORKANTELEN = true; // elk onevenwicht kantelt door, zoals een echte wip met het draaipunt onder het zwaartepunt (gekozen 14 dec); false = precies PhET
   const YMIN = -0.25, PX = 200;
   let XMIN = -4.3, XMAX = 4.3, YMAX = 2.75;
   const sx = (x) => (x - XMIN) * PX, sy = (y) => (YMAX - y) * PX;
