@@ -559,3 +559,8 @@ button.sb-chip:hover { background: color-mix(in oklab, var(--muted) 70%, var(--c
 @media (max-width: 620px) { .sb-kopbalk .sb-logo-vlak img { height: 36px !important; max-width: 112px !important; } }
 .sb-logo-acties > button { width: auto; flex: 1 1 auto; }
 @media (max-height: 560px) { .sb-schoolkiezer > p { display: none; } }
+@media (max-width: 479px) {
+  .sb-schoolkiezer > p { display: none; }
+  .sb-schoolkiezer > .grid > button > span:first-child { height: 2.5rem; }
+  .sb-schoolkiezer > .grid > button > span:nth-child(2) { padding-block: 4px; }
+}
