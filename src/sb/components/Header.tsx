@@ -215,7 +215,7 @@ export function Header() {
       {logoOpen && <Popover anchor={logoBtn.current} onClose={() => setLogoOpen(false)}>
         <div className="sb-schoolkiezer flex w-[34rem] max-w-full flex-col gap-1 overflow-y-auto text-sm" role="dialog" aria-label="School kiezen">
           <p className="px-1 pb-1 font-semibold">Welke school?</p>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2 min-[480px]:grid-cols-3">
             {SCHOLEN.map((sc) => { const on = schoolId === sc.id; return (
               <button key={sc.id} type="button" aria-pressed={on} onClick={() => { useBoard.getState().setSchool(sc.id); setLogoOpen(false); }}
                 className={cn("relative flex flex-col overflow-hidden rounded-xl border-2 text-left transition hover:shadow-md", on ? "border-[color:var(--tint)]" : "border-border hover:border-[color:var(--tint)]")}
