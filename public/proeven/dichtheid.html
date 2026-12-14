@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dichtheid</title>
+<!--
+  Eigen nabouw voor Schoolbord, naar de PhET-simulatie "Dichtheid" (PhET Interactive Simulations,
+  University of Colorado Boulder, CC BY 4.0, https://phet.colorado.edu/nl/simulations/density).
+  Zelfde drie schermen en getallen als het origineel:
+  - Intro: 1 of 2 blokken (A hout 2 kg, B aluminium 13,5 kg), materiaal kiezen (piepschuim, hout, ijs, PVC,
+    baksteen, aluminium of eigen keuze), massa (0,1-27 kg; eigen keuze 0,5-10 kg) en volume (1-10 L).
+  - Vergelijk: vier blokken met dezelfde massa (1-10 kg), hetzelfde volume (1-10 L) of dezelfde dichtheid (0,10-2,00 kg/L).
+  - Mysterie: blokkensets 1, 2, 3 en willekeurig, weegschaal, dichtheidstabel, massa's standaard verborgen.
+  Bak: 0,9 m breed, 0,4 m diep, 150 L, start met 100 L water. Getallenlijn dichtheid 0-10 kg/L.
+  Verschil: PhET tekent in 3D; dit is een zijaanzicht in 2D met dezelfde natuurkunde (opwaartse kracht = rho_water * g * V_onder).
+-->
+<style>
+  @font-face{font-family:"Lexend";font-weight:400 700;font-display:swap;src:url("../animaties/lexend-latin.woff2") format("woff2")}
+  :root{--bg:#f4f7fb;--card:#fff;--tekst:#1e2a3a;--zacht:#5b6b80;--acc:#00447C;--lijn:#cfd8e3;--water:#5aa9e6;--grond:#d8cdb8;--a:#e07b16;--b:#7c4dbd}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--tekst);font-family:"Lexend",system-ui,sans-serif;overflow:hidden}
+  body{--fs:clamp(13px,min(1.35vw,2.5vh),52px)}
+  .wrap{position:fixed;inset:0;display:flex;flex-direction:column;gap:6px;padding:6px;font-size:var(--fs)}
+  .kop{flex:none;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .tabs{display:flex;gap:2px;background:var(--card);border-radius:12px;padding:3px;box-shadow:0 1px 3px rgba(15,30,60,.08)}
+  .tab,.knop,.keuze{font:inherit;font-weight:600;border:0;border-radius:9px;min-height:40px;padding:0 .8em;cursor:pointer;background:transparent;color:var(--tekst)}
+  .tab[aria-selected=true],.keuze[aria-pressed=true]{background:color-mix(in oklab,var(--acc) 12%,white);color:var(--acc)}
+  .knop{background:var(--card);color:var(--acc);box-shadow:0 1px 3px rgba(15,30,60,.08)}
+  .vink{display:flex;align-items:center;gap:.45em;background:var(--card);border-radius:12px;min-height:46px;padding:0 .8em;font-weight:600;cursor:pointer;box-shadow:0 1px 3px rgba(15,30,60,.08);user-select:none}
+  .vink input{width:1.1em;height:1.1em;accent-color:var(--acc);margin:0}
+  .rechts{margin-left:auto;display:flex;gap:6px}
+  :focus-visible{outline:3px solid color-mix(in oklab,var(--acc) 40%,white);outline-offset:1px}
+  .hoofd{flex:1;min-height:0;display:flex;gap:6px}
+  .stage{position:relative;flex:1;min-width:0;min-height:0;background:linear-gradient(#eef5fc,#fff 55%);border-radius:12px;box-shadow:0 1px 3px rgba(15,30,60,.08);overflow:hidden}
+  svg{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none}
+  text{font-family:"Lexend",system-ui,sans-serif}
+  .paneel{flex:none;width:clamp(240px,23vw,1100px);display:flex;flex-direction:column;gap:6px;min-height:0;overflow:hidden}
+  .kaart{background:var(--card);border-radius:12px;box-shadow:0 1px 3px rgba(15,30,60,.08);padding:.45em .6em;display:flex;flex-direction:column;gap:.3em;min-height:0}
+  .kaart h3{margin:0;font-size:.75em;text-transform:uppercase;letter-spacing:.05em;color:var(--zacht);display:flex;align-items:center;gap:.4em}
+  .kaart h3 .tag{display:inline-flex;align-items:center;justify-content:center;width:1.5em;height:1.5em;border-radius:6px;color:#fff;font-size:1.1em}
+  select{font:inherit;font-weight:600;min-height:40px;border:1px solid var(--lijn);border-radius:9px;padding:0 .5em;background:var(--bg);color:var(--tekst);width:100%}
+  .rij{display:grid;grid-template-columns:4.3em 1fr 4.6em;align-items:center;gap:.4em;font-size:.9em}
+  .rij b{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+  input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;width:100%;height:max(40px,1.7em);cursor:pointer;margin:0;font-size:inherit}
+  input[type=range]::-webkit-slider-runnable-track{height:.3em;background:var(--lijn);border-radius:99px}
+  input[type=range]::-moz-range-track{height:.3em;background:var(--lijn);border-radius:99px}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:max(26px,1.1em);height:max(26px,1.1em);margin-top:calc(.15em - max(13px,.55em));border-radius:50%;background:var(--acc);border:3px solid #fff;box-shadow:0 1px 4px rgba(15,30,60,.35)}
+  input[type=range]::-moz-range-thumb{width:max(26px,1.1em);height:max(26px,1.1em);border-radius:50%;background:var(--acc);border:3px solid #fff;box-shadow:0 1px 4px rgba(15,30,60,.35)}
+  input[type=range]:disabled{opacity:.35}
+  .groep{display:flex;flex-direction:column;gap:3px}
+  .groep .keuze{text-align:left;width:100%}
+  table{border-collapse:collapse;font-size:.82em;width:100%}
+  td{padding:.12em .3em;border-bottom:1px solid var(--bg)}
+  td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+  .tabel{overflow:hidden}
+  .bron{font-size:max(11px,calc(var(--fs)*.55));color:var(--zacht);padding:0 4px;margin-top:auto}
+  .bron a{color:inherit}
+  .verborgen{display:none!important}
+  @media (max-aspect-ratio:1/1),(max-width:640px){
+    .hoofd{flex-direction:column}
+    .paneel{width:auto;flex:none;max-height:46%;flex-direction:row;flex-wrap:wrap;overflow:auto}
+    .paneel>.kaart{flex:1 1 14em}
+    .bron{display:none}
+    .rechts{margin-left:0}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kop">
+    <div class="tabs" role="tablist" aria-label="Scherm">
+      <button class="tab" role="tab" data-scherm="intro" aria-selected="true">Intro</button>
+      <button class="tab" role="tab" data-scherm="vergelijk" aria-selected="false">Vergelijk</button>
+      <button class="tab" role="tab" data-scherm="mysterie" aria-selected="false">Mysterie</button>
+    </div>
+    <div class="rechts">
+      <label class="vink"><input type="checkbox" id="toonMassa" checked>Massa tonen</label>
+      <button class="knop" id="opnieuw">Opnieuw</button>
+    </div>
+  </div>
+  <div class="hoofd">
+    <div class="stage"><svg id="svg" role="img" aria-label="Bak met water en blokken die je kunt slepen"></svg></div>
+    <div class="paneel" id="paneel"></div>
+  </div>
+</div>
+<script>
+(() => {
+  const NS = "http://www.w3.org/2000/svg";
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); parent && parent.appendChild(n); return n; };
+  const komma = (x, d) => x.toFixed(d).replace(".", ",");
+
+  // ---- wereld (meters, y omhoog; grond = 0) ----
+  const G = 9.8, RHO_W = 1000;
+  const BAK_B = 0.9, BAK_D = 0.4, BAK_H = 0.15 / BAK_B / BAK_D, OPP = BAK_B * BAK_D, WATER_V = 0.1;
+  const XMIN = -0.95, XMAX = 0.95, YMAX = 0.47, YMIN = -BAK_H - 0.05;
+  const PX = 1000; // svg-eenheden per meter
+  const sx = (x) => (x - XMIN) * PX, sy = (y) => (YMAX - y) * PX;
+  const svg = $("svg");
+  svg.setAttribute("preserveAspectRatio", "xMidYMax meet");
+  svg.setAttribute("viewBox", `0 0 ${(XMAX - XMIN) * PX} ${(YMAX - YMIN) * PX}`);
+
+  const MATERIALEN = {
+    piepschuim: { naam: "Piepschuim", rho: 150, kleur: "#f1f1ea" },
+    hout: { naam: "Hout", rho: 400, kleur: "#c99a5b" },
+    ijs: { naam: "IJs", rho: 919, kleur: "#cfe8f6" },
+    pvc: { naam: "PVC", rho: 1440, kleur: "#e4e7ec" },
+    baksteen: { naam: "Baksteen", rho: 2000, kleur: "#b9573e" },
+    aluminium: { naam: "Aluminium", rho: 2700, kleur: "#b4bcc6" },
+  };
+  const REF = [["Mens", 950], ["Glas", 2700], ["Titanium", 4500], ["Staal", 7800], ["Koper", 8960]];
+  const TABEL = [["Hout", 400], ["Benzine", 680], ["Appel", 832], ["IJs", 919], ["Mens", 950], ["Water", 1000], ["Glas", 2700], ["Diamant", 3510], ["Titanium", 4500], ["Staal", 7800], ["Koper", 8960], ["Lood", 11342], ["Goud", 19320]];
+  const KLEUR = { geel: "#f2c230", blauw: "#3d7fd1", groen: "#3fae5a", rood: "#d9483b", paars: "#8a56c7", roze: "#e77fb3", oranje: "#ef8a2a", lichtpaars: "#b9a3e3", lichtgroen: "#9fd88a", bruin: "#8b5a35", wit: "#f4f4f4", grijs: "#8f969e", mosterd: "#c9a227", perzik: "#f3b88f", kastanje: "#7d2b2b" };
+
+  // ---- toestand ----
+  let scherm = "intro", blokken = [], weegschaal = null, sleep = null, waterY = -BAK_H + WATER_V / OPP;
+  const st = { intro: { twee: false, A: { mat: "hout", m: 2, V: 5 }, B: { mat: "aluminium", m: 13.5, V: 5 } }, vergelijk: { set: "massa", massa: 5, volume: 5, rho: 500 }, mysterie: { set: "1", toonMassaWasAan: false } };
+  let toonMassa = true;
+
+  const zijde = (V) => Math.cbrt(V / 1000); // V in L -> zijde in m
+  function maakBlok(o) { const s = zijde(o.V); return Object.assign({ x: 0, y: 0, vy: 0, s, kleur: "#999", tag: "", rust: false }, o); }
+  function zetLinks(lijst) { let p = -BAK_B / 2; for (const b of lijst) { b.x = p - 0.01 - b.s / 2; b.y = 0; p -= 0.01 + b.s; } }
+  function zetRechts(lijst) { let p = BAK_B / 2; for (const b of lijst) { b.x = p + 0.01 + b.s / 2; b.y = 0; p += 0.01 + b.s; } }
+  function stapel(lijst, x) { let y = 0; for (const b of lijst) { b.x = x; b.y = y; y += b.s; } }
+  const stapelLinks = (l) => stapel(l, -BAK_B / 2 - 0.01 - Math.max(...l.map((b) => b.s)) / 2);
+  const stapelRechts = (l) => stapel(l, BAK_B / 2 + 0.01 + Math.max(...l.map((b) => b.s)) / 2);
+  const licht = (hex, rho, lo, hi) => { const t = Math.min(1, Math.max(0, (rho - lo) / (hi - lo))); return `color-mix(in oklab, ${hex} ${Math.round(45 + 55 * t)}%, white)`; };
+
+  // ---- schermen opbouwen ----
+  function bouwIntro(behoudPlek) {
+    const oud = Object.fromEntries(blokken.map((b) => [b.tag, b]));
+    blokken = ["A", "B"].filter((t) => t === "A" || st.intro.twee).map((t) => {
+      const c = st.intro[t];
+      const rho = c.mat === "eigen" ? 1000 * c.m / c.V : MATERIALEN[c.mat].rho;
+      const kleur = c.mat === "eigen" ? licht("#6b7480", rho, 100, 10000) : MATERIALEN[c.mat].kleur;
+      const b = maakBlok({ tag: t, m: c.m, V: c.V, rho, kleur, rand: t === "A" ? "var(--a)" : "var(--b)" });
+      if (behoudPlek && oud[t]) { b.x = oud[t].x; b.y = oud[t].y - (b.s - oud[t].s) / 2 * 0; b.vy = oud[t].vy; }
+      else { b.x = t === "A" ? -0.2 : 0.2; b.y = 0.2 - b.s / 2; }
+      return b;
+    });
+    weegschaal = null;
+  }
+  const VERG = [
+    { kleur: KLEUR.geel, Vm: 10, mV: 8, Vd: 6, tags: ["B", "A", "B"] },
+    { kleur: KLEUR.blauw, Vm: 5, mV: 6, Vd: 4, tags: ["A", "C", "A"] },
+    { kleur: KLEUR.groen, Vm: 2.5, mV: 4, Vd: 2, tags: ["C", "D", "C"] },
+    { kleur: KLEUR.rood, Vm: 1.25, mV: 2, Vd: 1, tags: ["D", "B", "D"] },
+  ];
+  function bouwVergelijk(behoudPlek) {
+    const v = st.vergelijk, i = { massa: 0, volume: 1, dichtheid: 2 }[v.set];
+    const oud = blokken;
+    blokken = VERG.map((d, n) => {
+      let m, V;
+      if (v.set === "massa") { m = v.massa; V = d.Vm; } else if (v.set === "volume") { m = d.mV; V = v.volume; } else { V = d.Vd; m = v.rho * V / 1000; }
+      const rho = 1000 * m / V;
+      return maakBlok({ tag: d.tags[i], m, V, rho, kleur: licht(d.kleur, rho, 100, 3000), rand: d.kleur });
+    });
+    if (behoudPlek && oud.length === 4) blokken.forEach((b, n) => { b.x = oud[n].x; b.y = oud[n].y; b.vy = oud[n].vy; });
+    else if (v.set === "volume") { zetLinks([blokken[3], blokken[0]]); zetRechts([blokken[1], blokken[2]]); }
+    else { zetLinks([blokken[0], blokken[1]]); zetRechts([blokken[2], blokken[3]]); }
+    weegschaal = null;
+  }
+  const MYST_RHO = [400, 680, 832, 919, 950, 1000, 2700, 3510, 4500, 7800, 8960, 11342, 19320];
+  const schud = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  function bouwMysterie() {
+    const s = st.mysterie.set, mk = (tag, m, V, rho, kleur) => maakBlok({ tag, m, V, rho, kleur, rand: kleur });
+    const metV = (tag, V, rho, k) => mk(tag, rho * V / 1000, V, rho, k), metM = (tag, m, rho, k) => mk(tag, m, 1000 * m / rho, rho, k);
+    if (s === "1") blokken = [metV("1D", 5, 1000, KLEUR.rood), metV("1B", 1, 400, KLEUR.blauw), metV("1E", 7, 400, KLEUR.groen), metV("1C", 1, 19320, KLEUR.geel), metV("1A", 5.5, 3510, KLEUR.paars)];
+    else if (s === "2") blokken = [metM("2D", 18, 4500, KLEUR.roze), metM("2A", 18, 11340, KLEUR.oranje), metV("2E", 5, 8960, KLEUR.lichtpaars), metM("2C", 2.7, 2700, KLEUR.lichtgroen), metM("2B", 10.8, 2700, KLEUR.bruin)];
+    else if (s === "3") blokken = [metM("3E", 6, 950, KLEUR.wit), metM("3B", 6, 1000, KLEUR.grijs), metM("3D", 2, 400, KLEUR.mosterd), metM("3C", 23.4, 7800, KLEUR.perzik), metM("3A", 2.85, 950, KLEUR.kastanje)];
+    else {
+      const rhos = schud(MYST_RHO).slice(0, 5), kl = schud(Object.values(KLEUR)).slice(0, 5);
+      const Vs = [...schud([1, 2, 3, 4, 5, 6]).slice(0, 3), ...schud([7, 8, 9, 10]).slice(0, 2)].sort((a, b) => a - b);
+      blokken = ["C", "D", "E", "A", "B"].map((t, i) => metV(t, Vs[i], rhos[i], kl[i]));
+    }
+    stapelLinks([blokken[1], blokken[4]]); stapelRechts([blokken[2], blokken[3], blokken[0]]);
+    weegschaal = { x: -0.77, b: 0.24, h: 0.06, last: 0 };
+  }
+
+  // ---- natuurkunde ----
+  const onder = (b, yw) => b.s * b.s * Math.min(b.s, Math.max(0, yw - b.y)); // m3 onder water
+  const inBak = (b) => b.x - b.s / 2 >= -BAK_B / 2 - 1e-6 && b.x + b.s / 2 <= BAK_B / 2 + 1e-6;
+  function waterNiveau() {
+    let y = waterY;
+    for (let k = 0; k < 30; k++) { let Vo = 0; for (const b of blokken) if (inBak(b)) Vo += onder(b, y); y = -BAK_H + (WATER_V + Vo) / OPP; }
+    return y;
+  }
+  const overlapX = (a, b) => Math.min(a.x + a.s / 2, b.x + b.s / 2) - Math.max(a.x - a.s / 2, b.x - b.s / 2) > 1e-4;
+  function draagHoogte(b) { // hoogste ondergrond onder het blok
+    let h = inBak(b) ? -BAK_H : 0, steun = null;
+    if (weegschaal && Math.abs(b.x - weegschaal.x) < (b.s + weegschaal.b) / 2 && !inBak(b)) { if (weegschaal.h > h) { h = weegschaal.h; steun = "schaal"; } }
+    for (const o of blokken) if (o !== b && o !== sleep?.b && overlapX(o, b) && o.y + o.s <= b.y + 1e-3 + b.s * 0.25 && o.y < b.y) { if (o.y + o.s > h) { h = o.y + o.s; steun = o; } }
+    return { h, steun };
+  }
+  function stap(dt) {
+    waterY = waterNiveau();
+    const volg = blokken.slice().sort((a, b) => b.y - a.y); // van boven naar beneden
+    for (const b of blokken) { b.last = 0; b.steun = null; }
+    if (weegschaal) weegschaal.last = 0;
+    for (const b of volg) { const d = draagHoogte(b); b.grond = d.h; b.steun = d.steun; }
+    // krachten: zwaartekracht, opwaartse kracht, demping
+    for (const b of volg) {
+      if (b === sleep?.b) continue;
+      const Vo = inBak(b) ? onder(b, waterY) : 0, frac = Vo / (b.s ** 3);
+      b.F = -b.m * G + RHO_W * G * Vo - b.last;
+      b.meff = b.m + RHO_W * Vo * 0.6;
+      b.demp = 6 * frac + 0.3;
+      if (b.y <= b.grond + 1e-4 && b.F < 0) { // ligt ergens op: geef gewicht door
+        b.y = b.grond; b.vy = Math.max(0, b.vy);
+        if (b.steun && b.steun !== "schaal") b.steun.last += -b.F;
+        if (b.steun === "schaal") weegschaal.last += -b.F;
+        b.op = true;
+      } else b.op = false;
+    }
+    if (weegschaal) weegschaal.lezing = weegschaal.last / G;
+    for (const b of blokken.slice().sort((a, c) => a.y - c.y)) {
+      if (b === sleep?.b) continue;
+      if (!b.op) { b.vy += (b.F / b.meff - b.demp * b.vy) * dt; b.y += b.vy * dt; }
+      const d = draagHoogte(b);
+      if (b.y < d.h) { b.y = d.h; if (b.vy < 0) b.vy = 0; }
+      if (b.y + b.s > YMAX - 0.02) { b.y = YMAX - 0.02 - b.s; b.vy = Math.min(0, b.vy); }
+    }
+  }
+
+  // ---- tekenen ----
+  const lagen = {};
+  function maakScene() {
+    svg.innerHTML = "";
+    const defs = el("defs", {}, svg);
+    const gr = el("linearGradient", { id: "wg", x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+    el("stop", { offset: 0, "stop-color": "#7cc0f0", "stop-opacity": .75 }, gr); el("stop", { offset: 1, "stop-color": "#2f7fc4", "stop-opacity": .8 }, gr);
+    // grond met uitsparing voor de bak
+    el("path", { d: `M ${sx(-6)} ${sy(0)} H ${sx(-BAK_B / 2)} V ${sy(-BAK_H)} H ${sx(BAK_B / 2)} V ${sy(0)} H ${sx(6)} V ${sy(-6)} H ${sx(-6)} Z`, fill: "var(--grond)" }, svg);
+    el("rect", { x: sx(-BAK_B / 2), y: sy(0), width: BAK_B * PX, height: BAK_H * PX, fill: "#fbfdff", stroke: "#9fb3c8", "stroke-width": 4 }, svg);
+    lagen.blokken = el("g", {}, svg);
+    lagen.water = el("rect", { x: sx(-BAK_B / 2) + 2, width: BAK_B * PX - 4, fill: "url(#wg)", "pointer-events": "none" }, svg);
+    lagen.waterLijn = el("line", { x1: sx(-BAK_B / 2), x2: sx(BAK_B / 2), stroke: "#1f6fb0", "stroke-width": 3, "pointer-events": "none" }, svg);
+    lagen.labels = el("g", { "pointer-events": "none" }, svg);
+    lagen.waterTekst = el("text", { x: sx(BAK_B / 2) - 12, "text-anchor": "end", "font-size": 30, "font-weight": 700, fill: "#0c3f6b", "pointer-events": "none" }, svg);
+    // getallenlijn dichtheid
+    const nl = el("g", { transform: `translate(${sx(-0.7)} 14)` }, svg), W = 1400;
+    lagen.nl = { g: nl, W };
+    el("text", { x: W / 2, y: 26, "text-anchor": "middle", "font-size": 34, "font-weight": 700, fill: "var(--zacht)" }, nl).textContent = "Dichtheid (kg/L)";
+    el("rect", { x: 0, y: 70, width: W, height: 40, rx: 6, fill: "#fff", stroke: "#1e2a3a", "stroke-width": 2 }, nl);
+    el("text", { x: -14, y: 95, "text-anchor": "end", "font-size": 32, fill: "var(--tekst)" }, nl).textContent = "0";
+    el("text", { x: W + 14, y: 95, "font-size": 32, fill: "var(--tekst)" }, nl).textContent = "10";
+    for (const [n, r] of REF) { const x = W * r / 10000; el("line", { x1: x, x2: x, y1: 70, y2: 110, stroke: "#1e2a3a", "stroke-width": 1.5 }, nl); el("text", { x, y: 98, "text-anchor": "middle", "font-size": 24, fill: "var(--zacht)", "paint-order": "stroke", stroke: "#fff", "stroke-width": 6 }, nl).textContent = n; }
+    lagen.nlPijlen = el("g", {}, nl);
+    lagen.schaal = el("g", {}, svg);
+    lagen.blokkenBoven = lagen.blokken;
+  }
+  function tekenGetallenlijn() {
+    const g = lagen.nlPijlen; g.innerHTML = "";
+    const { W } = lagen.nl;
+    const zicht = scherm !== "mysterie";
+    lagen.nl.g.style.display = zicht ? "" : "none";
+    if (!zicht) return;
+    blokken.forEach((b, i) => {
+      const x = Math.min(W, W * b.rho / 10000), boven = scherm === "intro" ? b.tag === "A" : i % 2 === 0;
+      const kl = b.rand;
+      const yb = boven ? 70 : 110, dir = boven ? -1 : 1;
+      el("path", { d: `M ${x} ${yb} l -13 ${dir * 17} h 8 v ${dir * 18} h 10 v ${dir * -18} h 8 Z`, fill: kl, stroke: "#1e2a3a", "stroke-width": 1 }, g);
+      const ty = boven ? 70 - 40 : 110 + 62;
+      const t = el("text", { x: Math.min(Math.max(x, 60), W - 60), y: ty, "text-anchor": "middle", "font-size": 28, "font-weight": 700, fill: "var(--tekst)" }, g);
+      t.textContent = `${b.tag}: ${komma(b.rho / 1000, 2)}`;
+    });
+  }
+  function tekenSchaal() {
+    const g = lagen.schaal; g.innerHTML = "";
+    if (!weegschaal) return;
+    const w = weegschaal, x0 = sx(w.x - w.b / 2);
+    el("rect", { x: x0, y: sy(w.h), width: w.b * PX, height: w.h * PX, rx: 8, fill: "#4b5563" }, g);
+    el("rect", { x: x0 + 18, y: sy(w.h) + 10, width: w.b * PX - 36, height: w.h * PX - 20, rx: 5, fill: "#e6f7e9" }, g);
+    lagen.schaalTekst = el("text", { x: sx(w.x), y: sy(w.h / 2) + 10, "text-anchor": "middle", "font-size": 30, "font-weight": 700, fill: "#14532d" }, g);
+  }
+  const blokEl = new Map();
+  function maakBlokken() {
+    lagen.blokken.innerHTML = ""; lagen.labels.innerHTML = ""; blokEl.clear();
+    for (const b of blokken) {
+      const g = el("g", { class: "blok", "data-tag": b.tag, style: "cursor:grab" }, lagen.blokken);
+      const r = el("rect", { width: b.s * PX, height: b.s * PX, rx: 4, fill: b.kleur, stroke: b.rand || "#333", "stroke-width": 5 }, g);
+      const gl = el("g", {}, lagen.labels);
+      const t1 = el("text", { x: b.s * PX / 2, y: b.s * PX / 2 - (b.s < 0.13 ? 6 : 10), "text-anchor": "middle", "font-size": b.s < 0.13 ? 28 : 36, "font-weight": 700, fill: "#1e2a3a", "paint-order": "stroke", stroke: "rgba(255,255,255,.85)", "stroke-width": 7 }, gl);
+      t1.textContent = b.tag;
+      const t2 = el("text", { x: b.s * PX / 2, y: b.s * PX / 2 + (b.s < 0.13 ? 24 : 34), "text-anchor": "middle", "font-size": b.s < 0.13 ? 21 : 26, "font-weight": 600, fill: "#1e2a3a", "paint-order": "stroke", stroke: "rgba(255,255,255,.85)", "stroke-width": 6 }, gl);
+      blokEl.set(b, { g, gl, t2 });
+      g.addEventListener("pointerdown", (e) => pak(e, b));
+    }
+  }
+  function teken() {
+    const yw = Math.min(0, waterY);
+    lagen.water.setAttribute("y", sy(yw)); lagen.water.setAttribute("height", Math.max(0, (yw + BAK_H) * PX - 2));
+    lagen.waterLijn.setAttribute("y1", sy(yw)); lagen.waterLijn.setAttribute("y2", sy(yw));
+    lagen.waterTekst.setAttribute("y", sy(yw) + 36);
+    lagen.waterTekst.textContent = komma((waterY + BAK_H) * OPP * 1000, 2) + " L";
+    for (const b of blokken) {
+      const e = blokEl.get(b); if (!e) continue;
+      e.g.setAttribute("transform", `translate(${sx(b.x - b.s / 2)} ${sy(b.y + b.s)})`); e.gl.setAttribute("transform", e.g.getAttribute("transform"));
+      e.t2.textContent = toonMassa ? komma(b.m, 2) + " kg" : "";
+    }
+    if (weegschaal && lagen.schaalTekst) lagen.schaalTekst.textContent = komma(Math.max(0, weegschaal.lezing || 0), 2) + " kg";
+  }
+
+  // ---- slepen ----
+  function wereldPunt(e) { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; const q = p.matrixTransform(svg.getScreenCTM().inverse()); return { x: q.x / PX + XMIN, y: YMAX - q.y / PX }; }
+  function pak(e, b) {
+    e.preventDefault(); svg.setPointerCapture(e.pointerId);
+    const p = wereldPunt(e); sleep = { b, dx: b.x - p.x, dy: b.y - p.y, id: e.pointerId };
+    lagen.blokken.appendChild(blokEl.get(b).g); blokEl.get(b).g.style.cursor = "grabbing";
+  }
+  svg.addEventListener("pointermove", (e) => {
+    if (!sleep || e.pointerId !== sleep.id) return;
+    const b = sleep.b, p = wereldPunt(e);
+    let x = Math.min(XMAX - b.s / 2 - 0.01, Math.max(XMIN + b.s / 2 + 0.01, p.x + sleep.dx));
+    let y = Math.min(YMAX - 0.02 - b.s, p.y + sleep.dy);
+    const binnen = x - b.s / 2 >= -BAK_B / 2 && x + b.s / 2 <= BAK_B / 2;
+    if (y < 0 && !binnen) { // niet door de wand: kies de dichtstbijzijnde geldige plek
+      if (b.y >= -1e-6) y = 0; else x = Math.min(BAK_B / 2 - b.s / 2, Math.max(-BAK_B / 2 + b.s / 2, x));
+    }
+    y = Math.max(y, binnen || x - b.s / 2 >= -BAK_B / 2 && x + b.s / 2 <= BAK_B / 2 ? -BAK_H : 0);
+    if (weegschaal && Math.abs(x - weegschaal.x) < (b.s + weegschaal.b) / 2) y = Math.max(y, weegschaal.h);
+    b.x = x; b.y = y; b.vy = 0;
+  });
+  const los = (e) => {
+    if (!sleep || e.pointerId !== sleep.id) return;
+    const b = sleep.b; blokEl.get(b).g.style.cursor = "grab"; sleep = null;
+    // niet in een ander blok laten zitten: zet erop
+    for (let k = 0; k < 6; k++) for (const o of blokken) if (o !== b && overlapX(o, b) && b.y < o.y + o.s && b.y + b.s > o.y) { if (b.y >= o.y) b.y = o.y + o.s; else o.y = b.y + b.s; }
+  };
+  svg.addEventListener("pointerup", los); svg.addEventListener("pointercancel", los);
+
+  // ---- paneel ----
+  const paneel = $("paneel");
+  const h = (html) => { const d = document.createElement("div"); d.innerHTML = html.trim(); return d.firstChild; };
+  function schuif(label, min, max, stapw, waarde, fmt, bij, uit) {
+    const r = h(`<div class="rij"><span>${label}</span><input type="range" min="${min}" max="${max}" step="${stapw}" value="${waarde}" aria-label="${label}"><b></b></div>`);
+    const inp = r.querySelector("input"), out = r.querySelector("b");
+    out.textContent = fmt(+inp.value); inp.disabled = !!uit;
+    inp.addEventListener("input", () => { out.textContent = fmt(+inp.value); bij(+inp.value); });
+    return r;
+  }
+  function paneelIntro() {
+    paneel.innerHTML = "";
+    const k = h(`<div class="kaart"><h3>Blokken</h3><div style="display:flex;gap:4px"><button class="keuze" data-n="1">1 blok</button><button class="keuze" data-n="2">2 blokken</button></div></div>`);
+    k.querySelectorAll(".keuze").forEach((x) => { x.setAttribute("aria-pressed", (x.dataset.n === "2") === st.intro.twee); x.onclick = () => { st.intro.twee = x.dataset.n === "2"; bouwIntro(true); maakBlokken(); paneelIntro(); }; });
+    paneel.appendChild(k);
+    for (const t of ["A", "B"]) {
+      if (t === "B" && !st.intro.twee) continue;
+      const c = st.intro[t];
+      const kaart = h(`<div class="kaart"><h3><span class="tag" style="background:var(--${t.toLowerCase()})">${t}</span>Blok ${t}</h3></div>`);
+      const sel = document.createElement("select"); sel.setAttribute("aria-label", `Materiaal blok ${t}`);
+      for (const [id, m] of [...Object.entries(MATERIALEN), ["eigen", { naam: "Eigen keuze" }]]) { const o = document.createElement("option"); o.value = id; o.textContent = m.rho ? `${m.naam} (${komma(m.rho / 1000, 2)} kg/L)` : m.naam; sel.appendChild(o); }
+      sel.value = c.mat;
+      sel.onchange = () => { c.mat = sel.value; if (c.mat === "eigen") { c.m = Math.min(10, Math.max(0.5, c.m)); } else { const r = MATERIALEN[c.mat].rho; c.m = Math.min(27, Math.max(0.1, r * c.V / 1000)); c.V = 1000 * c.m / r; } herbouwIntro(); };
+      kaart.appendChild(sel);
+      const rho = c.mat === "eigen" ? null : MATERIALEN[c.mat].rho;
+      const mMin = rho ? Math.max(0.1, rho / 1000) : 0.5, mMax = rho ? Math.min(27, rho * 10 / 1000) : 10;
+      kaart.appendChild(schuif("Massa", mMin, mMax, 0.01, c.m, (v) => komma(v, 2) + " kg", (v) => { c.m = v; if (rho) c.V = 1000 * v / rho; werkBlokBij(t); }));
+      const vMax = rho ? Math.min(10, 27 * 1000 / rho) : 10;
+      kaart.appendChild(schuif("Volume", 1, vMax, 0.01, c.V, (v) => komma(v, 2) + " L", (v) => { c.V = v; if (rho) c.m = rho * v / 1000; werkBlokBij(t); }));
+      if (!rho) kaart.appendChild(h(`<div class="rij"><span>Dichtheid</span><span></span><b data-dicht="${t}">${komma(c.m / c.V, 2)} kg/L</b></div>`));
+      paneel.appendChild(kaart);
+    }
+    paneel.appendChild(h(`<div class="bron">Naar PhET, <a href="https://phet.colorado.edu/nl/simulations/density" target="_blank" rel="noopener">Dichtheid</a> · CC BY 4.0</div>`));
+  }
+  function herbouwIntro() { bouwIntro(true); maakBlokken(); paneelIntro(); }
+  function werkBlokBij(t) {
+    // schuif bewogen: houd de plek, pas grootte en massa aan, en werk de schuif van de andere grootheid bij
+    const b = blokken.find((x) => x.tag === t), c = st.intro[t];
+    if (!b) return;
+    const s = zijde(c.V), cx = b.x; b.m = c.m; b.V = c.V; b.rho = 1000 * c.m / c.V; b.s = s; b.x = cx;
+    if (c.mat === "eigen") { b.kleur = licht("#6b7480", b.rho, 100, 10000); const d = paneel.querySelector(`[data-dicht="${t}"]`); if (d) d.textContent = komma(c.m / c.V, 2) + " kg/L"; }
+    const kaart = [...paneel.querySelectorAll(".kaart")].find((k) => k.querySelector("h3")?.textContent.endsWith("Blok " + t));
+    if (kaart && c.mat !== "eigen") { const [mi, vi] = kaart.querySelectorAll("input"); if (document.activeElement !== mi) { mi.value = c.m; mi.dispatchEvent(new Event("vernieuw")); mi.parentNode.querySelector("b").textContent = komma(c.m, 2) + " kg"; } if (document.activeElement !== vi) { vi.value = c.V; vi.parentNode.querySelector("b").textContent = komma(c.V, 2) + " L"; } }
+    maakBlokken();
+  }
+  function paneelVergelijk() {
+    paneel.innerHTML = "";
+    const v = st.vergelijk;
+    const k = h(`<div class="kaart"><h3>Blokken</h3><div class="groep"><button class="keuze" data-s="massa">Dezelfde massa</button><button class="keuze" data-s="volume">Hetzelfde volume</button><button class="keuze" data-s="dichtheid">Dezelfde dichtheid</button></div></div>`);
+    k.querySelectorAll(".keuze").forEach((x) => { x.setAttribute("aria-pressed", x.dataset.s === v.set); x.onclick = () => { v.set = x.dataset.s; bouwVergelijk(false); maakBlokken(); paneelVergelijk(); }; });
+    paneel.appendChild(k);
+    const kaart = h(`<div class="kaart"></div>`);
+    if (v.set === "massa") kaart.appendChild(schuif("Massa", 1, 10, 0.01, v.massa, (x) => komma(x, 2) + " kg", (x) => { v.massa = x; bouwVergelijk(true); maakBlokken(); }));
+    if (v.set === "volume") kaart.appendChild(schuif("Volume", 1, 10, 0.01, v.volume, (x) => komma(x, 2) + " L", (x) => { v.volume = x; bouwVergelijk(true); maakBlokken(); }));
+    if (v.set === "dichtheid") kaart.appendChild(schuif("Dichtheid", 100, 2000, 1, v.rho, (x) => komma(x / 1000, 2) + " kg/L", (x) => { v.rho = x; bouwVergelijk(true); maakBlokken(); }));
+    paneel.appendChild(kaart);
+    paneel.appendChild(h(`<div class="bron">Naar PhET, <a href="https://phet.colorado.edu/nl/simulations/density" target="_blank" rel="noopener">Dichtheid</a> · CC BY 4.0</div>`));
+  }
+  function paneelMysterie() {
+    paneel.innerHTML = "";
+    const k = h(`<div class="kaart"><h3>Blokken</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:3px"><button class="keuze" data-s="1">Set 1</button><button class="keuze" data-s="2">Set 2</button><button class="keuze" data-s="3">Set 3</button><button class="keuze" data-s="w">Willekeurig</button></div></div>`);
+    k.querySelectorAll(".keuze").forEach((x) => { x.setAttribute("aria-pressed", x.dataset.s === st.mysterie.set); x.onclick = () => { st.mysterie.set = x.dataset.s; bouwMysterie(); maakScene2(); paneelMysterie(); }; });
+    if (st.mysterie.set === "w") { const n = h(`<button class="knop" style="margin-top:3px">Nieuwe blokken</button>`); n.onclick = () => { bouwMysterie(); maakScene2(); }; k.appendChild(n); }
+    paneel.appendChild(k);
+    const t = h(`<div class="kaart tabel"><h3>Dichtheidstabel (kg/L)</h3><table>${TABEL.map(([n, r]) => `<tr><td>${n}</td><td>${komma(r / 1000, 2)}</td></tr>`).join("")}</table></div>`);
+    paneel.appendChild(t);
+    paneel.appendChild(h(`<div class="bron">Naar PhET, <a href="https://phet.colorado.edu/nl/simulations/density" target="_blank" rel="noopener">Dichtheid</a> · CC BY 4.0</div>`));
+  }
+
+  // ---- schermwissel ----
+  function maakScene2() { tekenSchaal(); maakBlokken(); }
+  function kiesScherm(s, opnieuw) {
+    scherm = s;
+    document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", t.dataset.scherm === s));
+    if (opnieuw) { st.intro = { twee: false, A: { mat: "hout", m: 2, V: 5 }, B: { mat: "aluminium", m: 13.5, V: 5 } }; st.vergelijk = { set: "massa", massa: 5, volume: 5, rho: 500 }; st.mysterie.set = "1"; }
+    toonMassa = s !== "mysterie"; $("toonMassa").checked = toonMassa;
+    waterY = -BAK_H + WATER_V / OPP;
+    if (s === "intro") { bouwIntro(false); paneelIntro(); }
+    if (s === "vergelijk") { bouwVergelijk(false); paneelVergelijk(); }
+    if (s === "mysterie") { bouwMysterie(); paneelMysterie(); }
+    maakScene2();
+  }
+  document.querySelectorAll(".tab").forEach((t) => t.onclick = () => kiesScherm(t.dataset.scherm, false));
+  $("opnieuw").onclick = () => kiesScherm(scherm, true);
+  $("toonMassa").onchange = (e) => { toonMassa = e.target.checked; };
+
+  maakScene();
+  kiesScherm("intro", false);
+  let vorige = performance.now();
+  function lus(t) {
+    let dt = Math.min(0.05, (t - vorige) / 1000); vorige = t;
+    const n = 8; for (let i = 0; i < n; i++) stap(dt / n);
+    teken(); tekenGetallenlijn();
+    requestAnimationFrame(lus);
+  }
+  requestAnimationFrame(lus);
+})();
+</script>
+</body>
+</html>

@@ -20,7 +20,8 @@ export const PROEVEN: Record<Vak, Proef[]> = {
   natuurkunde: [
     { id: "balans", naam: "Balans & hefboom", onderwerp: "krachten", url: phet("balancing-act") },
     { id: "zwaartekracht", naam: "Zwaartekracht", onderwerp: "krachten", url: phet("gravity-force-lab-basics") },
-    { id: "dichtheid", naam: "Dichtheid", onderwerp: "krachten", url: phet("density") },
+    // Terugvaloptie: phet("density")
+    { id: "dichtheid", naam: "Dichtheid", onderwerp: "krachten", url: eigen("dichtheid"), eigen: true },
     { id: "krachtbeweging", naam: "Kracht & beweging", onderwerp: "beweging", url: phet("forces-and-motion-basics") },
     { id: "worp", naam: "Schuine worp", onderwerp: "beweging", url: phet("projectile-motion") },
     { id: "skate", naam: "Skatebaan (energie)", onderwerp: "beweging", url: phet("energy-skate-park-basics") },
