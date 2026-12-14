@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zwaartekracht</title>
+<!--
+  Eigen nabouw voor Schoolbord, naar de PhET-simulatie "Gravitatiekracht lab: eenvoudig" (Gravity Force Lab: Basics;
+  PhET Interactive Simulations, University of Colorado Boulder, CC BY 4.0,
+  https://phet.colorado.edu/nl/simulations/gravity-force-lab-basics).
+  Zelfde model: twee bollen van 1 tot 10 miljard kg (start 2 en 4), dichtheid 1,5 kg/m³ (straal = ∛(3m/4πρ)),
+  posities −2000 en +2000 m binnen ±5000 m, verschuiven per 100 m, minstens 200 m tussen de bollen.
+  F = G·m1·m2/r² met G = 6,674·10⁻¹¹ N·m²/kg²; pijllengte evenredig met F. Vinkjes: waarden van kracht, afstand,
+  constante grootte. Niet overgenomen: de trekkende poppetjes en het geluid.
+-->
+<style>
+  @font-face{font-family:"Lexend";font-weight:400 700;font-display:swap;src:url("../animaties/lexend-latin.woff2") format("woff2")}
+  :root{--bg:#f4f7fb;--card:#fff;--tekst:#1e2a3a;--zacht:#5b6b80;--acc:#00447C;--lijn:#cfd8e3;--m1:#2f62d9;--m2:#d9483b}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--tekst);font-family:"Lexend",system-ui,sans-serif;overflow:hidden}
+  body{--fs:clamp(13px,min(1.4vw,2.6vh),54px)}
+  .wrap{position:fixed;inset:0;display:flex;flex-direction:column;gap:6px;padding:6px;font-size:var(--fs)}
+  .stage{position:relative;flex:1;min-height:0;background:#fffdf2;border-radius:12px;box-shadow:0 1px 3px rgba(15,30,60,.08);overflow:hidden}
+  svg{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none}
+  text{font-family:"Lexend",system-ui,sans-serif}
+  .onder{flex:none;display:flex;gap:6px;flex-wrap:wrap}
+  .kaart{background:var(--card);border-radius:12px;box-shadow:0 1px 3px rgba(15,30,60,.08);padding:.35em .6em;display:flex;align-items:center;gap:.6em}
+  .massa{flex:1 1 15em}
+  .massa .naam{font-weight:700;white-space:nowrap}
+  .teller{display:flex;align-items:center;gap:.3em;margin-left:auto}
+  .teller button{font:inherit;font-weight:700;width:max(44px,1.9em);height:max(44px,1.9em);border:0;border-radius:10px;background:var(--bg);color:var(--acc);cursor:pointer;font-size:1.1em}
+  .teller button:disabled{opacity:.35;cursor:default}
+  .teller b{min-width:2ch;text-align:center;font-size:1.25em;font-variant-numeric:tabular-nums}
+  .eenheid{color:var(--zacht);font-size:.85em;white-space:nowrap}
+  .vinkjes{flex:2 1 24em;flex-wrap:wrap;gap:.2em 1em}
+  .vink{display:flex;align-items:center;gap:.45em;min-height:40px;font-weight:600;cursor:pointer;user-select:none;white-space:nowrap}
+  .vink input{width:1.1em;height:1.1em;accent-color:var(--acc);margin:0}
+  .knop{font:inherit;font-weight:600;border:0;border-radius:10px;min-height:44px;padding:0 .9em;background:var(--card);color:var(--acc);cursor:pointer;box-shadow:0 1px 3px rgba(15,30,60,.08)}
+  :focus-visible{outline:3px solid color-mix(in oklab,var(--acc) 40%,white);outline-offset:1px}
+  .bron{position:absolute;left:8px;bottom:4px;font-size:max(11px,calc(var(--fs)*.55));color:var(--zacht)}
+  .bron a{color:inherit}
+
+  /* klein venster (bv. halve widget): tekening voorrang, bediening in een uitklaplade */
+  #ladeKnop{display:none}
+  .ladekop{display:none!important}
+  body.compact .ladekop{display:flex!important;justify-content:flex-end}
+  body.compact #ladeKnop{display:inline-flex;align-items:center}
+  body.compact{--fs:clamp(11px,min(1.5vw,2.6vh),15px)}
+  body.compact .seg button,body.compact .knop{min-height:32px;padding:0 .55em}
+  body.compact .kop{flex-wrap:nowrap;overflow:hidden}
+  #lade{display:none;position:fixed;left:6px;right:6px;bottom:6px;z-index:20;flex-direction:column;gap:6px;padding:6px;background:var(--bg);border-radius:14px;box-shadow:0 6px 24px rgba(15,30,60,.25);overflow:auto;font-size:var(--fs)}
+  body.compact.open #lade{display:flex}
+  #lade>*{flex:none}
+  #lade .paneel{width:auto;flex-direction:row;flex-wrap:wrap;overflow:visible}
+  #lade .paneel .kaart{flex:1 1 12em}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="stage">
+    <svg id="svg" role="img" aria-label="Twee bollen die elkaar aantrekken"></svg>
+    <div class="bron">Naar PhET, <a href="https://phet.colorado.edu/nl/simulations/gravity-force-lab-basics" target="_blank" rel="noopener">Gravitatiekracht lab</a> · CC BY 4.0</div>
+  </div>
+  <div data-lade class="onder">
+    <div class="kaart massa"><span class="naam" style="color:var(--m1)">Massa 1</span><div class="teller"><button data-m="0" data-d="-1" aria-label="Massa 1 kleiner">−</button><b id="w0">2</b><button data-m="0" data-d="1" aria-label="Massa 1 groter">+</button></div><span class="eenheid">miljard kg</span></div>
+    <div class="kaart massa"><span class="naam" style="color:var(--m2)">Massa 2</span><div class="teller"><button data-m="1" data-d="-1" aria-label="Massa 2 kleiner">−</button><b id="w1">4</b><button data-m="1" data-d="1" aria-label="Massa 2 groter">+</button></div><span class="eenheid">miljard kg</span></div>
+    <div class="kaart vinkjes">
+      <label class="vink"><input type="checkbox" id="vWaarden" checked>Waarden van kracht</label>
+      <label class="vink"><input type="checkbox" id="vAfstand" checked>Afstand</label>
+      <label class="vink"><input type="checkbox" id="vConstant">Constante grootte</label>
+    </div>
+    <button class="knop" id="opnieuw">Opnieuw</button>
+  </div>
+</div>
+<script>
+(() => {
+  const NS = "http://www.w3.org/2000/svg";
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); parent && parent.appendChild(n); return n; };
+  const komma = (x, d) => x.toFixed(d).replace(".", ",");
+
+  const G = 6.674e-11, MLD = 1e9, RHO = 1.5, GRENS = 5000, STAP = 100, MIN_TUSSEN = 200;
+  const straal = (m) => Math.cbrt(3 * m / (4 * Math.PI * RHO));
+  const R_CONST = straal(1 * MLD);
+  const F_MAX = G * 100 * MLD * MLD / Math.pow(2 * straal(10 * MLD) + MIN_TUSSEN, 2);
+
+  let st;
+  const begin = () => ({ m: [2, 4], x: [-2000, 2000], constant: false });
+  const r = (i) => (st.constant ? R_CONST : straal(st.m[i] * MLD));
+  const F = () => G * st.m[0] * MLD * st.m[1] * MLD / Math.pow(st.x[1] - st.x[0], 2);
+
+  // ---- scène: meters → svg (viewBox 12000 m breed) ----
+  const svg = $("svg"), W = 12000, H = 5200;
+  svg.setAttribute("viewBox", `${-W / 2} ${-H / 2} ${W} ${H}`);
+  svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+  const lagen = {};
+  function maak() {
+    svg.innerHTML = "";
+    const defs = el("defs", {}, svg);
+    for (const [id, k] of [["g0", "#6f95ee"], ["g1", "#ee7d73"]]) {
+      const g = el("radialGradient", { id, cx: .35, cy: .35, r: .75 }, defs);
+      el("stop", { offset: 0, "stop-color": "#fff" }, g); el("stop", { offset: .35, "stop-color": k }, g); el("stop", { offset: 1, "stop-color": id === "g0" ? "#1d3f9a" : "#8f1f17" }, g);
+    }
+    // liniaal-achtige stippellijn als baan
+    el("line", { x1: -GRENS, x2: GRENS, y1: 0, y2: 0, stroke: "#d9cfa6", "stroke-width": 14, "stroke-dasharray": "60 80" }, svg);
+    lagen.bollen = [0, 1].map((i) => {
+      const g = el("g", { style: "cursor:grab" }, svg);
+      const c = el("circle", { cx: 0, cy: 0, fill: `url(#g${i})`, stroke: "rgba(0,0,0,.25)", "stroke-width": 10 }, g);
+      el("line", { x1: 0, x2: 0, y1: -1900, y2: 1900, stroke: "#1e2a3a", "stroke-width": 14, "stroke-dasharray": "50 50", opacity: .55 }, g);
+      const t = el("text", { x: 0, y: 70, "text-anchor": "middle", "font-size": 230, "font-weight": 700, fill: "#fff", "paint-order": "stroke", stroke: "rgba(0,0,0,.35)", "stroke-width": 30 }, g);
+      t.textContent = `m${i + 1}`;
+      g.addEventListener("pointerdown", (e) => pak(e, i));
+      return { g, c };
+    });
+    // krachtpijlen boven de bollen (m1 hoger dan m2, zoals PhET)
+    lagen.pijl = [0, 1].map((i) => {
+      const g = el("g", { "pointer-events": "none" }, svg);
+      const p = el("path", { fill: i ? "#f66" : "#66f", stroke: "#1e2a3a", "stroke-width": 12 }, g);
+      const breuk = el("path", { fill: "none", stroke: "#fffdf2", "stroke-width": 60 }, g);
+      const t = el("text", { "text-anchor": "middle", "font-size": 220, "font-weight": 700, fill: "#1e2a3a", "paint-order": "stroke", stroke: "#fffdf2", "stroke-width": 40 }, g);
+      return { g, p, t, breuk, y: i ? -1350 : -2050 };
+    });
+    // afstandspijl onder de bollen
+    lagen.afstand = el("g", { "pointer-events": "none" }, svg);
+    lagen.afLijn = el("path", { fill: "none", stroke: "#1e2a3a", "stroke-width": 16 }, lagen.afstand);
+    lagen.afText = el("text", { "text-anchor": "middle", "font-size": 230, "font-weight": 700, fill: "#1e2a3a", "paint-order": "stroke", stroke: "#fffdf2", "stroke-width": 40 }, lagen.afstand);
+  }
+  const pijlPad = (x0, x1, y, dik) => { // horizontale pijl van x0 naar x1
+    const L = x1 - x0, s = Math.sign(L) || 1, kop = Math.min(Math.abs(L), 300) * s, hk = dik * 2.2;
+    return `M ${x0} ${y - dik / 2} H ${x1 - kop} V ${y - hk} L ${x1} ${y} L ${x1 - kop} ${y + hk} V ${y + dik / 2} H ${x0} Z`;
+  };
+  function teken() {
+    const f = F();
+    for (let i = 0; i < 2; i++) {
+      lagen.bollen[i].g.setAttribute("transform", `translate(${st.x[i]} 0)`);
+      lagen.bollen[i].c.setAttribute("r", r(i));
+      // pijl wijst naar de andere bol; lengte evenredig met F (PhET: ~3 px per N op 1024 px breed)
+      // te lange pijl: stopt bij de rand met een onderbreking (//), de waarde blijft erbij staan
+      const p = lagen.pijl[i], dir = i === 0 ? 1 : -1, x0 = st.x[i], ruimte = W / 2 - 120 - dir * x0;
+      const L0 = f * 0.003 * W, L = Math.min(Math.max(L0, 40), ruimte), te = L0 > ruimte;
+      p.p.setAttribute("d", pijlPad(x0, x0 + dir * L, p.y * tekstK, 90));
+      p.breuk.style.display = te ? "" : "none";
+      if (te) { const bx = x0 + dir * L * 0.55; p.breuk.setAttribute("d", `M ${bx - 60} ${p.y * tekstK + 160} L ${bx + 20} ${p.y * tekstK - 160} M ${bx + 40} ${p.y * tekstK + 160} L ${bx + 120} ${p.y * tekstK - 160}`); }
+      p.t.setAttribute("x", Math.max(-W / 2 + 2600, Math.min(W / 2 - 2600, x0 + dir * Math.min(L, 1600) / 2)));
+      p.t.setAttribute("y", p.y * tekstK - 230);
+      p.t.textContent = (tekstK > 1.3 ? `Kracht op m${i + 1}` : `Kracht op massa ${i + 1} door massa ${2 - i}`) + ($("vWaarden").checked ? ` = ${komma(f, 1)} N` : "");
+    }
+    lagen.afstand.style.display = $("vAfstand").checked ? "" : "none";
+    const y = 1700 * tekstK;
+    lagen.afLijn.setAttribute("d", `M ${st.x[0]} ${y - 160} V ${y + 160} M ${st.x[0]} ${y} H ${st.x[1]} M ${st.x[1]} ${y - 160} V ${y + 160} M ${st.x[0] + 200} ${y - 120} L ${st.x[0]} ${y} L ${st.x[0] + 200} ${y + 120} M ${st.x[1] - 200} ${y - 120} L ${st.x[1]} ${y} L ${st.x[1] - 200} ${y + 120}`);
+    lagen.afText.setAttribute("x", (st.x[0] + st.x[1]) / 2); lagen.afText.setAttribute("y", y - 160);
+    lagen.afText.textContent = komma((st.x[1] - st.x[0]) / 1000, 1) + " km";
+    for (let i = 0; i < 2; i++) {
+      $("w" + i).textContent = st.m[i];
+      document.querySelector(`[data-m="${i}"][data-d="-1"]`).disabled = st.m[i] <= 1;
+      document.querySelector(`[data-m="${i}"][data-d="1"]`).disabled = st.m[i] >= 10;
+    }
+    svg.setAttribute("aria-label", `Massa 1 is ${st.m[0]} miljard kg, massa 2 is ${st.m[1]} miljard kg, afstand ${komma((st.x[1] - st.x[0]) / 1000, 1)} km, kracht ${komma(f, 1)} newton.`);
+  }
+
+  // ---- grenzen: binnen ±5000 m, 200 m tussenruimte, stappen van 100 m ----
+  const snap = (x) => Math.round(x / STAP) * STAP;
+  function grenzen(i, x) {
+    const j = 1 - i, minTussen = r(0) + r(1) + MIN_TUSSEN;
+    let lo = -GRENS + r(i), hi = GRENS - r(i);
+    if (i === 0) hi = Math.min(hi, st.x[1] - minTussen); else lo = Math.max(lo, st.x[0] + minTussen);
+    lo = Math.ceil(lo / STAP) * STAP; hi = Math.floor(hi / STAP) * STAP;
+    return Math.min(hi, Math.max(lo, snap(x)));
+  }
+  function herstel(veranderd) { // na massa/grootte: schuif de veranderde bol weg, anders de andere
+    const minTussen = r(0) + r(1) + MIN_TUSSEN;
+    for (let k = 0; k < 2; k++) {
+      st.x[0] = Math.max(st.x[0], Math.ceil((-GRENS + r(0)) / STAP) * STAP);
+      st.x[1] = Math.min(st.x[1], Math.floor((GRENS - r(1)) / STAP) * STAP);
+      if (st.x[1] - st.x[0] < minTussen) {
+        const tekort = Math.ceil((minTussen - (st.x[1] - st.x[0])) / STAP) * STAP;
+        if (veranderd === 0) st.x[0] -= tekort; else st.x[1] += tekort;
+        if (st.x[0] - r(0) < -GRENS) { st.x[0] = Math.ceil((-GRENS + r(0)) / STAP) * STAP; st.x[1] = Math.max(st.x[1], st.x[0] + Math.ceil(minTussen / STAP) * STAP); }
+        if (st.x[1] + r(1) > GRENS) { st.x[1] = Math.floor((GRENS - r(1)) / STAP) * STAP; st.x[0] = Math.min(st.x[0], st.x[1] - Math.ceil(minTussen / STAP) * STAP); }
+      }
+    }
+  }
+
+  // ---- slepen ----
+  let sleep = null;
+  const wereldX = (e) => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()).x; };
+  function pak(e, i) { e.preventDefault(); svg.setPointerCapture(e.pointerId); sleep = { i, dx: st.x[i] - wereldX(e), id: e.pointerId }; lagen.bollen[i].g.style.cursor = "grabbing"; }
+  svg.addEventListener("pointermove", (e) => { if (!sleep || e.pointerId !== sleep.id) return; st.x[sleep.i] = grenzen(sleep.i, wereldX(e) + sleep.dx); teken(); });
+  const los = (e) => { if (!sleep || e.pointerId !== sleep.id) return; lagen.bollen[sleep.i].g.style.cursor = "grab"; sleep = null; };
+  svg.addEventListener("pointerup", los); svg.addEventListener("pointercancel", los);
+
+  document.querySelectorAll(".teller button").forEach((b) => b.onclick = () => {
+    const i = +b.dataset.m; st.m[i] = Math.min(10, Math.max(1, st.m[i] + +b.dataset.d)); herstel(i); teken();
+  });
+  $("vConstant").onchange = (e) => { st.constant = e.target.checked; herstel(1); teken(); };
+  $("vWaarden").onchange = teken; $("vAfstand").onchange = teken;
+  $("opnieuw").onclick = () => { st = begin(); $("vWaarden").checked = true; $("vAfstand").checked = true; $("vConstant").checked = false; teken(); };
+
+  // smal/staand scherm (bv. iPhone): de scène blijft 12 km breed, dus teksten groter maken tot minstens ~14 px
+  let tekstK = 1;
+  function schaalTekst() {
+    const k = tekstK = Math.max(1, Math.min(2.4, 14 * W / (Math.max(1, svg.clientWidth) * 225)));
+    // staand scherm: scène hoger maken (bollen blijven even groot), zodat grotere labels er niet af vallen
+    svg.setAttribute("viewBox", `${-W / 2} ${-H * k / 2} ${W} ${H * k}`);
+    svg.querySelectorAll("text").forEach((t) => {
+      t.dataset.fs ??= t.getAttribute("font-size"); t.dataset.sw ??= t.getAttribute("stroke-width"); t.dataset.y ??= t.getAttribute("y") ?? "";
+      t.setAttribute("font-size", t.dataset.fs * k); t.setAttribute("stroke-width", t.dataset.sw * k);
+      if (t.dataset.y) t.setAttribute("y", t.dataset.y * k);
+    });
+  }
+  st = begin(); maak(); schaalTekst(); teken();
+  new ResizeObserver(() => { schaalTekst(); teken(); }).observe(svg);
+
+  // ---- klein venster: bediening naar een uitklaplade, zodat de tekening minstens ~55% van de hoogte krijgt ----
+  (() => {
+    const lade = document.createElement("div"); lade.id = "lade"; document.body.appendChild(lade);
+    const knop = document.createElement("button"); knop.id = "ladeKnop"; knop.className = "knop"; knop.textContent = "Instellingen"; knop.setAttribute("aria-expanded", "false");
+    let kop = document.querySelector(".kop");
+    if (!kop) { kop = document.createElement("div"); kop.className = "kop ladekop"; document.querySelector(".wrap").prepend(kop); }
+    kop.appendChild(knop);
+    const delen = [...document.querySelectorAll("[data-lade]")].map((n) => ({ n, ouder: n.parentNode, na: n.nextSibling }));
+    const stage = document.querySelector(".stage");
+    const zet = (aan) => {
+      document.body.classList.toggle("compact", aan);
+      if (aan) { delen.forEach(({ n }) => lade.appendChild(n)); }
+      else { document.body.classList.remove("open"); knop.setAttribute("aria-expanded", "false"); delen.forEach(({ n, ouder, na }) => ouder.insertBefore(n, na && na.parentNode === ouder ? na : null)); }
+    };
+    knop.onclick = () => { const o = document.body.classList.toggle("open"); knop.setAttribute("aria-expanded", o); knop.textContent = o ? "Sluiten" : "Instellingen"; lade.style.maxHeight = `calc(100% - ${kop.getBoundingClientRect().bottom + 12}px)`; };
+    let bezig = false;
+    const meet = () => {
+      if (bezig) return; bezig = true;
+      const was = document.body.classList.contains("compact");
+      if (was) zet(false);
+      const klein = stage.clientHeight < innerHeight * 0.55;
+      zet(klein); if (klein && was) {}
+      knop.textContent = document.body.classList.contains("open") ? "Sluiten" : "Instellingen";
+      requestAnimationFrame(() => bezig = false);
+    };
+    lade.addEventListener("pointerdown", (e) => { if (e.target.closest(".item")) { document.body.classList.remove("open"); knop.textContent = "Instellingen"; } });
+    addEventListener("resize", meet); meet();
+  })();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Balans &amp; hefboom</title>
+<!--
+  Eigen nabouw voor Schoolbord, naar de PhET-simulatie "In evenwicht brengen" (Balancing Act; PhET Interactive
+  Simulations, University of Colorado Boulder, CC BY 4.0, https://phet.colorado.edu/nl/simulations/balancing-act).
+  Zelfde model als het origineel: plank 4,5 m en 75 kg, draaipunt op 0,85 m, plank op 0,75 m, steunpalen op ±1,625 m,
+  17 plekken om de 0,25 m, maximale kanteling tot de grond, krachtmoment = som van massa × afstand.
+  Inleiding: twee brandblussers (5 kg) en een vuilnisbak (10 kg). Lab: bakstenen (5 kg per steen, stapels van 1-4),
+  personen (jongen 20, meisje 30, vrouw 60, man 80 kg) en onbekende voorwerpen A-H (20, 5, 15, 10, 3, 50, 25, 7,5 kg).
+  Tonen: massalabels, krachten op voorwerpen, evenwicht; plaats: geen, meetlat of merktekens; steunpalen aan/uit.
+  Het Spel-scherm van PhET is weggelaten (Schoolbord heeft geen quizonderdelen).
+-->
+<style>
+  @font-face{font-family:"Lexend";font-weight:400 700;font-display:swap;src:url("../animaties/lexend-latin.woff2") format("woff2")}
+  :root{--bg:#f4f7fb;--card:#fff;--tekst:#1e2a3a;--zacht:#5b6b80;--acc:#00447C;--lijn:#cfd8e3}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--tekst);font-family:"Lexend",system-ui,sans-serif;overflow:hidden}
+  body{--fs:clamp(13px,min(1.35vw,2.5vh),52px)}
+  .wrap{position:fixed;inset:0;display:flex;flex-direction:column;gap:6px;padding:6px;font-size:var(--fs)}
+  .kop{flex:none;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .tabs{display:flex;gap:2px;background:var(--card);border-radius:12px;padding:3px;box-shadow:0 1px 3px rgba(15,30,60,.08)}
+  .tab,.knop,.keuze{font:inherit;font-weight:600;border:0;border-radius:9px;min-height:40px;padding:0 .8em;cursor:pointer;background:transparent;color:var(--tekst)}
+  .tab[aria-selected=true],.keuze[aria-pressed=true]{background:color-mix(in oklab,var(--acc) 12%,white);color:var(--acc)}
+  .knop{background:var(--card);color:var(--acc);box-shadow:0 1px 3px rgba(15,30,60,.08)}
+  .rechts{margin-left:auto;display:flex;gap:6px}
+  :focus-visible{outline:3px solid color-mix(in oklab,var(--acc) 40%,white);outline-offset:1px}
+  .hoofd{flex:1;min-height:0;display:flex;gap:6px}
+  .stage{position:relative;flex:1;min-width:0;min-height:0;background:linear-gradient(#eaf3fb,#fff 70%);border-radius:12px;box-shadow:0 1px 3px rgba(15,30,60,.08);overflow:hidden}
+  svg{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none}
+  text{font-family:"Lexend",system-ui,sans-serif}
+  .paneel{flex:none;width:clamp(230px,21vw,1000px);display:flex;flex-direction:column;gap:6px;min-height:0;overflow:auto}
+  .kaart{background:var(--card);border-radius:12px;box-shadow:0 1px 3px rgba(15,30,60,.08);padding:.45em .6em;display:flex;flex-direction:column;gap:.25em}
+  .kaart h3{margin:0;font-size:.75em;text-transform:uppercase;letter-spacing:.05em;color:var(--zacht)}
+  .vink{display:flex;align-items:center;gap:.5em;min-height:34px;font-weight:600;cursor:pointer;user-select:none}
+  .vink input{width:1.1em;height:1.1em;accent-color:var(--acc);margin:0;flex:none}
+  .groep{display:flex;flex-direction:column;gap:2px}
+  .groep .keuze{text-align:left}
+  .rij{display:grid;grid-template-columns:repeat(3,auto);gap:2px}.rij .keuze{padding:0 .3em;font-size:.86em;min-height:38px}
+  .bak{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
+  .item{border:1px solid var(--lijn);border-radius:10px;background:var(--bg);min-height:3.6em;font-size:.8em;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;user-select:none;padding:.2em}
+  .item svg{position:static;width:100%;height:2.1em;pointer-events:none}
+  .bron{font-size:max(11px,calc(var(--fs)*.55));color:var(--zacht);padding:0 4px;margin-top:auto}
+  .bron a{color:inherit}
+  @media (max-height:560px){.vink{min-height:28px}.kaart{padding:.3em .5em;gap:.1em}.rij .keuze{min-height:34px}}
+  @media (max-aspect-ratio:1/1),(max-width:640px){
+    .hoofd{flex-direction:column}
+    .paneel{width:auto;max-height:46%;flex-direction:row;flex-wrap:wrap;overflow:auto}
+    .paneel>.kaart{flex:1 1 12em}
+    .bron{display:none}
+    .rechts{margin-left:0}
+  }
+
+  /* klein venster (bv. halve widget): tekening voorrang, bediening in een uitklaplade */
+  #ladeKnop{display:none}
+  .ladekop{display:none!important}
+  body.compact .ladekop{display:flex!important;justify-content:flex-end}
+  body.compact #ladeKnop{display:inline-flex;align-items:center}
+  body.compact{--fs:clamp(11px,min(1.5vw,2.6vh),15px)}
+  body.compact .seg button,body.compact .knop{min-height:32px;padding:0 .55em}
+  body.compact .kop{flex-wrap:nowrap;overflow:hidden}
+  #lade{display:none;position:fixed;left:6px;right:6px;bottom:6px;z-index:20;flex-direction:column;gap:6px;padding:6px;background:var(--bg);border-radius:14px;box-shadow:0 6px 24px rgba(15,30,60,.25);overflow:auto;font-size:var(--fs)}
+  body.compact.open #lade{display:flex}
+  #lade>*{flex:none}
+  #lade .paneel{width:auto;flex-direction:row;flex-wrap:wrap;overflow:visible}
+  #lade .paneel .kaart{flex:1 1 12em}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kop">
+    <div class="tabs" role="tablist" aria-label="Scherm">
+      <button class="tab" role="tab" data-scherm="intro" aria-selected="true">Inleiding</button>
+      <button class="tab" role="tab" data-scherm="lab" aria-selected="false">Evenwicht Lab</button>
+    </div>
+    <div data-lade class="rechts"><button class="knop" id="opnieuw">Opnieuw</button></div>
+  </div>
+  <div class="hoofd">
+    <div class="stage"><svg id="svg" role="img" aria-label="Wip met een plank op een draaipunt; sleep voorwerpen op de plank"></svg></div>
+    <div data-lade class="paneel" id="paneel"></div>
+  </div>
+</div>
+<script>
+(() => {
+  const NS = "http://www.w3.org/2000/svg";
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); parent && parent.appendChild(n); return n; };
+  const komma = (x) => String(x).replace(".", ",");
+
+  // ---- model (zoals PhET) ----
+  const L = 4.5, DIK = 0.05, M_PLANK = 75, STAP = 0.25, N_PLEK = Math.floor(L / STAP - 1); // 17 plekken
+  const PIVOT = { x: 0, y: 0.85 }, PLANK_Y = 0.75, I_PLANK = M_PLANK * (L * L + DIK * DIK) / 12;
+  const MAX_HOEK = Math.asin(PLANK_Y / (L / 2));
+  const DOORKANTELEN = true; // elk onevenwicht kantelt door, zoals een echte wip met het draaipunt onder het zwaartepunt (gekozen 14 dec); false = precies PhET
+  const YMIN = -0.25, PX = 200;
+  let XMIN = -4.3, XMAX = 4.3, YMAX = 2.75;
+  const sx = (x) => (x - XMIN) * PX, sy = (y) => (YMAX - y) * PX;
+  const svg = $("svg");
+  svg.setAttribute("preserveAspectRatio", "xMidYMax meet");
+
+  const SOORT = {
+    blusser: { m: 5, h: 0.5, b: 0.17, teken: "blusser" },
+    vuilnisbak: { m: 10, h: 0.55, b: 0.34, teken: "vuilnisbak" },
+    steen1: { m: 5, h: 0.2 / 3, b: 0.2, stenen: 1 }, steen2: { m: 10, h: 0.4 / 3, b: 0.2, stenen: 2 },
+    steen3: { m: 15, h: 0.2, b: 0.2, stenen: 3 }, steen4: { m: 20, h: 0.8 / 3, b: 0.2, stenen: 4 },
+    jongen: { m: 20, h: 1.1, zit: 0.65, mens: "#3d7fd1" }, meisje: { m: 30, h: 1.3, zit: 0.7, mens: "#d94f8f" },
+    vrouw: { m: 60, h: 1.65, zit: 0.825, mens: "#8a56c7" }, man: { m: 80, h: 1.8, zit: 0.9, mens: "#2e8b57" },
+  };
+  const MYST = [[20, 0.25, "#8b6b4a"], [5, 0.3, "#d9483b"], [15, 0.35, "#3fae5a"], [10, 0.4, "#3d7fd1"], [3, 0.25, "#f2c230"], [50, 0.35, "#6b7480"], [25, 0.4, "#ef8a2a"], [7.5, 0.3, "#8a56c7"]];
+  "ABCDEFGH".split("").forEach((l, i) => SOORT["myst" + l] = { m: MYST[i][0], h: MYST[i][1], b: MYST[i][1] * 0.85, letter: l, kleur: MYST[i][2], myst: true });
+
+  let scherm = "intro", hoek = 0, hoekV = 0, palen = true, massas = [], sleep = null, id = 0;
+  const toon = { labels: true, krachten: false, evenwicht: false, plaats: "geen" };
+
+  function nieuw(soort, x, y) { return { id: ++id, soort, ...SOORT[soort], x, y, plek: null, start: { x, y } }; }
+  function opbouw() {
+    hoek = 0; hoekV = 0; palen = true; sleep = null;
+    massas = scherm === "intro" ? [nieuw("blusser", 2.7, 0), nieuw("blusser", 3.2, 0), nieuw("vuilnisbak", 3.7, 0)] : [];
+  }
+
+  const draai = (p, a) => { const c = Math.cos(a), s = Math.sin(a), dx = p.x - PIVOT.x, dy = p.y - PIVOT.y; return { x: PIVOT.x + dx * c - dy * s, y: PIVOT.y + dx * s + dy * c }; };
+  const plekPunt = (i) => draai({ x: -L / 2 + (i + 1) * STAP, y: PLANK_Y + DIK }, hoek); // i = 0..16
+  const plekAfstand = (i) => -L / 2 + (i + 1) * STAP;
+
+  function stap(dt) {
+    let koppel = 0;
+    if (!palen) {
+      // DOORKANTELEN: elk onevenwicht (som m·d ≠ 0) kantelt tot de grond; bij evenwicht trekt de plank zich weer vlak.
+      // Uit (false) = precies PhET: momenten met de gedraaide posities, waardoor een klein onevenwicht deels scheef blijft.
+      const onevenwicht = massas.reduce((t, m) => t + (m.plek !== null && m !== sleep?.m ? m.m * plekAfstand(m.plek) : 0), 0);
+      if (DOORKANTELEN && Math.abs(onevenwicht) > 1e-6) koppel = -onevenwicht;
+      else {
+        for (const m of massas) if (m.plek !== null && m !== sleep?.m) koppel += PIVOT.x - plekPunt(m.plek).x * m.m;
+        koppel += (PIVOT.x - draai({ x: 0, y: PLANK_Y }, hoek).x) * M_PLANK;
+      }
+      let acc = koppel / I_PLANK; if (Math.abs(acc) < 1e-5) acc = 0;
+      hoekV += acc; if (Math.abs(hoekV) < 1e-5) hoekV = 0;
+      let nh = hoek + hoekV * dt;
+      if (Math.abs(nh) > MAX_HOEK) { nh = MAX_HOEK * Math.sign(hoek || nh); hoekV = 0; } else if (Math.abs(nh) < 1e-4) nh = 0;
+      hoek = nh; hoekV *= 0.91;
+    } else { hoek = 0; hoekV = 0; }
+    for (const m of massas) if (m.plek !== null && m !== sleep?.m) { const p = plekPunt(m.plek); m.x = p.x; m.y = p.y; }
+  }
+
+  // ---- tekenen ----
+  let lagen = {};
+  function maakScene() {
+    // beeld zo krap mogelijk om wat er kan staan: Inleiding tot de voorwerpen rechts, Lab alleen de plank (+ zittende man)
+    if (scherm === "intro") { XMIN = -2.65; XMAX = 4.05; YMAX = 1.95; } else { XMIN = -2.75; XMAX = 2.75; YMAX = 2.75; }
+    svg.setAttribute("viewBox", `0 0 ${(XMAX - XMIN) * PX} ${(YMAX - YMIN) * PX}`);
+    svg.innerHTML = "";
+    el("rect", { x: sx(-20), y: sy(0), width: 40 * PX, height: 20 * PX, fill: "#cfe3b8" }, svg);
+    el("rect", { x: sx(-20), y: sy(0), width: 40 * PX, height: 6, fill: "#9cc178" }, svg);
+    lagen.palen = el("g", {}, svg);
+    for (const x of [-1.625, 1.625]) { el("rect", { x: sx(x) - 14, y: sy(PLANK_Y), width: 28, height: PLANK_Y * PX, rx: 4, fill: "#d9a35b", stroke: "#8a5a22", "stroke-width": 3 }, lagen.palen); }
+    // draaipunt (driehoekige steun)
+    el("path", { d: `M ${sx(-0.5)} ${sy(0)} L ${sx(-0.08)} ${sy(PIVOT.y)} L ${sx(0.08)} ${sy(PIVOT.y)} L ${sx(0.5)} ${sy(0)} Z`, fill: "#9aa3ad", stroke: "#4b5563", "stroke-width": 3 }, svg);
+    lagen.plank = el("g", {}, svg);
+    el("rect", { x: sx(-L / 2), y: sy(PLANK_Y + DIK), width: L * PX, height: DIK * PX, rx: 3, fill: "#e0b36e", stroke: "#8a5a22", "stroke-width": 3 }, lagen.plank);
+    el("line", { x1: sx(0), y1: sy(PLANK_Y), x2: sx(0), y2: sy(PIVOT.y), stroke: "#4b5563", "stroke-width": 8 }, lagen.plank);
+    el("circle", { cx: sx(PIVOT.x), cy: sy(PIVOT.y), r: 9, fill: "#fff", stroke: "#4b5563", "stroke-width": 4 }, lagen.plank);
+    lagen.plekken = el("g", {}, lagen.plank);
+    for (let i = 0; i < N_PLEK; i++) { const x = sx(plekAfstand(i)); el("line", { x1: x, x2: x, y1: sy(PLANK_Y + DIK), y2: sy(PLANK_Y + DIK) + 6, stroke: "#8a5a22", "stroke-width": 2 }, lagen.plank); }
+    // meetlat en merktekens onder de plank, draaien mee
+    lagen.lat = el("g", {}, lagen.plank);
+    el("rect", { x: sx(-L / 2), y: sy(PLANK_Y) + 8, width: L * PX, height: 46, fill: "#fff7d6", stroke: "#a08a3c", "stroke-width": 2 }, lagen.lat);
+    for (let i = 0; i < N_PLEK; i++) { const d = plekAfstand(i), x = sx(d); el("line", { x1: x, x2: x, y1: sy(PLANK_Y) + 8, y2: sy(PLANK_Y) + 22, stroke: "#5b4a12", "stroke-width": 2 }, lagen.lat); if (d !== 0) el("text", { x, y: sy(PLANK_Y) + 46, "text-anchor": "middle", "font-size": 19, fill: "#3b2f08" }, lagen.lat).textContent = komma(Math.abs(d)); }
+    el("text", { x: sx(L / 2) - 6, y: sy(PLANK_Y) + 27, "text-anchor": "end", "font-size": 17, fill: "#3b2f08" }, lagen.lat).textContent = "m";
+    lagen.merk = el("g", {}, lagen.plank);
+    for (let i = 0; i < N_PLEK; i++) { const n = Math.abs(i - Math.floor(N_PLEK / 2)); if (!n) continue; const x = sx(plekAfstand(i)); el("path", { d: `M ${x} ${sy(PLANK_Y) + 6} l -15 16 v 24 h 30 v -24 Z`, fill: "#fff", stroke: "#1e2a3a", "stroke-width": 2 }, lagen.merk); el("text", { x, y: sy(PLANK_Y) + 41, "text-anchor": "middle", "font-size": 20, "font-weight": 700, fill: "#1e2a3a" }, lagen.merk).textContent = n; }
+    // evenwichtsaanwijzers naast de plankuiteinden
+    lagen.even = el("g", {}, svg);
+    lagen.evenL = el("path", { d: `M ${sx(-L / 2) - 10} ${sy(PLANK_Y + DIK)} l -50 -20 l 10 20 l -10 20 Z`, stroke: "#1e2a3a", "stroke-width": 2 }, lagen.even);
+    lagen.evenR = el("path", { d: `M ${sx(L / 2) + 10} ${sy(PLANK_Y + DIK)} l 50 -20 l -10 20 l 10 20 Z`, stroke: "#1e2a3a", "stroke-width": 2 }, lagen.even);
+    lagen.massas = el("g", {}, svg);
+    lagen.pijlen = el("g", { "pointer-events": "none" }, svg);
+  }
+  function tekenMassa(g, m, opPlank) {
+    g.innerHTML = "";
+    const w = (v) => v * PX;
+    if (m.stenen) for (let i = 0; i < m.stenen; i++) el("rect", { x: -w(0.1), y: -w((i + 1) * 0.2 / 3), width: w(0.2), height: w(0.2 / 3), fill: "#c0583c", stroke: "#7a2e1c", "stroke-width": 2 }, g);
+    else if (m.teken === "blusser") { el("rect", { x: -w(0.075), y: -w(0.42), width: w(0.15), height: w(0.42), rx: 10, fill: "#d9302c", stroke: "#7f1d1d", "stroke-width": 2 }, g); el("rect", { x: -w(0.03), y: -w(0.5), width: w(0.06), height: w(0.08), fill: "#333" }, g); el("path", { d: `M ${w(0.02)} ${-w(0.48)} q ${w(0.12)} 0 ${w(0.1)} ${w(0.15)}`, stroke: "#333", "stroke-width": 5, fill: "none" }, g); }
+    else if (m.teken === "vuilnisbak") { el("path", { d: `M ${-w(0.15)} ${-w(0.5)} L ${-w(0.12)} 0 L ${w(0.12)} 0 L ${w(0.15)} ${-w(0.5)} Z`, fill: "#8f969e", stroke: "#4b5563", "stroke-width": 2 }, g); el("rect", { x: -w(0.17), y: -w(0.55), width: w(0.34), height: w(0.05), rx: 4, fill: "#6b7280" }, g); }
+    else if (m.mens) {
+      const h = opPlank ? m.zit : m.h, k = m.mens, hoofd = m.h * 0.075;
+      if (opPlank) { // zittend: benen naar voren
+        el("rect", { x: -w(hoofd * 1.2), y: -w(h - hoofd * 2), width: w(hoofd * 2.4), height: w(h - hoofd * 2.6), rx: w(hoofd), fill: k }, g);
+        el("rect", { x: -w(hoofd), y: -w(hoofd * 1.4), width: w(m.h * 0.28), height: w(hoofd * 1.3), rx: w(hoofd * 0.5), fill: "#334155" }, g);
+        el("circle", { cx: 0, cy: -w(h - hoofd), r: w(hoofd), fill: "#f1c9a5", stroke: "#a0714f", "stroke-width": 2 }, g);
+      } else {
+        el("rect", { x: -w(hoofd * 1.2), y: -w(h - hoofd * 2), width: w(hoofd * 2.4), height: w(h * 0.45), rx: w(hoofd), fill: k }, g);
+        el("rect", { x: -w(hoofd * 1.0), y: -w(h * 0.47), width: w(hoofd * 0.9), height: w(h * 0.47), rx: 4, fill: "#334155" }, g);
+        el("rect", { x: w(hoofd * 0.1), y: -w(h * 0.47), width: w(hoofd * 0.9), height: w(h * 0.47), rx: 4, fill: "#334155" }, g);
+        el("circle", { cx: 0, cy: -w(h - hoofd), r: w(hoofd), fill: "#f1c9a5", stroke: "#a0714f", "stroke-width": 2 }, g);
+      }
+    } else if (m.myst) {
+      el("rect", { x: -w(m.b / 2), y: -w(m.h), width: w(m.b), height: w(m.h), rx: w(m.b * 0.25), fill: m.kleur, stroke: "rgba(0,0,0,.35)", "stroke-width": 2 }, g);
+      el("text", { x: 0, y: -w(m.h / 2) + 12, "text-anchor": "middle", "font-size": 34, "font-weight": 700, fill: "#fff", "paint-order": "stroke", stroke: "rgba(0,0,0,.35)", "stroke-width": 4 }, g).textContent = m.letter;
+    }
+  }
+  const hoogte = (m) => (m.mens && m.plek !== null ? m.zit : m.h);
+  function teken() {
+    lagen.plank.setAttribute("transform", `rotate(${-hoek * 180 / Math.PI} ${sx(PIVOT.x)} ${sy(PIVOT.y)})`);
+    lagen.palen.style.display = palen ? "" : "none";
+    lagen.lat.style.display = toon.plaats === "lat" ? "" : "none";
+    lagen.merk.style.display = toon.plaats === "merk" ? "" : "none";
+    lagen.even.style.display = toon.evenwicht ? "" : "none";
+    const vlak = Math.abs(hoek) < Math.PI / 1000, kl = vlak ? "#adff2f" : "#e6e6e6";
+    lagen.evenL.setAttribute("fill", kl); lagen.evenR.setAttribute("fill", kl);
+    // massa's
+    const bestaand = new Set();
+    for (const m of massas) {
+      bestaand.add(m.id);
+      let g = lagen.massas.querySelector(`[data-id="${m.id}"]`);
+      const opPlank = m.plek !== null && m !== sleep?.m;
+      if (!g || g.dataset.op !== String(opPlank)) {
+        if (!g) { g = el("g", { "data-id": m.id, style: "cursor:grab" }, lagen.massas); g.addEventListener("pointerdown", (e) => pak(e, m)); }
+        g.dataset.op = String(opPlank);
+        const vorm = el("g", { class: "vorm" }); tekenMassa(vorm, m, opPlank);
+        g.innerHTML = ""; g.appendChild(vorm);
+        const lab = el("text", { class: "lab", "text-anchor": "middle", "font-size": 30, "font-weight": 700, fill: "#1e2a3a", "paint-order": "stroke", stroke: "#fff", "stroke-width": 7 }, g);
+        lab.textContent = m.myst ? "?" : komma(m.m) + " kg";
+      }
+      const rot = opPlank ? -hoek * 180 / Math.PI : 0;
+      g.setAttribute("transform", `translate(${sx(m.x)} ${sy(m.y)}) rotate(${rot})`);
+      const lab = g.querySelector(".lab"), naast = toon.krachten && opPlank;
+      lab.setAttribute("y", -hoogte(m) * PX - 14); lab.setAttribute("x", naast ? 16 : 0); lab.setAttribute("text-anchor", naast ? "start" : "middle");
+      lab.style.display = toon.labels ? "" : "none";
+    }
+    lagen.massas.querySelectorAll("[data-id]").forEach((g) => { if (!bestaand.has(+g.dataset.id)) g.remove(); });
+    if (sleep) lagen.massas.appendChild(lagen.massas.querySelector(`[data-id="${sleep.m.id}"]`));
+    // krachtpijlen
+    lagen.pijlen.innerHTML = "";
+    if (toon.krachten) for (const m of massas) {
+      if (m.plek === null || m === sleep?.m) continue;
+      // pijl precies evenredig met de zwaartekracht (0,45 eenheid per N: 49 N = 22, 784 N = 353), punt op de plank
+      // zodat hij omhoog de lege ruimte gebruikt en niet over meetlat of merktekens valt; waarde in N ernaast
+      const F = m.m * 9.8, len = F * 0.45, x = sx(m.x), y1 = sy(m.y) - 2, kop = Math.min(18, len * 0.6);
+      el("path", { d: `M ${x} ${y1} l -13 ${-kop} h 7 v ${-(len - kop)} h 12 v ${len - kop} h 7 Z`, fill: "#4f8ff0", "fill-opacity": .9, stroke: "#1e3a8a", "stroke-width": 2.5 }, lagen.pijlen);
+      el("text", { x: x - 16, y: y1 - Math.max(len, 24) / 2 + 9, "text-anchor": "end", "font-size": 28, "font-weight": 700, fill: "#1e3a8a", "paint-order": "stroke", stroke: "#fff", "stroke-width": 7 }, lagen.pijlen).textContent = m.myst ? "?" : komma(Math.round(F * 10) / 10) + " N";
+    }
+  }
+
+  // ---- slepen ----
+  const wereldPunt = (e) => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; const q = p.matrixTransform(svg.getScreenCTM().inverse()); return { x: q.x / PX + XMIN, y: YMAX - q.y / PX }; };
+  function pak(e, m, nieuwUitBak) {
+    e.preventDefault();
+    const p = wereldPunt(e);
+    sleep = { m, dx: nieuwUitBak ? 0 : m.x - p.x, dy: nieuwUitBak ? -0.08 : m.y - p.y, id: e.pointerId };
+    m.plek = null;
+  }
+  addEventListener("pointermove", (e) => {
+    if (!sleep || e.pointerId !== sleep.id) return;
+    const p = wereldPunt(e), m = sleep.m;
+    m.x = Math.min(XMAX - 0.2, Math.max(XMIN + 0.2, p.x + sleep.dx)); m.y = Math.min(YMAX - hoogte(m), Math.max(0, p.y + sleep.dy));
+  });
+  function los(e) {
+    if (!sleep || e.pointerId !== sleep.id) return;
+    const m = sleep.m; sleep = null;
+    // dichtstbijzijnde vrije plek op de plank (binnen 0,25 m en dicht bij het plankoppervlak)
+    let best = null, bd = Infinity;
+    for (let i = 0; i < N_PLEK; i++) {
+      if (massas.some((o) => o !== m && o.plek === i)) continue;
+      const q = plekPunt(i), dx = Math.abs(q.x - m.x), dy = m.y - q.y;
+      if (dx <= STAP && dy > -0.6 && dy < hoogte(m) + 0.5 && dx < bd) { bd = dx; best = i; }
+    }
+    if (best !== null) { m.plek = best; return; }
+    if (scherm === "lab") { massas = massas.filter((o) => o !== m); return; }
+    m.y = 0; if (Math.abs(m.x) < 0.5 + 0.1) m.x = m.x < 0 ? -0.65 : 0.65; // niet in de steun
+  }
+  addEventListener("pointerup", los); addEventListener("pointercancel", los);
+
+  // ---- paneel ----
+  const paneel = $("paneel");
+  const h = (html) => { const d = document.createElement("div"); d.innerHTML = html.trim(); return d.firstChild; };
+  let labSoort = "stenen";
+  function bouwPaneel() {
+    paneel.innerHTML = "";
+    if (scherm === "lab") {
+      const k = h(`<div class="kaart"><div class="rij" role="group" aria-label="Soort voorwerpen"><button class="keuze" data-s="stenen">Bakstenen</button><button class="keuze" data-s="personen">Personen</button><button class="keuze" data-s="myst">Onbekend</button></div><div class="bak"></div></div>`);
+      k.querySelectorAll(".keuze").forEach((b) => { b.setAttribute("aria-pressed", b.dataset.s === labSoort); b.onclick = () => { labSoort = b.dataset.s; bouwPaneel(); }; });
+      const lijst = { stenen: ["steen1", "steen2", "steen3", "steen4"], personen: ["jongen", "meisje", "vrouw", "man"], myst: "ABCDEFGH".split("").map((l) => "myst" + l) }[labSoort];
+      const bak = k.querySelector(".bak");
+      for (const s of lijst) {
+        const it = h(`<div class="item" title="Sleep naar de plank"></div>`);
+        const m = { ...SOORT[s], plek: null };
+        const hh = m.mens ? m.zit : m.h, bb = Math.max(m.b || 0, hh * 0.9, 0.22);
+        const mini = el("svg", { viewBox: `${-bb * PX * 0.6} ${-hh * PX - 12} ${bb * PX * 1.2} ${hh * PX + 16}` }, it);
+        tekenMassa(el("g", {}, mini), m, !!m.mens);
+        if (!m.myst) { const t = h(`<span style="font-weight:700;font-size:.85em;white-space:nowrap">${komma(m.m)} kg</span>`); it.appendChild(t); it.style.flexDirection = "column"; }
+        it.addEventListener("pointerdown", (e) => { const p = wereldPunt(e); const nm = nieuw(s, p.x, p.y); massas.push(nm); pak(e, nm, true); });
+        bak.appendChild(it);
+      }
+      paneel.appendChild(k);
+    }
+    const t = h(`<div class="kaart"><h3>Toon</h3>
+      <label class="vink"><input type="checkbox" data-t="labels">Massalabels</label>
+      <label class="vink"><input type="checkbox" data-t="krachten">Krachten op voorwerpen</label>
+      <label class="vink"><input type="checkbox" data-t="evenwicht">Evenwicht</label>
+      <label class="vink"><input type="checkbox" data-t="palen">Steunpalen</label></div>`);
+    t.querySelectorAll("input").forEach((i) => {
+      if (i.dataset.t === "palen") { i.checked = palen; i.onchange = () => { palen = i.checked; hoekV = 0; }; return; }
+      i.checked = toon[i.dataset.t]; i.onchange = () => toon[i.dataset.t] = i.checked; });
+    paneel.appendChild(t);
+    const p = h(`<div class="kaart"><h3>Plaats</h3><div class="rij"><button class="keuze" data-p="geen">Geen</button><button class="keuze" data-p="lat">Meetlat</button><button class="keuze" data-p="merk">Merktekens</button></div></div>`);
+    p.querySelectorAll(".keuze").forEach((b) => { b.setAttribute("aria-pressed", b.dataset.p === toon.plaats); b.onclick = () => { toon.plaats = b.dataset.p; bouwPaneel(); }; });
+    paneel.appendChild(p);
+    paneel.appendChild(h(`<div class="bron">Naar PhET, <a href="https://phet.colorado.edu/nl/simulations/balancing-act" target="_blank" rel="noopener">In evenwicht brengen</a> · CC BY 4.0</div>`));
+  }
+
+  function kiesScherm(s) {
+    scherm = s;
+    document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", t.dataset.scherm === s));
+    opbouw(); maakScene(); bouwPaneel();
+  }
+  document.querySelectorAll(".tab").forEach((t) => t.onclick = () => kiesScherm(t.dataset.scherm));
+  $("opnieuw").onclick = () => { Object.assign(toon, { labels: true, krachten: false, evenwicht: false, plaats: "geen" }); kiesScherm(scherm); };
+
+  kiesScherm("intro");
+  let vorige = performance.now(), rest = 0;
+  function lus(t) {
+    rest += Math.min(0.1, (t - vorige) / 1000); vorige = t;
+    while (rest >= 1 / 60) { stap(1 / 60); rest -= 1 / 60; }
+    teken(); requestAnimationFrame(lus);
+  }
+  requestAnimationFrame(lus);
+
+  // ---- klein venster: bediening naar een uitklaplade, zodat de tekening minstens ~55% van de hoogte krijgt ----
+  (() => {
+    const lade = document.createElement("div"); lade.id = "lade"; document.body.appendChild(lade);
+    const knop = document.createElement("button"); knop.id = "ladeKnop"; knop.className = "knop"; knop.textContent = "Instellingen"; knop.setAttribute("aria-expanded", "false");
+    let kop = document.querySelector(".kop");
+    if (!kop) { kop = document.createElement("div"); kop.className = "kop ladekop"; document.querySelector(".wrap").prepend(kop); }
+    kop.appendChild(knop);
+    const delen = [...document.querySelectorAll("[data-lade]")].map((n) => ({ n, ouder: n.parentNode, na: n.nextSibling }));
+    const stage = document.querySelector(".stage");
+    const zet = (aan) => {
+      document.body.classList.toggle("compact", aan);
+      if (aan) { delen.forEach(({ n }) => lade.appendChild(n)); }
+      else { document.body.classList.remove("open"); knop.setAttribute("aria-expanded", "false"); delen.forEach(({ n, ouder, na }) => ouder.insertBefore(n, na && na.parentNode === ouder ? na : null)); }
+    };
+    knop.onclick = () => { const o = document.body.classList.toggle("open"); knop.setAttribute("aria-expanded", o); knop.textContent = o ? "Sluiten" : "Instellingen"; lade.style.maxHeight = `calc(100% - ${kop.getBoundingClientRect().bottom + 12}px)`; };
+    let bezig = false;
+    const meet = () => {
+      if (bezig) return; bezig = true;
+      const was = document.body.classList.contains("compact");
+      if (was) zet(false);
+      const klein = stage.clientHeight < innerHeight * 0.55;
+      zet(klein); if (klein && was) {}
+      knop.textContent = document.body.classList.contains("open") ? "Sluiten" : "Instellingen";
+      requestAnimationFrame(() => bezig = false);
+    };
+    lade.addEventListener("pointerdown", (e) => { if (e.target.closest(".item")) { document.body.classList.remove("open"); knop.textContent = "Instellingen"; } });
+    addEventListener("resize", meet); meet();
+  })();
+})();
+</script>
+</body>
+</html>

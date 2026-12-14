@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wet van Ohm</title>
+<!--
+  Eigen nabouw voor Schoolbord, naar de PhET-simulatie "Wet van Ohm" (PhET Interactive Simulations,
+  University of Colorado Boulder, CC BY 4.0, https://phet.colorado.edu/nl/simulations/ohms-law).
+  Zelfde onderdelen: schuif voor spanning U (0,1 tot 9,0 V) en weerstand R (10 tot 1000 Ω), formule
+  waarin de letters meegroeien met hun waarde, stroomkring met AA-batterijen van 1,5 V, weerstand met
+  stipjes (onzuiverheden), stroompijlen die meegroeien, stroommeter in mA of A, knop Opnieuw.
+  Verschil met het origineel: stroom in ampère is hier I(mA)/1000 (PhET deelde door 100).
+-->
+<style>
+  @font-face{font-family:"Lexend";font-weight:400 700;font-display:swap;src:url("../animaties/lexend-latin.woff2") format("woff2")}
+  :root{--bg:#f4f7fb;--card:#fff;--tekst:#1e2a3a;--zacht:#5b6b80;--acc:#00447C;--lijn:#cfd8e3;--u:#2f62b3;--r:#2f62b3;--i:#c4392f}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--tekst);font-family:"Lexend",system-ui,sans-serif;overflow:hidden}
+  body{--fs:clamp(13px,min(1.6vw,2.8vh),60px)}
+  .wrap{position:fixed;inset:0;display:flex;gap:8px;padding:8px}
+  .bedien{flex:none;display:flex;flex-direction:column;gap:8px;font-size:var(--fs);min-width:0}
+  .schuiven{flex:1;min-height:0;display:flex;gap:8px}
+  .schuif{flex:1;min-width:5.2em;background:var(--card);border-radius:12px;box-shadow:0 1px 3px rgba(15,30,60,.08);display:flex;flex-direction:column;align-items:center;padding:.4em .4em .5em;gap:.2em}
+  .sym{font-size:2.4em;font-weight:700;line-height:1;color:var(--u)}
+  .naam{font-size:.8em;color:var(--zacht);font-weight:600}
+  .waarde{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;background:var(--bg);border-radius:8px;padding:.1em .5em;min-width:4.6em;text-align:center}
+  input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;flex:1;min-height:0;margin:.4em 0;cursor:pointer;writing-mode:vertical-lr;direction:rtl;width:max(44px,1.8em);touch-action:none;font-size:inherit}
+  input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(var(--lijn),var(--lijn)) center/.3em 100% no-repeat;border-radius:99px}
+  input[type=range]::-moz-range-track{background:var(--lijn);width:.3em;height:.3em;border-radius:99px}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:max(28px,1.1em);height:max(28px,1.1em);border-radius:50%;background:var(--acc);border:3px solid #fff;box-shadow:0 1px 4px rgba(15,30,60,.35)}
+  input[type=range]::-moz-range-thumb{width:max(28px,1.1em);height:max(28px,1.1em);border-radius:50%;background:var(--acc);border:3px solid #fff;box-shadow:0 1px 4px rgba(15,30,60,.35)}
+  .blok{background:var(--card);border-radius:12px;box-shadow:0 1px 3px rgba(15,30,60,.08);padding:.35em;display:flex;gap:4px;align-items:center}
+  .blok .lbl{font-size:.66em;font-weight:700;color:var(--zacht);text-transform:uppercase;letter-spacing:.05em;padding:0 .3em}
+  .keuze{font:inherit;font-size:max(13px,calc(var(--fs)*.75));font-weight:600;border:0;border-radius:9px;min-height:40px;min-width:2.8em;padding:0 .6em;background:transparent;color:var(--tekst);cursor:pointer}
+  .keuze[aria-pressed=true]{background:color-mix(in oklab,var(--acc) 12%,white);color:var(--acc)}
+  .knop{font:inherit;font-size:max(13px,calc(var(--fs)*.75));font-weight:600;border:0;border-radius:10px;min-height:40px;padding:0 .8em;background:var(--card);color:var(--acc);cursor:pointer;box-shadow:0 1px 3px rgba(15,30,60,.08)}
+  .knop:hover,.keuze:hover{filter:brightness(.97)}
+  :focus-visible{outline:3px solid color-mix(in oklab,var(--acc) 40%,white);outline-offset:1px}
+  .onder{display:flex;flex-direction:column;gap:8px}
+  .bron{font-size:max(11px,calc(var(--fs)*.45));color:var(--zacht);padding:0 4px}
+  .bron a{color:inherit}
+  .stage{position:relative;flex:1;min-width:0;min-height:0;background:var(--card);border-radius:12px;box-shadow:0 1px 3px rgba(15,30,60,.08);overflow:hidden}
+  svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+  text{font-family:"Lexend",system-ui,sans-serif}
+  /* staand of smal: schuiven liggend onder de tekening */
+  @media (max-aspect-ratio:1/1),(max-width:560px){
+    .wrap{flex-direction:column-reverse}
+    .schuiven{flex:none;flex-direction:column}
+    .schuif{flex-direction:row;padding:.3em .6em;min-width:0}
+    .sym{font-size:1.6em;width:1em;text-align:center}
+    .naam{display:none}
+    input[type=range]{writing-mode:horizontal-tb;direction:ltr;width:auto;height:max(40px,1.6em);margin:0 .3em;flex:1}
+    input[type=range]::-webkit-slider-runnable-track{background-size:100% .3em}
+    .onder{flex-direction:row}.onder .knop{flex:1}.schuiven{gap:6px}
+    .bron{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bedien">
+    <div class="schuiven">
+      <div class="schuif">
+        <span class="sym" aria-hidden="true">U</span><span class="naam">spanning</span>
+        <input id="u" type="range" min="0.1" max="9" step="0.1" value="4.5" aria-label="Spanning U in volt">
+        <span class="waarde" id="u_w">4,5 V</span>
+      </div>
+      <div class="schuif">
+        <span class="sym" aria-hidden="true">R</span><span class="naam">weerstand</span>
+        <input id="r" type="range" min="10" max="1000" step="1" value="500" aria-label="Weerstand R in ohm">
+        <span class="waarde" id="r_w">500 Ω</span>
+      </div>
+    </div>
+    <div class="onder">
+      <div class="blok" role="group" aria-label="Eenheid van de stroom">
+        <span class="lbl">stroom in</span>
+        <button class="keuze" data-eenheid="mA" aria-pressed="true">mA</button>
+        <button class="keuze" data-eenheid="A" aria-pressed="false">A</button>
+      </div>
+      <button class="knop" id="opnieuw">Opnieuw</button>
+    </div>
+    <div class="bron">Naar PhET, <a href="https://phet.colorado.edu/nl/simulations/ohms-law" target="_blank" rel="noopener">Wet van Ohm</a> · CC BY 4.0</div>
+  </div>
+  <div class="stage">
+    <svg id="svg" viewBox="0 0 640 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Formule U = I × R en een stroomkring met batterijen en een weerstand">
+      <defs>
+        <linearGradient id="draad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#c4392f"/><stop offset=".27" stop-color="#fff"/><stop offset=".41" stop-color="#fcfcfc"/><stop offset="1" stop-color="#c4392f"/>
+        </linearGradient>
+        <linearGradient id="bat" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#5a5f66"/><stop offset=".3" stop-color="#d9dde2"/><stop offset="1" stop-color="#3b3f45"/>
+        </linearGradient>
+        <linearGradient id="koper" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#9a5a12"/><stop offset=".3" stop-color="#f2b25a"/><stop offset="1" stop-color="#7a4408"/>
+        </linearGradient>
+      </defs>
+      <!-- formule: de letters groeien mee met hun waarde, zoals in het origineel -->
+      <g id="formule" font-weight="700" text-anchor="middle" dominant-baseline="central">
+        <text id="f_u" x="0" y="0" font-size="20" fill="var(--u)">U</text>
+        <text id="f_is" x="225" y="150" font-size="110" fill="var(--tekst)">=</text>
+        <text id="f_i" x="0" y="0" font-size="20" fill="var(--i)">I</text>
+        <text id="f_x" x="402" y="150" font-size="80" fill="var(--tekst)">×</text>
+        <text id="f_r" x="0" y="0" font-size="20" fill="var(--r)">R</text>
+      </g>
+      <!-- stroomkring -->
+      <g transform="translate(68 318)">
+        <rect x="0" y="0" width="505" height="165" rx="4" fill="none" stroke="var(--tekst)" stroke-width="10"/>
+        <g id="batterijen"></g>
+        <g id="weerstand" transform="translate(252.5 165)"></g>
+        <g id="pijlL" transform="translate(-10 175) rotate(90)"></g>
+        <g id="pijlR" transform="translate(515 175)"></g>
+        <g transform="translate(252.5 82.5)">
+          <rect x="-118" y="-30" width="236" height="60" rx="12" fill="var(--bg)" stroke="var(--lijn)"/>
+          <text id="meter" x="0" y="1" text-anchor="middle" dominant-baseline="central" font-size="28" font-weight="700" fill="var(--tekst)"><tspan fill="var(--i)">I</tspan> = 9,0 mA</text>
+        </g>
+      </g>
+    </svg>
+  </div>
+</div>
+<script>
+(() => {
+  const NS = "http://www.w3.org/2000/svg";
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); parent && parent.appendChild(n); return n; };
+  const U_MIN = 0.1, U_MAX = 9, R_MIN = 10, R_MAX = 1000, AA = 1.5;
+  const I_MIN = 1000 * U_MIN / R_MAX, I_MAX = 1000 * U_MAX / R_MIN; // mA
+  const W = 505, AANTAL_BAT = Math.ceil(U_MAX / AA), BAT_B = (W - 60) / AANTAL_BAT, BAT_H = 38;
+  let eenheid = "mA";
+  const komma = (t) => t.replace(".", ",");
+
+  // Batterijen: elk 1,5 V; de laatste toont de rest (bv. 0.6 V) en wordt korter, + aan de rechterkant.
+  const bats = [];
+  for (let i = 0; i < AANTAL_BAT; i++) {
+    const g = el("g", { transform: `translate(${30 + i * BAT_B} 0)` }, $("batterijen"));
+    const romp = el("rect", { x: 0, y: -BAT_H / 2, height: BAT_H, rx: 3, fill: "url(#bat)", stroke: "#222", "stroke-width": 1 }, g);
+    const kop = el("rect", { y: -BAT_H / 2, height: BAT_H, rx: 3, fill: "url(#koper)", stroke: "#222", "stroke-width": 1 }, g);
+    const nop = el("rect", { y: -7, width: 6, height: 14, rx: 2, fill: "#b9bec5", stroke: "#222", "stroke-width": 1 }, g);
+    const t = el("text", { y: 1, "text-anchor": "middle", "dominant-baseline": "central", "font-size": 17, "font-weight": 700, fill: "var(--u)" }, g);
+    bats.push({ g, romp, kop, nop, t });
+  }
+  function tekenBatterijen(u) {
+    bats.forEach((b, i) => {
+      let v = Math.min(AA, u - i * AA); v = Math.round(v * 10) / 10;
+      b.g.style.display = v > 0 ? "" : "none";
+      if (v <= 0) return;
+      const lengte = (BAT_B - 6) * (v < AA ? Math.max(.45, v / AA) : 1);
+      b.romp.setAttribute("width", lengte);
+      b.kop.setAttribute("x", lengte * .72); b.kop.setAttribute("width", lengte * .28);
+      b.nop.setAttribute("x", lengte - 1);
+      b.t.setAttribute("x", lengte * .36);
+      b.t.textContent = komma(v.toFixed(1)) + " V";
+    });
+  }
+
+  // Weerstand: draad met stipjes; meer weerstand = meer stipjes (5% tot 100%).
+  const RB = 505 / 2.123, RH = 165 / 2.75, P = .3;
+  const w = $("weerstand");
+  el("path", { d: `M ${-RB / 2} ${RH / 2} h ${RB} a ${P * RH / 2} ${RH / 2} 0 0 0 0 ${-RH} h ${-RB}`, fill: "url(#draad)", stroke: "#222", "stroke-width": 1.2 }, w);
+  el("ellipse", { cx: -RB / 2, cy: 0, rx: P * RH / 2, ry: RH / 2, fill: "#ffbf9f", stroke: "#222", "stroke-width": 1.2 }, w);
+  const stipG = el("g", {}, w);
+  const MAX_STIP = Math.round(RH / Math.sqrt(40)) * Math.round(RB / Math.sqrt(40));
+  let zaad = 7; const rnd = () => (zaad = (zaad * 16807) % 2147483647) / 2147483647;
+  const stippen = [];
+  for (let i = 0; i < MAX_STIP; i++) {
+    const cy = (rnd() - .5) * (RH - 4), a = P * RH / 2, b = RH / 2;
+    const ex = Math.sqrt((1 - cy * cy / (b * b)) * a * a);
+    const cx = (rnd() - .5) * (RB + ex);
+    stippen.push(el("circle", { cx, cy, r: 2, fill: "#111" }, stipG));
+  }
+  const tekenStippen = (r) => { const n = MAX_STIP * .05 + (r - R_MIN) / (R_MAX - R_MIN) * MAX_STIP * .95; stippen.forEach((s, i) => s.style.display = i < n ? "" : "none"); };
+
+  // Stroompijlen (haakse pijl), richting van de stroom: rechts omlaag, onderlangs naar links, links omhoog.
+  const PIJL = "5,-30 13,-30 13,13 -25,13 -25,17 -40,8.5 -25,0 -25,5 5,5";
+  const pijlen = [$("pijlL"), $("pijlR")].map((g) => el("polygon", { points: PIJL, fill: "var(--i)", stroke: "#222", "stroke-width": .3 }, g));
+
+  const X_U = 95, X_I = 315, X_R = 510, Y_F = 150, S_MIN = 3, S_MAX = 11, I_SMAX = 10;
+  const fU = $("f_u"), fI = $("f_i"), fR = $("f_r");
+  function teken() {
+    const u = +$("u").value, r = +$("r").value, i = 1000 * u / r;
+    $("u_w").textContent = komma(u.toFixed(1)) + " V";
+    $("r_w").textContent = r.toFixed(0) + " Ω";
+    const nu = (u - U_MIN) / (U_MAX - U_MIN), nr = (r - R_MIN) / (R_MAX - R_MIN), ni = (i - I_MIN) / (I_MAX - I_MIN);
+    // Letters groeien mee zoals bij PhET, maar begrensd zodat de formule altijd in zijn eigen vlak past.
+    // I via een wortelschaal: 0,1 mA tot 900 mA blijft zichtbaar verschillend zonder alles te bedekken.
+    fU.setAttribute("transform", `translate(${X_U} ${Y_F}) scale(${S_MIN + (S_MAX - S_MIN) * nu})`);
+    fR.setAttribute("transform", `translate(${X_R} ${Y_F}) scale(${S_MIN + (S_MAX - S_MIN) * nr})`);
+    fI.setAttribute("transform", `translate(${X_I} ${Y_F}) scale(${1 + (I_SMAX - 1) * Math.sqrt(ni)})`);
+    const s = .4 + 1.8 * Math.sqrt(ni);
+    pijlen.forEach((p) => p.setAttribute("transform", `scale(${s})`));
+    tekenBatterijen(u); tekenStippen(r);
+    const waarde = komma(eenheid === "A" ? (i / 1000).toFixed(i < 10 ? 4 : 3) : i.toFixed(1));
+    $("meter").lastChild.textContent = ` = ${waarde} ${eenheid}`;
+    $("svg").setAttribute("aria-label", `U = I maal R. Spanning ${komma(u.toFixed(1))} volt, weerstand ${r} ohm, stroom ${waarde} ${eenheid === "A" ? "ampère" : "milliampère"}.`);
+  }
+  $("u").addEventListener("input", teken);
+  $("r").addEventListener("input", teken);
+  document.querySelectorAll(".keuze").forEach((k) => k.addEventListener("click", () => {
+    eenheid = k.dataset.eenheid;
+    document.querySelectorAll(".keuze").forEach((x) => x.setAttribute("aria-pressed", x === k));
+    teken();
+  }));
+  $("opnieuw").addEventListener("click", () => { $("u").value = 4.5; $("r").value = 500; teken(); });
+
+  // Bij Groot bekijken herlaadt het venster: houd de stand vast (alleen binnen enkele seconden).
+  const sleutel = "schoolbord-proef:" + location.pathname;
+  addEventListener("pagehide", () => { try { sessionStorage.setItem(sleutel, JSON.stringify({ t: Date.now(), u: $("u").value, r: $("r").value, e: eenheid })); } catch {} });
+  try {
+    const s = JSON.parse(sessionStorage.getItem(sleutel) || "null"); sessionStorage.removeItem(sleutel);
+    if (s && Date.now() - s.t < 5000) { $("u").value = s.u; $("r").value = s.r; if (s.e === "A") document.querySelector('[data-eenheid="A"]').click(); }
+  } catch {}
+  teken();
+})();
+</script>
+</body>
+</html>

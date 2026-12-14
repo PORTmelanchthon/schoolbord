@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Golf aan een touw</title>
+<!--
+  Eigen nabouw voor Schoolbord, naar de PhET-simulatie "Golf op een koord" (Wave on a String; PhET Interactive
+  Simulations, University of Colorado Boulder, CC BY 4.0, https://phet.colorado.edu/nl/simulations/wave-on-a-string).
+  Zelfde model (PhET WOASModel): 61 kralen, eindige-verschillenmethode met demping, 50 beelden per seconde,
+  spankracht 20-80 (sneller bij meer spanning), demping 0-100, amplitude 0-1,3 cm, frequentie 0-3 Hz, pulsbreedte 0,2-1 s.
+  Modi: met de hand (tang), trillen, puls. Uiteinde: vast, los, geen. Pauze/stap, normaal/vertraagd, meetlatten
+  (10 cm en 5 cm), chronometer, referentielijn, Opnieuw (koord stil) en Alles opnieuw.
+-->
+<style>
+  @font-face{font-family:"Lexend";font-weight:400 700;font-display:swap;src:url("../animaties/lexend-latin.woff2") format("woff2")}
+  :root{--bg:#f4f7fb;--card:#fff;--tekst:#1e2a3a;--zacht:#5b6b80;--acc:#00447C;--lijn:#cfd8e3}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--tekst);font-family:"Lexend",system-ui,sans-serif;overflow:hidden}
+  body{--fs:clamp(12px,min(1.25vw,2.4vh),48px)}
+  .wrap{position:fixed;inset:0;display:flex;flex-direction:column;gap:6px;padding:6px;font-size:var(--fs)}
+  .kop,.onder{flex:none;display:flex;gap:6px;flex-wrap:wrap;align-items:stretch}
+  .seg{display:flex;gap:2px;background:var(--card);border-radius:12px;padding:3px;box-shadow:0 1px 3px rgba(15,30,60,.08)}
+  .seg button,.knop{font:inherit;font-weight:600;border:0;border-radius:9px;min-height:40px;padding:0 .8em;cursor:pointer;background:transparent;color:var(--tekst);white-space:nowrap}
+  .seg button[aria-pressed=true]{background:color-mix(in oklab,var(--acc) 12%,white);color:var(--acc)}
+  .knop{background:var(--card);color:var(--acc);box-shadow:0 1px 3px rgba(15,30,60,.08)}
+  .rechts{margin-left:auto;display:flex;gap:6px}
+  :focus-visible{outline:3px solid color-mix(in oklab,var(--acc) 40%,white);outline-offset:1px}
+  .stage{position:relative;flex:1;min-height:0;background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(15,30,60,.08);overflow:hidden}
+  svg{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none}
+  text{font-family:"Lexend",system-ui,sans-serif}
+  .kaart{background:var(--card);border-radius:12px;box-shadow:0 1px 3px rgba(15,30,60,.08);padding:.3em .6em;display:flex;align-items:center;gap:.8em;flex-wrap:wrap}
+  .schuiven{flex:3 1 30em}
+  .schuif{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:.4em;flex:1 1 9em;min-width:9em}
+  .schuif label{font-weight:600;font-size:.85em}
+  .schuif b{font-variant-numeric:tabular-nums;text-align:right;font-size:.85em}
+  .schuif .rand{grid-column:1/3;display:flex;justify-content:space-between;font-size:.7em;color:var(--zacht);margin-top:-.3em}
+  .schuif input{grid-column:1/3}
+  input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;width:100%;height:max(36px,1.6em);cursor:pointer;margin:0;font-size:inherit}
+  input[type=range]::-webkit-slider-runnable-track{height:.3em;background:var(--lijn);border-radius:99px}
+  input[type=range]::-moz-range-track{height:.3em;background:var(--lijn);border-radius:99px}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:max(24px,1.05em);height:max(24px,1.05em);margin-top:calc(.15em - max(12px,.525em));border-radius:50%;background:var(--acc);border:3px solid #fff;box-shadow:0 1px 4px rgba(15,30,60,.35)}
+  input[type=range]::-moz-range-thumb{width:max(24px,1.05em);height:max(24px,1.05em);border-radius:50%;background:var(--acc);border:3px solid #fff;box-shadow:0 1px 4px rgba(15,30,60,.35)}
+  .vinken{flex:1 1 12em;gap:.1em 1em}
+  .vink{display:flex;align-items:center;gap:.4em;min-height:34px;font-weight:600;cursor:pointer;user-select:none;white-space:nowrap;font-size:.9em}
+  .vink input{width:1.05em;height:1.05em;accent-color:var(--acc);margin:0}
+  .tijd{gap:4px}
+  .tijd .knop{box-shadow:none;background:var(--bg);min-width:44px;padding:0 .6em}
+  .verborgen{display:none!important}
+  .bron{position:absolute;left:8px;bottom:4px;font-size:max(11px,calc(var(--fs)*.55));color:var(--zacht)}
+  .bron a{color:inherit}
+
+  /* klein venster (bv. halve widget): tekening voorrang, bediening in een uitklaplade */
+  #ladeKnop{display:none}
+  body.compact #ladeKnop{display:inline-flex;align-items:center}
+  body.compact{--fs:clamp(11px,min(1.5vw,2.6vh),15px)}
+  body.compact .seg button,body.compact .knop{min-height:32px;padding:0 .55em}
+  #lade{display:none;position:fixed;left:6px;right:6px;bottom:6px;z-index:20;flex-direction:column;gap:6px;padding:6px;background:var(--bg);border-radius:14px;box-shadow:0 6px 24px rgba(15,30,60,.25);overflow:auto;font-size:var(--fs)}
+  body.compact.open #lade{display:flex}
+  #lade>*{flex:none}
+  #lade .paneel{width:auto;flex-direction:row;flex-wrap:wrap;overflow:visible}
+  #lade .paneel .kaart{flex:1 1 12em}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kop">
+    <div class="seg" role="group" aria-label="Hoe beweegt het begin?">
+      <button data-modus="hand" aria-pressed="true">Met de hand</button>
+      <button data-modus="trillen" aria-pressed="false">Trillen</button>
+      <button data-modus="puls" aria-pressed="false">Puls</button>
+    </div>
+    <div class="seg" role="group" aria-label="Uiteinde">
+      <button data-eind="vast" aria-pressed="true">Vast uiteinde</button>
+      <button data-eind="los" aria-pressed="false">Los uiteinde</button>
+      <button data-eind="geen" aria-pressed="false">Geen uiteinde</button>
+    </div>
+    <div data-lade class="rechts"><button class="knop" id="herstart">Koord stil</button><button class="knop" id="alles">Alles opnieuw</button></div>
+  </div>
+  <div class="stage">
+    <svg id="svg" role="img" aria-label="Koord van 61 kralen"></svg>
+    <div class="bron">Naar PhET, <a href="https://phet.colorado.edu/nl/simulations/wave-on-a-string" target="_blank" rel="noopener">Golf op een koord</a> · CC BY 4.0</div>
+  </div>
+  <div data-lade class="onder">
+    <div class="kaart schuiven" id="schuiven"></div>
+    <div class="kaart vinken">
+      <label class="vink"><input type="checkbox" id="vLat">Meetlatten</label>
+      <label class="vink"><input type="checkbox" id="vChrono">Chronometer</label>
+      <label class="vink"><input type="checkbox" id="vRef">Referentielijn</label>
+    </div>
+    <div class="kaart tijd">
+      <button class="knop" id="speel" aria-label="Pauze">❚❚</button>
+      <button class="knop" id="stap" aria-label="Eén stap" title="Eén stap">▸|</button>
+      <div class="seg" role="group" aria-label="Snelheid" style="box-shadow:none;background:var(--bg)"><button data-snel="1" aria-pressed="true">Normaal</button><button data-snel="0.25" aria-pressed="false">Vertraagd</button></div>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  const NS = "http://www.w3.org/2000/svg";
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); parent && parent.appendChild(n); return n; };
+  const komma = (x, d) => x.toFixed(d).replace(".", ",");
+
+  // ---- model (PhET WOASModel) ----
+  const N = 61, LAST = N - 1, CM = 80, GAP = 10, FPS = 50, FRAME = 1 / FPS, MAX_A = 1.3;
+  let yLast, yNow, yNext, yDraw;
+  const m = {};
+  function standaard() {
+    Object.assign(m, { modus: "hand", eind: "vast", speelt: true, snel: 1, spanning: 0.8, demping: 0.2, freq: 1.5, puls: 0.5, ampl: 0.75,
+      tijd: 0, hoek: 0, pulsWacht: false, pulsTeken: 1, pulsActief: false, linksY: 0, stapRest: 0, lastDt: 0.03,
+      chrono: { t: 0, loopt: false, x: 260, y: -215 }, lat: { hx: 0, hy: 150, vx: 520, vy: 200 }, ref: { y: -100 } });
+    herstart();
+  }
+  function herstart() {
+    yLast = new Float64Array(N); yNow = new Float64Array(N); yNext = new Float64Array(N); yDraw = new Float64Array(N);
+    m.hoek = 0; m.tijd = 0; m.pulsActief = false; m.pulsTeken = 1; m.pulsWacht = false; m.linksY = 0;
+  }
+  function evolve() {
+    const b = m.demping * 0.2, beta = b / 2, alpha = 1;
+    yNext[0] = yNow[0];
+    if (m.eind === "vast") yNow[LAST] = 0; else if (m.eind === "los") yNow[LAST] = yNow[LAST - 1]; else yNow[LAST] = yLast[LAST - 1];
+    const a = 1 / (beta + 1), a2 = alpha * alpha, c = 2 * (1 - a2);
+    for (let i = 1; i < LAST; i++) yNext[i] = a * ((beta - 1) * yLast[i] + c * yNow[i] + a2 * (yNow[i + 1] + yNow[i - 1]));
+    const oudNu = yNow[LAST], oudVolg = yNext[LAST], oud = yLast;
+    yLast = yNow; yNow = yNext; yNext = oud; yNext[LAST] = oudVolg;
+    if (m.eind === "vast") { yLast[LAST] = 0; yNow[LAST] = 0; }
+    else if (m.eind === "los") { yLast[LAST] = oudNu; yNow[LAST] = yNow[LAST - 1]; }
+    else { yLast[LAST] = oudNu; yNow[LAST] = yLast[LAST - 1]; }
+  }
+  function stap(dt) {
+    const start = yNow[0], n = Math.floor(dt / FRAME), perStap = n ? (m.linksY - start) / n : 0;
+    const lin = (a, b, c, d, x) => c + (d - c) * (x - a) / (b - a);
+    const spanF = lin(Math.sqrt(0.2), Math.sqrt(0.8), 0.2, 1, Math.sqrt(m.spanning));
+    const minDt = 1 / (FPS * spanF * m.snel);
+    while (dt >= FRAME) {
+      m.tijd += FRAME;
+      if (m.chrono.loopt) m.chrono.t = Math.min(59.99, m.chrono.t + FRAME * m.snel);
+      if (m.modus === "trillen") { m.hoek = (m.hoek + Math.PI * 2 * m.freq * FRAME * m.snel) % (Math.PI * 2); yDraw[0] = yNow[0] = m.ampl * CM * Math.sin(-m.hoek); }
+      if (m.modus === "puls" && m.pulsWacht) { m.pulsWacht = false; m.pulsActief = true; yNow[0] = 0; }
+      if (m.modus === "puls" && m.pulsActief) {
+        const da = Math.PI * FRAME * m.snel / m.puls;
+        if (m.hoek + da >= Math.PI / 2) m.pulsTeken = -1;
+        if (m.hoek + da * m.pulsTeken > 0) m.hoek += da * m.pulsTeken; else { m.hoek = 0; m.pulsTeken = 1; m.pulsActief = false; }
+        yDraw[0] = yNow[0] = m.ampl * CM * (-m.hoek / (Math.PI / 2));
+      }
+      if (m.modus === "hand") yNow[0] += perStap;
+      if (m.tijd >= minDt) { m.tijd %= minDt; evolve(); for (let i = 0; i < N; i++) yDraw[i] = yLast[i]; }
+      else for (let i = 1; i < N; i++) yDraw[i] = yLast[i] + (yNow[i] - yLast[i]) * (m.tijd / minDt);
+      dt -= FRAME;
+    }
+    if (m.modus === "hand") yDraw[0] = yNow[0];
+  }
+  function tik(dt) {
+    if (Math.abs(dt - m.lastDt) > m.lastDt * 0.3) dt = m.lastDt + Math.sign(dt - m.lastDt) * m.lastDt * 0.3;
+    m.lastDt = dt;
+    if (m.speelt) { m.stapRest += dt; if (m.stapRest >= FRAME) { stap(m.stapRest); m.stapRest %= FRAME; } }
+  }
+
+  // ---- scène (modeleenheden: 80 per cm; koord van x=0 tot 600) ----
+  const svg = $("svg");
+  svg.setAttribute("viewBox", "-170 -225 960 450");
+  svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+  const L = {};
+  function maak() {
+    svg.innerHTML = "";
+    // eind-elementen
+    L.eindVast = el("g", {}, svg);
+    el("rect", { x: 602, y: -150, width: 14, height: 300, rx: 4, fill: "#9aa3ad" }, L.eindVast);
+    el("rect", { x: 592, y: -14, width: 22, height: 28, rx: 5, fill: "#4b5563" }, L.eindVast);
+    L.eindLos = el("g", {}, svg);
+    el("rect", { x: 615, y: -210, width: 10, height: 420, rx: 4, fill: "#9aa3ad" }, L.eindLos);
+    L.ring = el("ellipse", { cx: 620, cy: 0, rx: 12, ry: 6, fill: "none", stroke: "#4b5563", "stroke-width": 4 }, L.eindLos);
+    L.eindGeen = el("g", {}, svg);
+    el("rect", { x: 585, y: -218, width: 210, height: 436, rx: 16, fill: "#e8f0f8", stroke: "#cfd8e3", "stroke-width": 2 }, L.eindGeen);
+    el("text", { x: 690, y: -190, "text-anchor": "middle", "font-size": 20, fill: "#5b6b80" }, L.eindGeen).textContent = "koord loopt door";
+    // referentielijn
+    L.ref = el("g", { style: "cursor:ns-resize" }, svg);
+    el("line", { x1: -150, x2: 780, y1: 0, y2: 0, stroke: "#d9483b", "stroke-width": 2.5, "stroke-dasharray": "10 8" }, L.ref);
+    el("rect", { x: -165, y: -14, width: 40, height: 28, rx: 6, fill: "#f2b0aa", stroke: "#d9483b", "stroke-width": 2 }, L.ref);
+    el("line", { x1: -150, x2: 780, y1: 0, y2: 0, stroke: "transparent", "stroke-width": 26 }, L.ref);
+    // begin: tang / trillen / puls
+    L.post = el("rect", { x: -10, y: -170, width: 14, height: 340, rx: 4, fill: "#9aa3ad" }, svg);
+    L.tang = el("g", { style: "cursor:ns-resize" }, svg);
+    el("rect", { x: -70, y: -14, width: 70, height: 28, rx: 8, fill: "#6b7480" }, L.tang);
+    el("circle", { cx: -70, cy: 0, r: 22, fill: "#6b7480" }, L.tang);
+    el("circle", { cx: -70, cy: 0, r: 10, fill: "#fff" }, L.tang);
+    L.tangPijlen = el("g", {}, L.tang);
+    el("path", { d: "M -70 -40 l -12 14 h 24 Z M -70 40 l -12 -14 h 24 Z", fill: "#3fae5a" }, L.tangPijlen);
+    el("rect", { x: -100, y: -55, width: 110, height: 110, fill: "transparent" }, L.tang);
+    L.tril = el("g", {}, svg);
+    el("circle", { cx: -100, cy: 120, r: 62, fill: "#e4e7ec", stroke: "#6b7480", "stroke-width": 4 }, L.tril);
+    L.trilStaaf = el("line", { stroke: "#4b5563", "stroke-width": 8, "stroke-linecap": "round" }, L.tril);
+    L.trilPin = el("circle", { r: 9, fill: "#d9483b" }, L.tril);
+    L.pulsKnop = el("g", { id: "pulsKnop", style: "cursor:pointer" }, svg);
+    el("rect", { x: -150, y: 120, width: 120, height: 56, rx: 14, fill: "#3fae5a" }, L.pulsKnop);
+    el("text", { x: -90, y: 157, "text-anchor": "middle", "font-size": 26, "font-weight": 700, fill: "#fff" }, L.pulsKnop).textContent = "Puls";
+    L.pulsKnop.addEventListener("click", () => { yNow[0] = 0; m.hoek = 0; m.pulsTeken = 1; m.pulsWacht = true; m.pulsActief = false; });
+    // koord + kralen
+    L.koord = el("polyline", { fill: "none", stroke: "#1e2a3a", "stroke-width": 2 }, svg);
+    L.kralen = [];
+    for (let i = 0; i < N; i++) L.kralen.push(el("circle", { cx: i * GAP, cy: 0, r: i === 0 ? 7 : 5.5, fill: i === 0 ? "#facc15" : i % 10 === 0 ? "#3fae5a" : "#d9483b", stroke: "rgba(0,0,0,.35)", "stroke-width": 1 }, svg));
+    // meetlatten
+    L.lat = el("g", {}, svg);
+    L.hLat = lat(10, false); L.vLat = lat(5, true);
+    // chronometer
+    L.chrono = el("g", { style: "cursor:move" }, svg);
+    el("rect", { x: 0, y: 0, width: 170, height: 92, rx: 14, fill: "#1e2a3a" }, L.chrono);
+    el("rect", { x: 10, y: 10, width: 150, height: 38, rx: 6, fill: "#e6f7e9" }, L.chrono);
+    L.chronoT = el("text", { x: 150, y: 39, "text-anchor": "end", "font-size": 26, "font-weight": 700, fill: "#14532d" }, L.chrono);
+    L.chronoStart = el("g", { style: "cursor:pointer" }, L.chrono); el("rect", { x: 10, y: 54, width: 72, height: 30, rx: 6, fill: "#3fae5a" }, L.chronoStart);
+    L.chronoStartT = el("text", { x: 46, y: 76, "text-anchor": "middle", "font-size": 18, "font-weight": 700, fill: "#fff" }, L.chronoStart);
+    L.chronoReset = el("g", { style: "cursor:pointer" }, L.chrono); el("rect", { x: 88, y: 54, width: 72, height: 30, rx: 6, fill: "#e4e7ec" }, L.chronoReset);
+    el("text", { x: 124, y: 76, "text-anchor": "middle", "font-size": 18, "font-weight": 700, fill: "#1e2a3a" }, L.chronoReset).textContent = "0";
+    L.chronoStart.addEventListener("pointerdown", (e) => e.stopPropagation());
+    L.chronoReset.addEventListener("pointerdown", (e) => e.stopPropagation());
+    L.chronoStart.addEventListener("click", () => { m.chrono.loopt = !m.chrono.loopt; });
+    L.chronoReset.addEventListener("click", () => { m.chrono.loopt = false; m.chrono.t = 0; });
+    sleepbaar(L.chrono, () => [m.chrono.x, m.chrono.y], (x, y) => { m.chrono.x = x; m.chrono.y = y; });
+    sleepbaar(L.ref, () => [0, m.ref.y], (x, y) => { m.ref.y = Math.max(-210, Math.min(210, y)); });
+    sleepbaar(L.hLat, () => [m.lat.hx, m.lat.hy], (x, y) => { m.lat.hx = x; m.lat.hy = y; });
+    sleepbaar(L.vLat, () => [m.lat.vx, m.lat.vy], (x, y) => { m.lat.vx = x; m.lat.vy = y; });
+    // tang slepen
+    let tangId = null, tangDy = 0;
+    L.tang.addEventListener("pointerdown", (e) => { e.preventDefault(); svg.setPointerCapture(e.pointerId); tangId = e.pointerId; tangDy = m.linksY - punt(e).y; });
+    svg.addEventListener("pointermove", (e) => { if (e.pointerId !== tangId) return; m.linksY = Math.max(-MAX_A * CM, Math.min(MAX_A * CM, punt(e).y + tangDy)); L.tangPijlen.style.display = "none"; });
+    const tangLos = (e) => { if (e.pointerId === tangId) tangId = null; };
+    svg.addEventListener("pointerup", tangLos); svg.addEventListener("pointercancel", tangLos);
+  }
+  function lat(cm, staand) {
+    const g = el("g", { style: "cursor:move" }, L.lat), len = cm * CM;
+    el("rect", { x: -14, y: 0, width: len + 28, height: 54, rx: 4, fill: "rgba(255,236,160,.85)", stroke: "#a08a3c", "stroke-width": 1.5 }, g);
+    for (let i = 0; i <= cm * 10; i++) { const x = i * CM / 10, lang = i % 10 === 0 ? 18 : i % 5 === 0 ? 12 : 7; el("line", { x1: x, x2: x, y1: 0, y2: lang, stroke: "#3b2f08", "stroke-width": 1.4 }, g); if (i % 10 === 0) el("text", { x, y: 42, "text-anchor": "middle", "font-size": 24, "font-weight": 600, fill: "#3b2f08" }, g).textContent = i / 10; }
+    el("text", { x: 16, y: 44, "font-size": 16, fill: "#3b2f08" }, g).textContent = "cm";
+    if (staand) g.dataset.staand = "1";
+    return g;
+  }
+  const punt = (e) => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
+  function sleepbaar(g, haal, zet) {
+    let id = null, d = null;
+    g.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); g.setPointerCapture(e.pointerId); id = e.pointerId; const p = punt(e), [x, y] = haal(); d = [x - p.x, y - p.y]; });
+    g.addEventListener("pointermove", (e) => { if (e.pointerId !== id) return; const p = punt(e); zet(Math.max(-160, Math.min(770, p.x + d[0])), Math.max(-220, Math.min(200, p.y + d[1]))); });
+    const los = (e) => { if (e.pointerId === id) id = null; };
+    g.addEventListener("pointerup", los); g.addEventListener("pointercancel", los);
+  }
+
+  function teken() {
+    const pts = [];
+    for (let i = 0; i < N; i++) { const y = yDraw[i]; L.kralen[i].setAttribute("cy", y); pts.push(`${i * GAP},${y}`); }
+    L.koord.setAttribute("points", pts.join(" "));
+    L.eindVast.style.display = m.eind === "vast" ? "" : "none";
+    L.eindLos.style.display = m.eind === "los" ? "" : "none";
+    L.eindGeen.style.display = m.eind === "geen" ? "" : "none";
+    if (m.eind === "los") { L.ring.setAttribute("cy", yDraw[LAST]); L.kralen[LAST].setAttribute("cx", 620); } else L.kralen[LAST].setAttribute("cx", LAST * GAP);
+    if (m.eind === "los") { pts[LAST] = `620,${yDraw[LAST]}`; L.koord.setAttribute("points", pts.join(" ")); }
+    L.tang.style.display = m.modus === "hand" ? "" : "none";
+    L.tang.setAttribute("transform", `translate(0 ${yDraw[0]})`);
+    L.tril.style.display = m.modus === "trillen" ? "" : "none";
+    const px = -100 + 45 * Math.cos(m.hoek), py = 120 - 45 * Math.sin(m.hoek);
+    L.trilPin.setAttribute("cx", px); L.trilPin.setAttribute("cy", py);
+    L.trilStaaf.setAttribute("x1", px); L.trilStaaf.setAttribute("y1", py); L.trilStaaf.setAttribute("x2", -6); L.trilStaaf.setAttribute("y2", yDraw[0]);
+    L.pulsKnop.style.display = m.modus === "puls" ? "" : "none";
+    L.lat.style.display = $("vLat").checked ? "" : "none";
+    L.hLat.setAttribute("transform", `translate(${m.lat.hx} ${m.lat.hy})`);
+    L.vLat.setAttribute("transform", `translate(${m.lat.vx} ${m.lat.vy}) rotate(-90)`);
+    L.ref.style.display = $("vRef").checked ? "" : "none";
+    L.ref.setAttribute("transform", `translate(0 ${m.ref.y})`);
+    L.chrono.style.display = $("vChrono").checked ? "" : "none";
+    L.chrono.setAttribute("transform", `translate(${m.chrono.x} ${m.chrono.y})`);
+    L.chronoT.textContent = komma(m.chrono.t, 2) + " s";
+    L.chronoStartT.textContent = m.chrono.loopt ? "pauze" : "start";
+  }
+
+  // ---- bediening ----
+  const SCHUIF = {
+    ampl: { naam: "Amplitude", min: 0, max: 1.3, stap: 0.01, fmt: (v) => komma(v, 2) + " cm" },
+    freq: { naam: "Frequentie", min: 0, max: 3, stap: 0.01, fmt: (v) => komma(v, 2) + " Hz" },
+    puls: { naam: "Pulsbreedte", min: 0.2, max: 1, stap: 0.01, fmt: (v) => komma(v, 2) + " s" },
+    demping: { naam: "Demping", min: 0, max: 100, stap: 1, fmt: (v) => String(Math.round(v)), rand: ["Geen", "Veel"], schaal: 100 },
+    spanning: { naam: "Spankracht", min: 20, max: 80, stap: 1, fmt: (v) => String(Math.round(v)), rand: ["Weinig", "Veel"], schaal: 100 },
+  };
+  function bouwSchuiven() {
+    const box = $("schuiven"); box.innerHTML = "";
+    const lijst = m.modus === "trillen" ? ["ampl", "freq", "demping", "spanning"] : m.modus === "puls" ? ["ampl", "puls", "demping", "spanning"] : ["demping", "spanning"];
+    for (const k of lijst) {
+      const s = SCHUIF[k], w = m[k] * (s.schaal || 1);
+      const d = document.createElement("div"); d.className = "schuif";
+      d.innerHTML = `<label for="s_${k}">${s.naam}</label><b>${s.fmt(w)}</b><input id="s_${k}" type="range" min="${s.min}" max="${s.max}" step="${s.stap}" value="${w}">` + (s.rand ? `<div class="rand"><span>${s.rand[0]}</span><span>${s.rand[1]}</span></div>` : "");
+      const inp = d.querySelector("input"), out = d.querySelector("b");
+      inp.oninput = () => { m[k] = +inp.value / (s.schaal || 1); out.textContent = s.fmt(+inp.value); };
+      box.appendChild(d);
+    }
+  }
+  function kies(sel, attr, waarde) { document.querySelectorAll(sel).forEach((b) => b.setAttribute("aria-pressed", b.dataset[attr] === waarde)); }
+  document.querySelectorAll("[data-modus]").forEach((b) => b.onclick = () => { m.modus = b.dataset.modus; kies("[data-modus]", "modus", m.modus); herstart(); bouwSchuiven(); });
+  document.querySelectorAll("[data-eind]").forEach((b) => b.onclick = () => { m.eind = b.dataset.eind; kies("[data-eind]", "eind", m.eind); if (m.eind === "vast") { yNow[LAST] = 0; yDraw[LAST] = 0; } });
+  document.querySelectorAll("[data-snel]").forEach((b) => b.onclick = () => { m.snel = +b.dataset.snel; kies("[data-snel]", "snel", b.dataset.snel); });
+  $("speel").onclick = () => { m.speelt = !m.speelt; $("speel").textContent = m.speelt ? "❚❚" : "▶"; $("speel").setAttribute("aria-label", m.speelt ? "Pauze" : "Speel"); $("stap").disabled = m.speelt; };
+  $("stap").onclick = () => stap(FRAME);
+  $("herstart").onclick = () => herstart();
+  $("alles").onclick = () => {
+    standaard(); for (const id of ["vLat", "vChrono", "vRef"]) $(id).checked = false;
+    kies("[data-modus]", "modus", "hand"); kies("[data-eind]", "eind", "vast"); kies("[data-snel]", "snel", "1");
+    $("speel").textContent = "❚❚"; $("stap").disabled = true; L.tangPijlen.style.display = ""; bouwSchuiven();
+  };
+
+  standaard(); maak(); bouwSchuiven(); $("stap").disabled = true;
+  let vorige = performance.now();
+  function lus(t) { tik(Math.min(0.2, (t - vorige) / 1000)); vorige = t; teken(); requestAnimationFrame(lus); }
+  requestAnimationFrame(lus);
+
+  // ---- klein venster: bediening naar een uitklaplade, zodat de tekening minstens ~55% van de hoogte krijgt ----
+  (() => {
+    const lade = document.createElement("div"); lade.id = "lade"; document.body.appendChild(lade);
+    const knop = document.createElement("button"); knop.id = "ladeKnop"; knop.className = "knop"; knop.textContent = "Instellingen"; knop.setAttribute("aria-expanded", "false");
+    const kop = document.querySelector(".kop"); kop.appendChild(knop);
+    const delen = [...document.querySelectorAll("[data-lade]")].map((n) => ({ n, ouder: n.parentNode, na: n.nextSibling }));
+    const stage = document.querySelector(".stage");
+    const zet = (aan) => {
+      document.body.classList.toggle("compact", aan);
+      if (aan) { delen.forEach(({ n }) => lade.appendChild(n)); }
+      else { document.body.classList.remove("open"); knop.setAttribute("aria-expanded", "false"); delen.forEach(({ n, ouder, na }) => ouder.insertBefore(n, na && na.parentNode === ouder ? na : null)); }
+    };
+    knop.onclick = () => { const o = document.body.classList.toggle("open"); knop.setAttribute("aria-expanded", o); knop.textContent = o ? "Sluiten" : "Instellingen"; lade.style.maxHeight = `calc(100% - ${kop.getBoundingClientRect().bottom + 12}px)`; };
+    let bezig = false;
+    const meet = () => {
+      if (bezig) return; bezig = true;
+      const was = document.body.classList.contains("compact");
+      if (was) zet(false);
+      const klein = stage.clientHeight < innerHeight * 0.55;
+      zet(klein); if (klein && was) {}
+      knop.textContent = document.body.classList.contains("open") ? "Sluiten" : "Instellingen";
+      requestAnimationFrame(() => bezig = false);
+    };
+    addEventListener("resize", meet); meet();
+  })();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slinger</title>
+<!--
+  Eigen nabouw voor Schoolbord, naar de PhET-simulatie "Slinger lab" (Pendulum Lab; PhET Interactive Simulations,
+  University of Colorado Boulder, CC BY 4.0, https://phet.colorado.edu/nl/simulations/pendulum-lab).
+  Zelfde model (PhET Pendulum.js): Runge-Kutta 4 met minstens 7 substappen, wrijving
+  f·L/m^(1/3)·ω|ω| + f/m^(2/3)·ω, lengte 0,1-1,0 m, massa 0,1-1,5 kg, valversnelling 0-25 m/s² (Maan 1,62,
+  Aarde 9,81, Jupiter 24,79, Planeet X 14,2), wrijving 0-0,5115, traag = 1/8 van de tijd, stap = 0,01 s.
+  Schermen: Inleiding, Energie (staafdiagram KE, PE, thermisch, totaal; 40 px per J, zoom ×1,3), Lab
+  (snelheid- en versnellingspijlen, periode-chronometer). Het spel-/vragenscherm van PhET is er niet.
+-->
+<style>
+  @font-face{font-family:"Lexend";font-weight:400 700;font-display:swap;src:url("../animaties/lexend-latin.woff2") format("woff2")}
+  :root{--bg:#f4f7fb;--card:#fff;--tekst:#1e2a3a;--zacht:#5b6b80;--acc:#00447C;--lijn:#cfd8e3;--s1:#2f5fd0;--s2:#d9483b;--ke:#1fca2e;--pe:#3784d5;--th:#fd571f}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--tekst);font-family:"Lexend",system-ui,sans-serif;overflow:hidden}
+  body{--fs:clamp(12px,min(1.2vw,2.3vh),46px)}
+  .wrap{position:fixed;inset:0;display:flex;flex-direction:column;gap:6px;padding:6px;font-size:var(--fs)}
+  .kop,.onder{flex:none;display:flex;gap:6px;flex-wrap:wrap;align-items:stretch}
+  .midden{flex:1;min-height:0;display:flex;gap:6px}
+  .seg{display:flex;gap:2px;background:var(--card);border-radius:12px;padding:3px;box-shadow:0 1px 3px rgba(15,30,60,.08)}
+  .seg button,.knop{font:inherit;font-weight:600;border:0;border-radius:9px;min-height:40px;padding:0 .8em;cursor:pointer;background:transparent;color:var(--tekst);white-space:nowrap}
+  .seg button[aria-pressed=true]{background:color-mix(in oklab,var(--acc) 12%,white);color:var(--acc)}
+  .knop{background:var(--card);color:var(--acc);box-shadow:0 1px 3px rgba(15,30,60,.08)}
+  .knop:disabled{opacity:.4;cursor:default}
+  .rechts{margin-left:auto;display:flex;gap:6px}
+  :focus-visible{outline:3px solid color-mix(in oklab,var(--acc) 40%,white);outline-offset:1px}
+  .stage{position:relative;flex:1;min-width:0;background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(15,30,60,.08);overflow:hidden}
+  svg{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none}
+  text{font-family:"Lexend",system-ui,sans-serif}
+  .paneel{flex:none;width:clamp(15em,24vw,19em);display:flex;flex-direction:column;gap:6px;min-height:0;overflow:auto}
+  .kaart{background:var(--card);border-radius:12px;box-shadow:0 1px 3px rgba(15,30,60,.08);padding:.35em .6em}
+  .paneel .kaart{display:flex;flex-direction:column;gap:.1em}
+  .ctl{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"n n w" "min s plus" "r r r";column-gap:.3em;align-items:center}
+  .ctl label{grid-area:n;font-weight:600;font-size:.85em}
+  .ctl b{grid-area:w;font-variant-numeric:tabular-nums;font-size:.85em;text-align:right}
+  .ctl input{grid-area:s}
+  .ctl .min{grid-area:min}.ctl .plus{grid-area:plus}
+  .ctl .min,.ctl .plus{font:inherit;font-weight:700;border:0;border-radius:8px;background:var(--bg);color:var(--acc);width:max(30px,1.5em);height:max(30px,1.5em);cursor:pointer;padding:0}
+  .ctl .rand{grid-area:r;display:flex;justify-content:space-between;font-size:.7em;color:var(--zacht);margin-top:-.35em}
+  .ctl.zonder .min,.ctl.zonder .plus{display:none}
+  .ctl.zonder input{grid-column:1/4}
+  .vraag{font-size:.8em;color:var(--zacht);font-weight:600;display:flex;align-items:center;gap:.4em}
+  select{font:inherit;font-size:.85em;border:1px solid var(--lijn);border-radius:8px;padding:.2em .4em;background:#fff;color:var(--tekst);min-height:34px}
+  .s1 label{color:var(--s1)}.s2 label{color:var(--s2)}
+  input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;width:100%;height:max(30px,1.4em);cursor:pointer;margin:0;font-size:inherit}
+  input[type=range]::-webkit-slider-runnable-track{height:.3em;background:var(--lijn);border-radius:99px}
+  input[type=range]::-moz-range-track{height:.3em;background:var(--lijn);border-radius:99px}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:max(22px,1em);height:max(22px,1em);margin-top:calc(.15em - max(11px,.5em));border-radius:50%;background:var(--kl,var(--acc));border:3px solid #fff;box-shadow:0 1px 4px rgba(15,30,60,.35)}
+  input[type=range]::-moz-range-thumb{width:max(22px,1em);height:max(22px,1em);border-radius:50%;background:var(--kl,var(--acc));border:3px solid #fff;box-shadow:0 1px 4px rgba(15,30,60,.35)}
+  .vinken{display:flex;align-items:center;flex-wrap:wrap;gap:.1em 1em}
+  .vink{display:flex;align-items:center;gap:.4em;min-height:34px;font-weight:600;cursor:pointer;user-select:none;white-space:nowrap;font-size:.9em}
+  .vink input{width:1.05em;height:1.05em;accent-color:var(--acc);margin:0}
+  .tijd{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+  .tijd .knop,.tijd .seg{box-shadow:none;background:var(--bg)}
+  .tijd .knop{min-width:44px;padding:0 .6em}
+  .verborgen{display:none!important}
+  .energie{position:absolute;left:8px;top:8px;bottom:26px;width:clamp(9.5em,22%,15em);background:rgba(255,255,255,.94);border:1px solid var(--lijn);border-radius:12px;display:flex;flex-direction:column;padding:.4em;gap:.3em;font-size:.85em}
+  .energie.dicht{bottom:auto}
+  .energie .titel{display:flex;align-items:center;gap:.4em;font-weight:700}
+  .energie .titel button{margin-left:auto}
+  .energie .klein{font:inherit;font-weight:700;border:0;border-radius:8px;background:var(--bg);color:var(--acc);min-width:32px;min-height:32px;cursor:pointer}
+  .energie .grafiek{flex:1;min-height:0;position:relative}
+  .energie .grafiek svg{position:absolute;inset:0}
+  .energie .rij{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+  .bron{position:absolute;right:8px;bottom:4px;font-size:max(11px,calc(var(--fs)*.55));color:var(--zacht)}
+  .bron a{color:inherit}
+  @media (max-aspect-ratio:1/1){
+    .midden{flex-direction:column}
+    .paneel{width:auto;flex-direction:row;flex-wrap:wrap;overflow:visible}
+    .paneel .kaart{flex:1 1 12em}
+    .energie{width:clamp(8em,34%,13em)}
+  }
+
+  /* klein venster (bv. halve widget): tekening voorrang, bediening in een uitklaplade */
+  #ladeKnop{display:none}
+  body.compact #ladeKnop{display:inline-flex;align-items:center}
+  body.compact{--fs:clamp(11px,min(1.5vw,2.6vh),15px)}
+  body.compact .seg button,body.compact .knop{min-height:32px;padding:0 .55em}
+  #lade{display:none;position:fixed;left:6px;right:6px;bottom:6px;z-index:20;flex-direction:column;gap:6px;padding:6px;background:var(--bg);border-radius:14px;box-shadow:0 6px 24px rgba(15,30,60,.25);overflow:auto;font-size:var(--fs)}
+  body.compact.open #lade{display:flex}
+  #lade>*{flex:none}
+  #lade .paneel{width:auto;flex-direction:row;flex-wrap:wrap;overflow:visible}
+  #lade .paneel .kaart{flex:1 1 12em}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kop">
+    <div class="seg" role="group" aria-label="Scherm">
+      <button data-scherm="intro" aria-pressed="true">Inleiding</button>
+      <button data-scherm="energie" aria-pressed="false">Energie</button>
+      <button data-scherm="lab" aria-pressed="false">Lab</button>
+    </div>
+    <div class="seg" role="group" aria-label="Aantal slingers">
+      <button data-aantal="1" aria-pressed="true">1 slinger</button>
+      <button data-aantal="2" aria-pressed="false">2 slingers</button>
+    </div>
+    <div data-lade class="rechts"><button class="knop" id="alles">Alles opnieuw</button></div>
+  </div>
+  <div class="midden">
+    <div class="stage" id="stage">
+      <svg id="svg" role="img" aria-label="Slinger aan een draad; sleep de massa opzij en laat los"></svg>
+      <div class="energie verborgen" id="energie">
+        <div class="titel"><span>Energie</span><button class="klein" id="eDicht" aria-expanded="true" title="In- of uitklappen">−</button></div>
+        <div class="rij" id="eKeuze"><button class="knop" data-ep="0" style="min-height:30px;color:var(--s1)">Slinger 1</button><button class="knop" data-ep="1" style="min-height:30px;color:var(--s2)">Slinger 2</button></div>
+        <div class="grafiek"><svg id="eSvg"></svg></div>
+        <div class="rij"><button class="klein" id="zUit" title="Uitzoomen">−</button><button class="klein" id="zIn" title="Inzoomen">+</button><button class="klein" id="eWis" title="Thermische energie wissen" style="margin-left:auto;padding:0 .5em">E<sub>th</sub> wissen</button></div>
+      </div>
+      <div class="bron">Naar PhET, <a href="https://phet.colorado.edu/nl/simulations/pendulum-lab" target="_blank" rel="noopener">Slinger lab</a> · CC BY 4.0</div>
+    </div>
+    <div data-lade class="paneel" id="paneel"></div>
+  </div>
+  <div data-lade class="onder">
+    <div class="kaart vinken">
+      <label class="vink"><input type="checkbox" id="vLat">Meetlat</label>
+      <label class="vink"><input type="checkbox" id="vChrono">Chronometer</label>
+      <label class="vink"><input type="checkbox" id="vPeriode"><span id="periodeNaam">Periode grafiek</span></label>
+      <label class="vink lab"><input type="checkbox" id="vSnel">Snelheid</label>
+      <label class="vink lab"><input type="checkbox" id="vVersn">Versnelling</label>
+    </div>
+    <div class="kaart tijd">
+      <button class="knop" id="speel" aria-label="Pauze">❚❚</button>
+      <button class="knop" id="stap" title="Stap van 0,01 s" disabled>▸|</button>
+      <div class="seg" role="group" aria-label="Snelheid"><button data-snel="1" aria-pressed="true">Normaal</button><button data-snel="0.125" aria-pressed="false">Traag</button></div>
+      <button class="knop" id="terug" title="Slingers terug naar de ruststand">Terugzetten</button>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  const NS = "http://www.w3.org/2000/svg";
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); parent && parent.appendChild(n); return n; };
+  const komma = (x, d) => x.toFixed(d).replace(".", ",").replace(/^-(0,0*)$/, "$1");
+  const PX = 618 / 1.33; // PhET: 1 m = 464,7 beeldeenheden
+  const KLEUR = ["#2f5fd0", "#d9483b"];
+  const HEMEL = [["Maan", 1.62], ["Aarde", 9.81], ["Jupiter", 24.79], ["Planeet X", 14.2], ["Zelf te kiezen", null]];
+  const modAngle = (a) => { a %= Math.PI * 2; if (a < -Math.PI) a += Math.PI * 2; if (a > Math.PI) a -= Math.PI * 2; return a; };
+
+  // ---------- model (PhET Pendulum / PendulumLabModel) ----------
+  let m;
+  function nieuweSlinger(i, massa, lengte) {
+    return { i, massa, lengte, th: 0, om: 0, alfa: 0, ke: 0, pe: 0, therm: 0, sleep: false, merk: false,
+      tr: { n: 0, ccw: null, a1: null, a2: null, t: 0, zicht: false, alpha: 1, fade: 0, klaar: false } };
+  }
+  function standaard(scherm) {
+    m = { scherm: scherm || "intro", aantal: 1, speelt: true, snel: 1, g: 9.81, hemel: "Aarde", eigenG: 9.81, wrijving: 0,
+      s: [nieuweSlinger(0, 1, 0.7), nieuweSlinger(1, 0.5, 1.0)], lat: false, chrono: false, periode: false, snelPijl: false, versnPijl: false,
+      zoom: 1, eKeuze: 0, eOpen: m0open(scherm), sw: { t: 0, loopt: false, x: 130, y: 300 }, latPos: { x: -320, y: 30 },
+      pt: { actief: 0, loopt: false, t: 0, x: 90, y: 420 } };
+    m.lat = m.scherm === "intro";
+    m.s.forEach(afgeleid);
+  }
+  const m0open = (sch) => sch !== "lab";
+  const wrijfTerm = (s, om) => m.wrijving * s.lengte / Math.cbrt(s.massa) * om * Math.abs(om) + m.wrijving / Math.pow(s.massa, 2 / 3) * om;
+  const omAfg = (s, th, om) => -wrijfTerm(s, om) - (m.g / s.lengte) * Math.sin(th);
+  function afgeleid(s, naarWarmte) {
+    const v = Math.abs(s.om) * s.lengte, h = s.lengte * (1 - Math.cos(s.th));
+    s.alfa = omAfg(s, s.th, s.om);
+    const oud = s.ke + s.pe;
+    s.ke = 0.5 * s.massa * v * v; s.pe = s.massa * m.g * h;
+    if (naarWarmte) s.therm += oud - (s.ke + s.pe);
+  }
+  function stapSlinger(s, dt) {
+    let th = s.th, om = s.om;
+    const n = Math.max(7, dt * 120), h = dt / n;
+    for (let i = 0; i < n; i++) {
+      const k1 = om * h, l1 = omAfg(s, th, om) * h;
+      const k2 = (om + .5 * l1) * h, l2 = omAfg(s, th + .5 * k1, om + .5 * l1) * h;
+      const k3 = (om + .5 * l2) * h, l3 = omAfg(s, th + .5 * k2, om + .5 * l2) * h;
+      const k4 = (om + l3) * h, l4 = omAfg(s, th + k3, om + l3) * h;
+      const nth = modAngle(th + (k1 + 2 * k2 + 2 * k3 + k4) / 6), nom = om + (l1 + 2 * l2 + 2 * l3 + l4) / 6;
+      if (nth * th < 0 || (nth === 0 && th !== 0)) kruis(s, i * h + (0 - th) / (nth - th) * h, nom > 0);
+      if (nom * om < 0 || (nom === 0 && om !== 0)) piek(s, th + nth > 0 ? Math.max(th, nth) : Math.min(th, nth));
+      th = nth; om = nom;
+    }
+    s.th = th; s.om = om;
+    afgeleid(s, m.wrijving > 0);
+    if (s.tr.n > 0 && s.tr.n < 4) s.tr.t += dt;
+  }
+  // periodespoor (PhET PeriodTrace): nuldoorgang → keerpunt → keerpunt → nuldoorgang = één periode
+  function kruis(s, dtK, positief) {
+    const tr = s.tr;
+    if (tr.n === 0 && Math.abs(s.th) < 0.5) { tr.n = 1; tr.ccw = !positief; tr.t = -dtK; }
+    else if (tr.n === 3) { tr.t += dtK; tr.n = 4; }
+    else if (tr.n === 1) wisSpoor(s);
+  }
+  function piek(s, hoek) { const tr = s.tr; if (tr.n === 1) { tr.a1 = hoek; tr.n = 2; } else if (tr.n === 2) { tr.a2 = hoek; tr.n = 3; } }
+  function wisSpoor(s) { Object.assign(s.tr, { n: 0, ccw: null, a1: null, a2: null, t: 0, alpha: 1, fade: 0, klaar: false }); }
+  function stil(s) { return s.sleep || (s.th === 0 && s.om === 0 && s.alfa === 0); }
+  function modelStap(dt) {
+    if (m.sw.loopt) m.sw.t = Math.min(59.99, m.sw.t + dt);
+    for (let i = 0; i < m.aantal; i++) {
+      const s = m.s[i];
+      if (stil(s)) continue;
+      if (Math.abs(s.th) < 1e-3 && Math.abs(s.alfa) < 1e-3 && Math.abs(s.om) < 1e-3) { s.th = 0; s.om = 0; }
+      stapSlinger(s, dt);
+    }
+    // periode-chronometer (Lab): stopt vanzelf na één periode
+    if (m.pt.loopt) { const tr = m.s[m.pt.actief].tr; m.pt.t = Math.max(0, tr.t); if (tr.n === 4) m.pt.loopt = false; }
+  }
+  function sporenVervagen(dt) {
+    for (const s of m.s) {
+      const tr = s.tr;
+      if (tr.n === 4 && !tr.fade) tr.fade = 1 / (3 * 2 * Math.PI * Math.sqrt(s.lengte / Math.max(m.g, 1e-6)) / 2);
+      if (tr.fade) {
+        tr.alpha = Math.max(0, tr.alpha - tr.fade * dt);
+        if (tr.alpha === 0) { wisSpoor(s); if (m.scherm === "lab") s.tr.zicht = false; }
+      }
+    }
+  }
+  function terugzetten() {
+    for (const s of m.s) { s.therm = 0; s.th = 0; s.om = 0; s.merk = false; wisSpoor(s); afgeleid(s); }
+    m.pt.loopt = false;
+  }
+
+  // ---------- scène ----------
+  const svg = $("svg"), L = {};
+  function maakScene() {
+    svg.innerHTML = "";
+    zetBeeld();
+    svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+    // ophangbalk
+    el("rect", { x: -90, y: -10, width: 180, height: 14, rx: 3, fill: "#9aa3ad" }, svg);
+    // gradenboog (PhET: straal 106, streepjes per graad)
+    const gb = el("g", { "pointer-events": "none" }, svg);
+    let d = "";
+    for (let a = -90; a <= 90; a++) {
+      const len = a % 10 === 0 ? 11 : a % 5 === 0 ? 7.3 : 3.6, r = (a * Math.PI) / 180;
+      d += `M ${106 * Math.sin(r)} ${106 * Math.cos(r)} L ${(106 + len) * Math.sin(r)} ${(106 + len) * Math.cos(r)} `;
+    }
+    el("path", { d, stroke: "#1e2a3a", "stroke-width": 1, fill: "none" }, gb);
+    el("line", { x1: 0, y1: 0, x2: 0, y2: PX, stroke: KLEUR[0], "stroke-dasharray": "4 6", "stroke-width": 1.5 }, gb);
+    L.merk = [0, 1].map((i) => el("path", { stroke: KLEUR[i], "stroke-width": 3, fill: "none" }, gb));
+    L.graden = [0, 1].map((i) => el("text", { x: i ? 18 : -18, y: 150 + 0, "text-anchor": i ? "start" : "end", "font-size": 24, "font-weight": 700, fill: KLEUR[i] }, gb));
+    // sporen
+    L.spoor = [0, 1].map((i) => el("path", { fill: "none", stroke: KLEUR[i], "stroke-width": 3, "pointer-events": "none" }, svg));
+    // slingers
+    L.sl = [0, 1].map((i) => {
+      const g = el("g", {}, svg);
+      const draad = el("line", { x1: 0, y1: 0, x2: 0, y2: 0, stroke: "#1e2a3a", "stroke-width": 1.5 }, g);
+      const blok = el("g", { style: "cursor:grab" }, g);
+      const kleur = KLEUR[i];
+      const grad = el("linearGradient", { id: "gr" + i, x1: 0, x2: 1, y1: 0, y2: 0 }, el("defs", {}, svg));
+      el("stop", { offset: 0, "stop-color": i ? "#f2a49c" : "#9fb5ee" }, grad); el("stop", { offset: .25, "stop-color": "#fff" }, grad); el("stop", { offset: .7, "stop-color": kleur }, grad); el("stop", { offset: 1, "stop-color": i ? "#8f1f17" : "#1d3a8a" }, grad);
+      el("rect", { x: -36.5, y: -49, width: 73, height: 98, rx: 4, fill: `url(#gr${i})`, stroke: "rgba(0,0,0,.35)", "stroke-width": 1.5 }, blok);
+      el("line", { x1: -36.5, x2: 36.5, y1: 0, y2: 0, stroke: "#1e2a3a", "stroke-width": 2 }, blok);
+      el("text", { x: 0, y: -12, "text-anchor": "middle", "font-size": 30, "font-weight": 700, fill: "#fff", "paint-order": "stroke", stroke: "rgba(0,0,0,.35)", "stroke-width": 3 }, blok).textContent = i + 1;
+      el("rect", { x: -60, y: -75, width: 120, height: 150, fill: "transparent" }, blok); // groter raakvlak voor touch
+      blok.addEventListener("pointerdown", (e) => pak(e, i));
+      return { g, draad, blok };
+    });
+    L.pijl = [0, 1].map(() => ({ v: el("path", { fill: "#29d62e", stroke: "#1e2a3a", "stroke-width": 1.2, "pointer-events": "none" }, svg), a: el("path", { fill: "#ffe600", stroke: "#1e2a3a", "stroke-width": 1.2, "pointer-events": "none" }, svg) }));
+    // meetlat 1 m (streepjes per 5 cm, getallen per 10 cm)
+    L.lat = el("g", { style: "cursor:move" }, svg);
+    el("rect", { x: 0, y: 0, width: 40, height: PX, fill: "rgba(255,236,160,.92)", stroke: "#a08a3c", "stroke-width": 1.5 }, L.lat);
+    for (let c = 0; c <= 100; c += 5) {
+      const y = c * PX / 100;
+      el("line", { x1: 0, x2: c % 10 ? 9 : 15, y1: y, y2: y, stroke: "#3b2f08", "stroke-width": 1.3 }, L.lat);
+      if (c % 10 === 0 && c > 0 && c < 100) el("text", { x: 34, y: y + 6, "text-anchor": "end", "font-size": 16, fill: "#3b2f08" }, L.lat).textContent = c;
+    }
+    el("text", { x: 34, y: PX - 6, "text-anchor": "end", "font-size": 14, fill: "#3b2f08" }, L.lat).textContent = "cm";
+    sleepbaar(L.lat, () => [m.latPos.x, m.latPos.y], (x, y) => { m.latPos.x = x; m.latPos.y = y; });
+    // chronometer
+    L.sw = el("g", { style: "cursor:move" }, svg);
+    el("rect", { x: 0, y: 0, width: 170, height: 92, rx: 14, fill: "#1e2a3a" }, L.sw);
+    el("rect", { x: 10, y: 10, width: 150, height: 38, rx: 6, fill: "#e6f7e9" }, L.sw);
+    L.swT = el("text", { x: 150, y: 39, "text-anchor": "end", "font-size": 26, "font-weight": 700, fill: "#14532d" }, L.sw);
+    L.swStart = knopje(L.sw, 10, 54, 72, "#3fae5a", "#fff", () => { m.sw.loopt = !m.sw.loopt; });
+    knopje(L.sw, 88, 54, 72, "#e4e7ec", "#1e2a3a", () => { m.sw.loopt = false; m.sw.t = 0; }).textContent = "0";
+    sleepbaar(L.sw, () => [m.sw.x, m.sw.y], (x, y) => { m.sw.x = x; m.sw.y = y; });
+    // periode-chronometer (Lab)
+    L.pt = el("g", { style: "cursor:move" }, svg);
+    el("rect", { x: 0, y: 0, width: 230, height: 100, rx: 14, fill: "#fff", stroke: "#cfd8e3", "stroke-width": 2 }, L.pt);
+    el("text", { x: 12, y: 28, "font-size": 20, "font-weight": 700, fill: "#1e2a3a" }, L.pt).textContent = "Periode";
+    L.ptT = el("text", { x: 218, y: 28, "text-anchor": "end", "font-size": 22, "font-weight": 700, fill: "#1e2a3a" }, L.pt);
+    L.ptStart = knopje(L.pt, 12, 46, 96, "#3fae5a", "#fff", () => {
+      if (m.pt.loopt) { m.pt.loopt = false; const tr = m.s[m.pt.actief].tr; if (tr.n < 4) { wisSpoor(m.s[m.pt.actief]); m.pt.t = 0; } if (tr.n === 0) tr.zicht = false; return; }
+      m.pt.t = 0; m.pt.loopt = true; const s = m.s[m.pt.actief]; wisSpoor(s); s.tr.zicht = true;
+    });
+    L.ptKies = [0, 1].map((i) => { const t = knopje(L.pt, 118 + i * 56, 46, 50, "#f4f7fb", KLEUR[i], () => kiesTimer(i)); t.textContent = i + 1; return t; });
+    sleepbaar(L.pt, () => [m.pt.x, m.pt.y], (x, y) => { m.pt.x = x; m.pt.y = y; });
+  }
+  // staand scherm: smallere scène (grote uitslagen vallen dan buiten beeld), zodat alles groter is
+  function zetBeeld() {
+    const r = svg.clientWidth / Math.max(1, svg.clientHeight);
+    svg.setAttribute("viewBox", r < 1 ? "-340 -10 680 545" : "-500 -10 1000 545");
+  }
+  new ResizeObserver(zetBeeld).observe(svg);
+  function kiesTimer(i) {
+    if (i >= m.aantal) return;
+    const oud = m.s[m.pt.actief]; oud.tr.zicht = false; wisSpoor(oud);
+    m.pt.actief = i; m.pt.t = 0; m.pt.loopt = false;
+  }
+  function knopje(g, x, y, w, kl, tk, fn) {
+    const k = el("g", { style: "cursor:pointer" }, g);
+    k.dataset.bg = "1";
+    el("rect", { x, y, width: w, height: 42, rx: 8, fill: kl }, k);
+    const t = el("text", { x: x + w / 2, y: y + 28, "text-anchor": "middle", "font-size": 20, "font-weight": 700, fill: tk }, k);
+    k.addEventListener("pointerdown", (e) => e.stopPropagation());
+    k.addEventListener("click", fn);
+    return t;
+  }
+  const punt = (e) => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
+  function sleepbaar(g, haal, zet) {
+    let id = null, d = null;
+    g.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); g.setPointerCapture(e.pointerId); id = e.pointerId; const p = punt(e), [x, y] = haal(); d = [x - p.x, y - p.y]; });
+    g.addEventListener("pointermove", (e) => { if (e.pointerId !== id) return; const p = punt(e), vb = svg.viewBox.baseVal; zet(Math.max(vb.x - 60, Math.min(vb.x + vb.width - 40, p.x + d[0])), Math.max(-40, Math.min(vb.y + vb.height - 40, p.y + d[1]))); });
+    const los = (e) => { if (e.pointerId === id) id = null; };
+    g.addEventListener("pointerup", los); g.addEventListener("pointercancel", los);
+  }
+  // massa slepen: hoek in hele graden (PhET), loslaten = slingeren
+  let greep = null;
+  const hoekVan = (p) => Math.atan2(p.x, p.y);
+  function pak(e, i) {
+    e.preventDefault(); svg.setPointerCapture(e.pointerId);
+    const s = m.s[i]; greep = { id: e.pointerId, i, d: s.th - hoekVan(punt(e)) };
+    s.sleep = true; s.merk = true; s.om = 0; s.therm = 0; afgeleid(s); wisSpoor(s); wisTimerAls(i);
+  }
+  svg.addEventListener("pointermove", (e) => {
+    if (!greep || e.pointerId !== greep.id) return;
+    const s = m.s[greep.i];
+    let gr = Math.round((modAngle(greep.d + hoekVan(punt(e))) * 180) / Math.PI);
+    if (Math.abs(gr) === 180) gr = Math.sign(gr) * 179;
+    s.th = (gr * Math.PI) / 180; afgeleid(s);
+  });
+  const laatLos = (e) => { if (greep && e.pointerId === greep.id) { m.s[greep.i].sleep = false; wisSpoor(m.s[greep.i]); greep = null; } };
+  svg.addEventListener("pointerup", laatLos); svg.addEventListener("pointercancel", laatLos);
+  function wisTimerAls(i) { if (m.scherm === "lab" && m.pt.actief === i) { m.pt.t = 0; m.pt.loopt = false; m.s[i].tr.zicht = false; } }
+
+  const boog = (r, a0, a1) => { // boog rond het ophangpunt van hoek a0 naar a1 (0 = recht omlaag)
+    const n = Math.max(2, Math.ceil(Math.abs(a1 - a0) / 0.03)); let d = "";
+    for (let k = 0; k <= n; k++) { const a = a0 + (a1 - a0) * k / n; d += `${k ? "L" : "M"} ${r * Math.sin(a)} ${r * Math.cos(a)} `; }
+    return d;
+  };
+  const pijl = (x0, y0, dx, dy) => {
+    const len = Math.hypot(dx, dy); if (len < 1) return "";
+    const ux = dx / len, uy = dy / len, nx = -uy, ny = ux, kop = Math.min(len, 14), t = 3, h = 6;
+    const bx = x0 + ux * (len - kop), by = y0 + uy * (len - kop);
+    return `M ${x0 + nx * t} ${y0 + ny * t} L ${bx + nx * t} ${by + ny * t} L ${bx + nx * h} ${by + ny * h} L ${x0 + dx} ${y0 + dy} L ${bx - nx * h} ${by - ny * h} L ${bx - nx * t} ${by - ny * t} L ${x0 - nx * t} ${y0 - ny * t} Z`;
+  };
+
+  function tekenScene() {
+    for (let i = 0; i < 2; i++) {
+      const s = m.s[i], zicht = i < m.aantal, Lp = s.lengte * PX, sc = 0.3 + 0.4 * Math.sqrt(s.massa / 1.5);
+      L.sl[i].g.style.display = zicht ? "" : "none";
+      L.sl[i].g.setAttribute("transform", `rotate(${(-s.th * 180) / Math.PI})`);
+      L.sl[i].draad.setAttribute("y2", Lp);
+      L.sl[i].blok.setAttribute("transform", `translate(0 ${Lp}) scale(${sc})`);
+      // merktekens van de loslaathoek + gradenaanduiding
+      L.merk[i].style.display = zicht && s.merk ? "" : "none";
+      if (s.merk) { const a = Math.abs(s.th) > 0 ? s.th : 0; L.merk[i].setAttribute("d", [a, -a].map((b) => `M ${(106 - 2 - 14.7) * Math.sin(b)} ${(106 - 2 - 14.7) * Math.cos(b)} L ${(104) * Math.sin(b)} ${104 * Math.cos(b)}`).join(" ")); }
+      L.graden[i].style.display = zicht ? "" : "none";
+      L.graden[i].setAttribute("y", 40 + i * 30); L.graden[i].setAttribute("x", -128); L.graden[i].setAttribute("text-anchor", "end");
+      L.graden[i].textContent = komma((s.th * 180) / Math.PI, 0) + "°";
+      // pijlen (PhET: 25 eenheden per m/s en per m/s²)
+      const px = Lp * Math.sin(s.th), py = Lp * Math.cos(s.th);
+      const vt = s.om * s.lengte, vx = vt * Math.cos(s.th), vy = -vt * Math.sin(s.th);
+      const at = -wrijfTerm(s, s.om) / s.massa - m.g * Math.sin(s.th), ar = s.lengte * s.om * s.om;
+      const ax = at * Math.cos(s.th) - ar * Math.sin(s.th), ay = -at * Math.sin(s.th) - ar * Math.cos(s.th);
+      L.pijl[i].v.setAttribute("d", zicht && m.scherm === "lab" && m.snelPijl ? pijl(px, py, 25 * vx, 25 * vy) : "");
+      L.pijl[i].a.setAttribute("d", zicht && m.scherm === "lab" && m.versnPijl ? pijl(px, py, 25 * ax, 25 * ay) : "");
+      // periodespoor
+      const tr = s.tr, toon = zicht && tr.zicht && tr.n > 0;
+      L.spoor[i].style.display = toon ? "" : "none";
+      if (toon) {
+        const lengte = (s.lengte * 3.2 / 4 - 0.05) * PX, st = Math.min(10, lengte / 4), r0 = lengte, r1 = lengte - st, r2 = lengte - 2 * st, th = s.th;
+        let d = "";
+        if (tr.n === 1) d = boog(r0, 0, th);
+        else {
+          d = boog(r0, 0, tr.a1) + `L ${r1 * Math.sin(tr.a1)} ${r1 * Math.cos(tr.a1)} `;
+          if (tr.n === 2) d += boog(r1, tr.a1, th).replace(/^M/, "L");
+          else {
+            d += boog(r1, tr.a1, tr.a2).replace(/^M/, "L") + `L ${r2 * Math.sin(tr.a2)} ${r2 * Math.cos(tr.a2)} `;
+            d += boog(r2, tr.a2, tr.n === 4 ? 0 : th).replace(/^M/, "L");
+          }
+        }
+        L.spoor[i].setAttribute("d", d); L.spoor[i].setAttribute("stroke-opacity", tr.alpha);
+      }
+    }
+    L.lat.style.display = m.lat ? "" : "none"; L.lat.setAttribute("transform", `translate(${m.latPos.x} ${m.latPos.y})`);
+    L.sw.style.display = m.chrono ? "" : "none"; L.sw.setAttribute("transform", `translate(${m.sw.x} ${m.sw.y})`);
+    L.swT.textContent = komma(m.sw.t, 2) + " s"; L.swStart.textContent = m.sw.loopt ? "pauze" : "start";
+    const lab = m.scherm === "lab";
+    L.pt.style.display = lab && m.periode ? "" : "none"; L.pt.setAttribute("transform", `translate(${m.pt.x} ${m.pt.y})`);
+    L.ptT.textContent = komma(m.pt.t, 3) + " s"; L.ptStart.textContent = m.pt.loopt ? "stop" : "meet";
+    L.ptKies.forEach((t, i) => { t.parentNode.style.display = m.aantal > 1 ? "" : "none"; t.parentNode.querySelector("rect").setAttribute("stroke", m.pt.actief === i ? KLEUR[i] : "none"); t.parentNode.querySelector("rect").setAttribute("stroke-width", 3); });
+  }
+
+  // ---------- energiegrafiek ----------
+  const eSvg = $("eSvg");
+  function tekenEnergie() {
+    const box = $("energie"), zicht = m.scherm !== "intro";
+    box.classList.toggle("verborgen", !zicht); if (!zicht) return;
+    box.classList.toggle("dicht", !m.eOpen);
+    for (const k of ["eKeuze", "zUit", "zIn", "eWis"]) $(k).closest(".rij").style.display = m.eOpen ? "" : "none";
+    eSvg.parentNode.style.display = m.eOpen ? "" : "none";
+    $("eDicht").textContent = m.eOpen ? "−" : "+"; $("eDicht").setAttribute("aria-expanded", m.eOpen);
+    $("eKeuze").style.display = m.eOpen && m.aantal > 1 ? "" : "none";
+    document.querySelectorAll("[data-ep]").forEach((b) => b.style.background = +b.dataset.ep === m.eKeuze ? "color-mix(in oklab,var(--acc) 12%,white)" : "var(--bg)");
+    if (!m.eOpen) return;
+    const s = m.s[Math.min(m.eKeuze, m.aantal - 1)];
+    const w = eSvg.clientWidth || 150, h = eSvg.clientHeight || 200;
+    eSvg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    const voet = h - 22, bw = w / 4 - 8, schaal = 40 * m.zoom * (h / 330); // 40 px per J bij PhET-grafiek van ±330 px hoog
+    let d = `<line x1="0" x2="${w}" y1="${voet}" y2="${voet}" stroke="#1e2a3a" stroke-width="1.5"/>`;
+    const staaf = (x, waarde, kl, y0 = 0) => { const hh = Math.min(voet - 2, waarde * schaal); return `<rect x="${x}" y="${voet - y0 - hh}" width="${bw}" height="${Math.max(0, Math.min(hh, voet - y0))}" fill="${kl}"/>`; };
+    const labels = [["KE", "Kinetische energie"], ["PE", "Potentiële energie"], ["E<tspan font-size='.7em' dy='3'>th</tspan>", "Thermische energie"], ["E<tspan font-size='.7em' dy='3'>tot</tspan>", "Totale energie"]];
+    const kl = ["#1fca2e", "#3784d5", "#fd571f"];
+    [s.ke, s.pe, s.therm].forEach((v, k) => d += staaf(4 + k * (bw + 8), Math.max(0, v), kl[k]));
+    let y0 = 0; [s.ke, s.pe, s.therm].forEach((v, k) => { const hh = Math.max(0, v) * schaal; if (y0 < voet) d += `<rect x="${4 + 3 * (bw + 8)}" y="${Math.max(0, voet - y0 - hh)}" width="${bw}" height="${Math.max(0, Math.min(hh, voet - y0))}" fill="${kl[k]}"/>`; y0 += hh; });
+    const tot = s.ke + s.pe + s.therm;
+    if (tot * schaal > voet - 2) d += `<text x="${w - 4}" y="14" text-anchor="end" font-size="12" fill="#5b6b80">zoom uit ↓</text>`;
+    labels.forEach(([t, lang], k) => d += `<text x="${4 + k * (bw + 8) + bw / 2}" y="${h - 5}" text-anchor="middle" font-size="${Math.min(15, bw / 2.2)}" font-weight="700" fill="#1e2a3a"><title>${lang}</title>${t}</text>`);
+    eSvg.innerHTML = d;
+    $("eWis").disabled = s.therm === 0;
+  }
+
+  // ---------- bediening ----------
+  function regelaar(doel, { naam, min, max, stap, eenheid, dec, kleur, waarde, zet, rand, zonderWaarde, cls }) {
+    const d = document.createElement("div"); d.className = "ctl " + (cls || "") + (rand ? " zonder" : "");
+    if (kleur) d.style.setProperty("--kl", kleur);
+    d.innerHTML = `<label>${naam}</label><b></b><button class="min" aria-label="${naam} kleiner">−</button><input type="range" min="${min}" max="${max}" step="${stap}" aria-label="${naam}"><button class="plus" aria-label="${naam} groter">+</button>` + (rand ? `<div class="rand"><span>${rand[0]}</span><span>${rand[1]}</span></div>` : "");
+    const inp = d.querySelector("input"), out = d.querySelector("b");
+    const toon = () => { const v = waarde(); inp.value = v; out.textContent = zonderWaarde && zonderWaarde() ? "" : komma(v, dec) + (eenheid ? " " + eenheid : ""); };
+    const nieuw = (v) => { zet(Math.max(min, Math.min(max, Math.round(v / stap) * stap))); toon(); };
+    inp.oninput = () => nieuw(+inp.value);
+    d.querySelector(".min").onclick = () => nieuw(waarde() - stap);
+    d.querySelector(".plus").onclick = () => nieuw(waarde() + stap);
+    toon(); d.toon = toon; doel.appendChild(d); return d;
+  }
+  let regelaars = [];
+  function bouwPaneel() {
+    const p = $("paneel"); p.innerHTML = ""; regelaars = [];
+    for (let i = 0; i < m.aantal; i++) {
+      const k = document.createElement("div"); k.className = "kaart s" + (i + 1); p.appendChild(k);
+      const s = m.s[i];
+      regelaars.push(regelaar(k, { naam: `Lengte ${i + 1}`, min: 0.1, max: 1, stap: 0.01, eenheid: "m", dec: 2, kleur: KLEUR[i], waarde: () => s.lengte,
+        zet: (v) => { if (v !== s.lengte) { s.om = s.om * s.lengte / v; s.lengte = v; afgeleid(s); wisSpoor(s); wisTimerAls(i); } } }));
+      regelaars.push(regelaar(k, { naam: `Massa ${i + 1}`, min: 0.1, max: 1.5, stap: 0.01, eenheid: "kg", dec: 2, kleur: KLEUR[i], waarde: () => s.massa, zet: (v) => { s.massa = v; afgeleid(s); } }));
+    }
+    const k = document.createElement("div"); k.className = "kaart"; p.appendChild(k);
+    const lab = m.scherm === "lab";
+    const gr = regelaar(k, { naam: "Valversnelling", min: 0, max: 25, stap: lab ? 0.01 : 0.5, eenheid: "m/s²", dec: 2, kleur: "#0aa3bd", rand: m.scherm === "intro" ? ["Geen", "Veel"] : null,
+      waarde: () => m.g, zonderWaarde: () => m.scherm === "intro" || (m.hemel === "Planeet X" && !m.toonX),
+      zet: (v) => { m.g = v; const h = HEMEL.find(([, gg]) => gg === v); m.hemel = h ? h[0] : "Zelf te kiezen"; if (m.hemel === "Zelf te kiezen") m.eigenG = v; sel.value = m.hemel; vraag.classList.toggle("verborgen", m.hemel !== "Planeet X"); m.s.forEach((s) => { afgeleid(s); wisSpoor(s); }); m.pt.loopt = false; m.pt.t = 0; } });
+    regelaars.push(gr);
+    const vraag = document.createElement("div"); vraag.className = "vraag";
+    vraag.innerHTML = `<span>Planeet X: g is onbekend</span><button class="knop" style="min-height:30px;margin-left:auto">Toon g</button>`; k.appendChild(vraag);
+    const toonKnop = vraag.querySelector("button");
+    const zetToon = () => { toonKnop.textContent = m.toonX ? "Verberg g" : "Toon g"; vraag.querySelector("span").textContent = m.toonX ? "Planeet X: g = 14,20 m/s²" : "Planeet X: g is onbekend"; };
+    toonKnop.onclick = () => { m.toonX = !m.toonX; zetToon(); gr.toon(); }; zetToon();
+    vraag.classList.toggle("verborgen", m.hemel !== "Planeet X");
+    const sel = document.createElement("select"); sel.setAttribute("aria-label", "Hemellichaam");
+    sel.innerHTML = HEMEL.map(([n]) => `<option>${n}</option>`).join(""); sel.value = m.hemel; k.appendChild(sel);
+    sel.onchange = () => {
+      const oud = m.hemel; m.hemel = sel.value; m.toonX = false; zetToon(); const h = HEMEL.find(([n]) => n === sel.value);
+      if (h[1] != null) m.g = h[1]; else if (oud === "Planeet X") m.g = m.eigenG; else m.eigenG = m.g;
+      vraag.classList.toggle("verborgen", m.hemel !== "Planeet X"); m.s.forEach((s) => { afgeleid(s); wisSpoor(s); }); m.pt.loopt = false; m.pt.t = 0; gr.toon();
+    };
+    regelaars.push(regelaar(k, { naam: "Wrijving", min: 0, max: 0.5115, stap: 0.5115 / 100, dec: 0, rand: ["Geen", "Veel"], waarde: () => m.wrijving, zonderWaarde: () => true, zet: (v) => { m.wrijving = v; } }));
+  }
+  function kies(sel, attr, waarde) { document.querySelectorAll(sel).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset[attr] === String(waarde)))); }
+  function zetBediening() {
+    kies("[data-scherm]", "scherm", m.scherm); kies("[data-aantal]", "aantal", m.aantal); kies("[data-snel]", "snel", m.snel);
+    $("vLat").checked = m.lat; $("vChrono").checked = m.chrono; $("vPeriode").checked = m.periode; $("vSnel").checked = m.snelPijl; $("vVersn").checked = m.versnPijl;
+    $("periodeNaam").textContent = m.scherm === "lab" ? "Periode chronometer" : "Periode grafiek";
+    document.querySelectorAll(".lab").forEach((x) => x.classList.toggle("verborgen", m.scherm !== "lab"));
+    $("speel").textContent = m.speelt ? "❚❚" : "▶"; $("speel").setAttribute("aria-label", m.speelt ? "Pauze" : "Speel"); $("stap").disabled = m.speelt;
+    bouwPaneel();
+  }
+  document.querySelectorAll("[data-scherm]").forEach((b) => b.onclick = () => { standaard(b.dataset.scherm); zetBediening(); });
+  document.querySelectorAll("[data-aantal]").forEach((b) => b.onclick = () => {
+    m.aantal = +b.dataset.aantal; if (m.aantal < 2) { if (m.pt.actief === 1) kiesTimer(0); m.eKeuze = 0; m.s[1].tr.zicht = false; }
+    if (m.scherm !== "lab") m.s.forEach((s) => s.tr.zicht = m.periode);
+    zetBediening();
+  });
+  document.querySelectorAll("[data-snel]").forEach((b) => b.onclick = () => { m.snel = +b.dataset.snel; kies("[data-snel]", "snel", m.snel); });
+  document.querySelectorAll("[data-ep]").forEach((b) => b.onclick = () => { m.eKeuze = +b.dataset.ep; });
+  $("vLat").onchange = (e) => m.lat = e.target.checked;
+  $("vChrono").onchange = (e) => m.chrono = e.target.checked;
+  $("vPeriode").onchange = (e) => {
+    m.periode = e.target.checked;
+    if (m.scherm === "lab") { if (!m.periode) { m.pt.loopt = false; m.pt.t = 0; m.s.forEach((s) => { s.tr.zicht = false; wisSpoor(s); }); } }
+    else m.s.forEach((s) => { s.tr.zicht = m.periode; wisSpoor(s); });
+  };
+  $("vSnel").onchange = (e) => m.snelPijl = e.target.checked;
+  $("vVersn").onchange = (e) => m.versnPijl = e.target.checked;
+  $("speel").onclick = () => { m.speelt = !m.speelt; zetBediening(); };
+  $("stap").onclick = () => { modelStap(0.01); sporenVervagen(0.01); };
+  $("terug").onclick = () => terugzetten();
+  $("alles").onclick = () => { standaard(m.scherm); zetBediening(); };
+  $("eDicht").onclick = () => { m.eOpen = !m.eOpen; };
+  $("zIn").onclick = () => { m.zoom = Math.min(m.zoom * 1.3, 1.3 ** 6); };
+  $("zUit").onclick = () => { m.zoom = Math.max(m.zoom / 1.3, 1 / 1.3 ** 6); };
+  $("eWis").onclick = () => { m.s[Math.min(m.eKeuze, m.aantal - 1)].therm = 0; };
+
+  standaard("intro"); maakScene(); zetBediening();
+  let vorige = performance.now();
+  function lus(t) {
+    const dt = Math.min(0.05, (t - vorige) / 1000); vorige = t;
+    if (m.speelt) { const mdt = dt * m.snel * 1.007; modelStap(mdt); sporenVervagen(dt); }
+    tekenScene(); tekenEnergie();
+    requestAnimationFrame(lus);
+  }
+  requestAnimationFrame(lus);
+  window.__slinger = () => m; // voor tests
+
+  // ---- klein venster: bediening naar een uitklaplade, zodat de tekening minstens ~55% van de hoogte krijgt ----
+  (() => {
+    const lade = document.createElement("div"); lade.id = "lade"; document.body.appendChild(lade);
+    const knop = document.createElement("button"); knop.id = "ladeKnop"; knop.className = "knop"; knop.textContent = "Instellingen"; knop.setAttribute("aria-expanded", "false");
+    const kop = document.querySelector(".kop"); kop.appendChild(knop);
+    const delen = [...document.querySelectorAll("[data-lade]")].map((n) => ({ n, ouder: n.parentNode, na: n.nextSibling }));
+    const stage = document.querySelector(".stage");
+    const zet = (aan) => {
+      document.body.classList.toggle("compact", aan);
+      if (aan) { delen.forEach(({ n }) => lade.appendChild(n)); }
+      else { document.body.classList.remove("open"); knop.setAttribute("aria-expanded", "false"); delen.forEach(({ n, ouder, na }) => ouder.insertBefore(n, na && na.parentNode === ouder ? na : null)); }
+    };
+    knop.onclick = () => { const o = document.body.classList.toggle("open"); knop.setAttribute("aria-expanded", o); knop.textContent = o ? "Sluiten" : "Instellingen"; lade.style.maxHeight = `calc(100% - ${kop.getBoundingClientRect().bottom + 12}px)`; };
+    let bezig = false;
+    const meet = () => {
+      if (bezig) return; bezig = true;
+      const was = document.body.classList.contains("compact");
+      if (was) zet(false);
+      const klein = stage.clientHeight < innerHeight * 0.55;
+      zet(klein); if (klein && was) {}
+      knop.textContent = document.body.classList.contains("open") ? "Sluiten" : "Instellingen";
+      requestAnimationFrame(() => bezig = false);
+    };
+    addEventListener("resize", meet); meet();
+  })();
+})();
+</script>
+</body>
+</html>
