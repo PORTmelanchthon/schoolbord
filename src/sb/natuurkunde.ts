@@ -18,7 +18,8 @@ const phet = (s: string) => `https://phet.colorado.edu/sims/html/${s}/latest/${s
 
 export const PROEVEN: Record<Vak, Proef[]> = {
   natuurkunde: [
-    { id: "balans", naam: "Balans & hefboom", onderwerp: "krachten", url: phet("balancing-act") },
+    // Terugvaloptie: phet("balancing-act")
+    { id: "balans", naam: "Balans & hefboom", onderwerp: "krachten", url: eigen("balans"), eigen: true },
     { id: "zwaartekracht", naam: "Zwaartekracht", onderwerp: "krachten", url: phet("gravity-force-lab-basics") },
     // Terugvaloptie: phet("density")
     { id: "dichtheid", naam: "Dichtheid", onderwerp: "krachten", url: eigen("dichtheid"), eigen: true },
