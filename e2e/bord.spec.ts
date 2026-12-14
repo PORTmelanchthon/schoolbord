@@ -57,7 +57,11 @@ test("Verjaardag: leeftijd aanpassen en kaarsjes uitblazen", async ({ page }) =>
   await expect(page.locator("[data-kaars]")).toHaveCount(13);
   await page.getByRole("button", { name: "Ouder" }).click();
   await expect(page.locator("[data-kaars]")).toHaveCount(14);
-  const raak = await page.locator('[data-kaars="12"] [data-raak]').boundingBox();
-  await page.mouse.click(raak!.x + raak!.width / 2, raak!.y + raak!.height / 2);
-  await expect(page.locator("[data-brandt]")).toHaveCount(13);
+  // Tik op het midden van elke vlam (zoals een leerling doet): precies dat kaarsje moet uitgaan.
+  for (const i of [12, 3, 0, 13]) {
+    const vlam = await page.locator(`[data-kaars="${i}"] ellipse`).last().boundingBox();
+    await page.mouse.click(vlam!.x + vlam!.width / 2, vlam!.y + vlam!.height / 2);
+    await expect(page.locator(`[data-kaars="${i}"] [data-brandt]`)).toHaveCount(0);
+  }
+  await expect(page.locator("[data-brandt]")).toHaveCount(10);
 });

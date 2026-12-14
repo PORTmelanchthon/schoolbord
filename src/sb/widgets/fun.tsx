@@ -55,9 +55,12 @@ export function Verjaardag({ data, update }: WidgetProps) {
   const posities = (n: number, start: number, breed: number) =>
     Array.from({ length: n }, (_, i) => (n === 1 ? start + breed / 2 : start + (breed / (n - 1)) * i));
   const lijst = [
-    ...posities(achter, 64, 92).map((x, j) => ({ i: voor + j, x, y: 36 })),
-    ...posities(voor, 58, 104).map((x, j) => ({ i: j, x, y: 44 })),
+    ...posities(achter, 56, 108).map((x, j) => ({ i: voor + j, x, y: 30 })),
+    ...posities(voor, 50, 120).map((x, j) => ({ i: j, x, y: 44 })),
   ];
+  // Ruimte tussen kaarsjes per rij (viewBox-eenheden), voor zo breed mogelijke raakvlakken.
+  const breedA = achter > 1 ? 108 / (achter - 1) : 18;
+  const breedV = voor > 1 ? 120 / (voor - 1) : 18;
   return (
     <div className="relative flex h-full flex-col items-center gap-2 overflow-hidden p-3">
       <input className="sb-selectable w-full shrink-0 rounded-lg border bg-background px-2 py-1 text-center text-[clamp(1rem,6cqw,2.6rem)] font-black text-accent outline-none focus:ring-2 focus:ring-ring"
@@ -67,25 +70,25 @@ export function Verjaardag({ data, update }: WidgetProps) {
           <ellipse cx="110" cy="160" rx="100" ry="8" fill="currentColor" opacity="0.1" />
           <rect x="30" y="100" width="160" height="58" rx="10" fill="#F6C6D8" />
           <path d="M30 112 q20 14 40 0 t40 0 t40 0 t40 0 v-6 a10 10 0 0 0 -10 -6 h-140 a10 10 0 0 0 -10 6z" fill="#FFF4F8" />
-          {lijst.map(({ i, x, y }) => {
-            const brandt = !uit.includes(i);
-            return (
-              <g key={i} onClick={() => blaas(i)} className="cursor-pointer" data-kaars={i}>
-                <rect x={x - 2.5} y={y} width="5" height={74 - y} rx="2" fill={CONFETTI[i % CONFETTI.length]} />
-                {brandt ? (
-                  <g className="sb-flame" data-brandt="" style={{ transformOrigin: `${x}px ${y - 2}px` }}>
-                    <ellipse cx={x} cy={y - 9} rx="5.5" ry="9" fill="#F08A24" opacity="0.35" />
-                    <ellipse cx={x} cy={y - 8} rx="3" ry="6.5" fill="#FFD23F" />
-                  </g>
-                ) : <path d={`M${x} ${y - 2} q-4 -8 1 -14 q4 -6 -1 -12`} stroke="#94a3b8" strokeWidth="1.5" fill="none" opacity="0.7" />}
-                {/* Raakvlak: achterste rij alleen boven de voorste vlammen, zodat elk kaarsje aan te tikken is. */}
-                <rect data-raak="" x={x - 6} y={y < 40 ? 12 : 30} width="12" height={y < 40 ? 18 : 44} fill="transparent" />
-              </g>
-            );
-          })}
+          {lijst.map(({ i, x, y }) => (
+            <g key={i} pointerEvents="none" data-kaars={i}>
+              <rect x={x - 2.5} y={y} width="5" height={74 - y} rx="2" fill={CONFETTI[i % CONFETTI.length]} />
+              {!uit.includes(i) ? (
+                <g className="sb-flame" data-brandt="" style={{ transformOrigin: `${x}px ${y - 2}px` }}>
+                  <ellipse cx={x} cy={y - 9} rx="5.5" ry="9" fill="#F08A24" opacity="0.35" />
+                  <ellipse cx={x} cy={y - 8} rx="3" ry="6.5" fill="#FFD23F" />
+                </g>
+              ) : <path d={`M${x} ${y - 2} q-4 -8 1 -14 q4 -6 -1 -12`} stroke="#94a3b8" strokeWidth="1.5" fill="none" opacity="0.7" />}
+            </g>
+          ))}
           <rect x="45" y="70" width="130" height="36" rx="8" fill="#EE257D" />
           <path d="M45 80 q16 10 32 0 t32 0 t33 0 t33 0 v-2 a8 8 0 0 0 -8 -8 h-114 a8 8 0 0 0 -8 8z" fill="#FFF4F8" />
           {[50, 80, 110, 140, 170].map((x) => <circle key={x} cx={x} cy={135} r="4" fill="#00447C" />)}
+          {/* Raakvlakken in een eigen laag bovenop: achterste rij alleen boven de voorste vlammen, niets overlapt. */}
+          {lijst.map(({ i, x, y }) => {
+            const half = Math.min(9, (y < 40 ? breedA : breedV) / 2);
+            return <rect key={i} data-raak={i} onClick={() => blaas(i)} className="cursor-pointer" x={x - half} y={y < 40 ? 4 : 24} width={half * 2} height={y < 40 ? 20 : 50} fill="transparent" />;
+          })}
         </svg>
       </div>
       <p className="shrink-0 text-[clamp(0.75rem,2.6cqmin,1.4rem)] text-muted-foreground">Tik op de kaarsjes om ze uit te blazen</p>
