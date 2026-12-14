@@ -569,3 +569,5 @@ button.sb-chip:hover { background: color-mix(in oklab, var(--muted) 70%, var(--c
 .sb-kopbalk .sb-logo-vlak { padding-top: env(safe-area-inset-top); }
 .sb-kopbalk { padding-top: env(safe-area-inset-top); height: calc(64px + env(safe-area-inset-top)); }
 @media (min-width: 621px) { .sb-kopbalk .sb-logo-vlak { width: 15rem; min-width: 0; } }
+.sb-kopbalk .sb-logo-vlak { justify-content: center; }
+@media (max-width: 620px) { .sb-kopbalk .sb-logo-vlak { width: 9rem; } }
