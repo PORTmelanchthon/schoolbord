@@ -107,7 +107,7 @@ const defs: WidgetDef[] = [
     defaults: () => ({ names: "", mode: "grootte", n: 4, groups: [] }) },
   { type: "werkhouding", categorie: "klas", naam: "Werkhouding", icoon: Megaphone, kleur: "#E5484D", size: { w: 380, h: 360 }, min: { w: 280, h: 280 }, component: Werkhouding, verborgen: true,
     defaults: () => ({ stand: "stil" }) },
-  { type: "verjaardag", categorie: "overig", naam: "Verjaardag", icoon: Cake, kleur: "#EE257D", size: { w: 380, h: 420 }, min: { w: 300, h: 340 }, component: Verjaardag,
+  { type: "verjaardag", categorie: "overig", naam: "Verjaardag", icoon: Cake, kleur: "var(--accent)", size: { w: 380, h: 420 }, min: { w: 300, h: 340 }, component: Verjaardag,
     defaults: () => ({ naam: "", leeftijd: 13, uit: [] }) },
   { type: "galgje", categorie: "games", naam: "Raad het woord", icoon: SpellCheck, kleur: "#0EA5A4", size: { w: 560, h: 520 }, min: { w: 380, h: 420 }, component: Galgje,
     defaults: () => ({ woord: "", geraden: [], hint: "" }) },

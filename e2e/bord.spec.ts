@@ -54,18 +54,23 @@ test("Menselijk lichaam opent met stelselknoppen en laadt het model", async ({ p
   expect(kapot, kapot.join("\n")).toEqual([]);
 });
 
-test("Verjaardag: leeftijd aanpassen en kaarsjes uitblazen", async ({ page }) => {
+test("Verjaardag: cijferkaarsen, leeftijd typen en vlammen uitblazen", async ({ page }) => {
   await page.goto("./");
   await page.getByRole("button", { name: "Widgets" }).first().click();
   await page.getByRole("button", { name: /^Verjaardag/ }).first().click();
-  await expect(page.locator("[data-kaars]")).toHaveCount(13);
+  await expect(page.locator("[data-kaars]")).toHaveCount(2); // 13 = kaarsen "1" en "3"
   await page.getByRole("button", { name: "Ouder" }).click();
-  await expect(page.locator("[data-kaars]")).toHaveCount(14);
-  // Tik op het midden van elke vlam (zoals een leerling doet): precies dat kaarsje moet uitgaan.
-  for (const i of [12, 3, 0, 13]) {
-    const vlam = await page.locator(`[data-kaars="${i}"] ellipse`).last().boundingBox();
+  await expect(page.getByLabel("Leeftijd")).toHaveValue("14");
+  const leeftijd = page.getByLabel("Leeftijd");
+  await leeftijd.click();
+  await page.keyboard.type("120");
+  await page.keyboard.press("Enter");
+  await expect(leeftijd).toHaveValue("120");
+  await expect(page.locator("[data-kaars]")).toHaveCount(3);
+  // Tik op het midden van elke vlam (zoals een leerling doet): precies die kaars moet uitgaan.
+  for (const i of [1, 0, 2]) {
+    const vlam = await page.locator(`[data-kaars="${i}"] [data-brandt]`).boundingBox();
     await page.mouse.click(vlam!.x + vlam!.width / 2, vlam!.y + vlam!.height / 2);
     await expect(page.locator(`[data-kaars="${i}"] [data-brandt]`)).toHaveCount(0);
   }
-  await expect(page.locator("[data-brandt]")).toHaveCount(10);
 });
