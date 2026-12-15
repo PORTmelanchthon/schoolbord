@@ -164,7 +164,7 @@ export function Verjaardag({ data, update }: WidgetProps) {
             onFocus={(e) => { setTekst(String(leeftijd)); e.currentTarget.select(); }}
             onChange={(e) => { const t = e.target.value.replace(/\D/g, "").slice(0, 3); setTekst(t); if (Number(t) >= 1) zetLeeftijd(Number(t)); }}
             onBlur={() => setTekst(null)} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-            className="sb-selectable w-[3.2ch] bg-transparent text-center font-semibold tabular-nums outline-none" />
+            className="sb-selectable h-10 w-[3.6ch] bg-transparent text-center font-semibold tabular-nums outline-none" />
           <button onClick={() => zetLeeftijd(leeftijd + 1)} disabled={leeftijd >= 999} aria-label="Ouder" className="px-3 py-2 disabled:opacity-40"><Plus className="h-4 w-4" /></button>
         </div>
         <button onClick={() => update({ uit: [] })} aria-label="Kaarsen opnieuw aansteken" title="Opnieuw aansteken" className="rounded-full bg-muted p-2.5"><RotateCcw className="h-4 w-4" /></button>
