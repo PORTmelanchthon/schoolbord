@@ -41,7 +41,7 @@ export function Werkhouding({ data, update }: WidgetProps) {
 const mix = (kleur: string, pct: number, met = "white") => `color-mix(in oklab, ${kleur} ${pct}%, ${met})`;
 
 /** Laag van de taart: zijkant met ronding, glazuur met druppels en een bovenvlak (ellips). */
-function Laag({ cx, top, bodem, rx, ry, kleur, id, druppels }: { cx: number; top: number; bodem: number; rx: number; ry: number; kleur: string; id: string; druppels: number[] }) {
+function Laag({ cx, top, bodem, rx, ry, kleur, id, druppels, logoVrij = 0 }: { cx: number; top: number; bodem: number; rx: number; ry: number; kleur: string; id: string; druppels: number[]; logoVrij?: number }) {
   const l = cx - rx, r = cx + rx;
   // Onderrand van het glazuur: langs de voorkant van de ellips, met druppels op vaste plekken.
   const punten: string[] = [];
@@ -77,6 +77,7 @@ function Laag({ cx, top, bodem, rx, ry, kleur, id, druppels }: { cx: number; top
       {Array.from({ length: 9 }, (_, i) => {
         const x = l + 14 + ((2 * rx - 28) * i) / 8;
         const y = (top + bodem) / 2 + 10 + ((i * 13) % 3) * 7;
+        if (Math.abs(x - cx) < logoVrij) return null; // vlak van het logo vrijhouden
         return <rect key={i} x={x - 4} y={y} width="8" height="3" rx="1.5" transform={`rotate(${(i * 47) % 70 - 35} ${x} ${y})`} fill={i % 3 === 0 ? "#FFFCF6" : mix(kleur, 45)} opacity="0.9" />;
       })}
       <path d={`M${punten[0]} L${punten.slice(1).join(" L")} L${r} ${top} A${rx} ${ry} 0 0 0 ${l} ${top} Z`} fill={`url(#${id}-glazuur)`} />
@@ -131,7 +132,7 @@ export function Verjaardag({ data, update }: WidgetProps) {
           {/* Bord */}
           <ellipse cx="150" cy="246" rx="138" ry="20" fill="#A9B2C0" />
           <ellipse cx="150" cy="241" rx="138" ry="20" fill={`url(#${id}-bord)`} />
-          <Laag id={`${id}-o`} cx={150} top={160} bodem={236} rx={112} ry={20} kleur="var(--primary)" druppels={[0.08, 0.22, 0.37, 0.55, 0.7, 0.86]} />
+          <Laag id={`${id}-o`} cx={150} top={160} bodem={236} rx={112} ry={20} kleur="var(--primary)" druppels={[0.08, 0.22, 0.37, 0.55, 0.7, 0.86]} logoVrij={logo ? 92 : 0} />
           {/* Schoollogo plat op de voorkant van de onderste laag */}
           {logo && <image data-logo="" href={logo} x={150 - 85} y={208} width={170} height={36} preserveAspectRatio="xMidYMid meet" />}
           <Laag id={`${id}-b`} cx={150} top={voet} bodem={164} rx={78} ry={14} kleur="var(--accent)" druppels={[0.12, 0.33, 0.52, 0.74, 0.9]} />
