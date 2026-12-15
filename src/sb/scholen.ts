@@ -25,7 +25,7 @@ import taartWilgenplaslaan from "@/assets/scholen/taart/wilgenplaslaan.png";
 export const SCHOLEN = [
   { id: "melanchthon", naam: "Melanchthon", logo: melanchthon, balk: "#1F4673", thema: "#1F4673", accent: "#5FA3DB", bg: "fris", taartLogo: taartMelanchthon },
   { id: "schiebroek", naam: "Mavo Schiebroek", logo: schiebroek, balk: "#62256C", thema: "#62256C", accent: "#F69320", bg: "fris", taartLogo: taartSchiebroek },
-  { id: "bergschenhoek", naam: "Bergschenhoek", logo: bergschenhoek, balk: "#E7A830", thema: "#B9442A", accent: "#E9593A", bg: "fris", taartLogo: taartBergschenhoek },
+  { id: "bergschenhoek", naam: "Bergschenhoek", logo: bergschenhoek, balk: "#E7A830", thema: "#D14600", accent: "#E9593A", bg: "fris", taartLogo: taartBergschenhoek },
   { id: "port", naam: "PORT", logo: port, balk: "#E69735", thema: "#A85A0C", accent: "#E69735", bg: "fris", taartLogo: port },
   { id: "blesewic", naam: "De Blesewic", logo: blesewic, balk: "#62136D", thema: "#62136D", accent: "#EF3A5D", bg: "fris", taartLogo: taartBlesewic },
   { id: "berkroden", naam: "Berkroden", logo: berkroden, balk: "#AC91C1", thema: "#6B4C8F", accent: "#9371AD", bg: "fris", taartLogo: taartBerkroden },

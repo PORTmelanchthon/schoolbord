@@ -88,7 +88,8 @@ export function validateState(x: unknown): BoardState | null {
       school: typeof s.school === "string" ? s.school : undefined,
       leegBordVerborgen: s.leegBordVerborgen === true,
       menuPlek: s.menuPlek === "links" || s.menuPlek === "rechts" || s.menuPlek === "onder" ? s.menuPlek : "zwevend",
-      themakleur: typeof s.themakleur === "string" && /^#[0-9a-f]{6}$/i.test(s.themakleur) ? s.themakleur : undefined,
+      // Oude Bergschenhoek-kleur (#B9442A) klopte niet met de huisstijl; vervangen door officieel oranje #D14600.
+      themakleur: typeof s.themakleur === "string" && /^#[0-9a-f]{6}$/i.test(s.themakleur) ? (s.themakleur.toUpperCase() === "#B9442A" ? "#D14600" : s.themakleur) : undefined,
     },
     tabs,
   };

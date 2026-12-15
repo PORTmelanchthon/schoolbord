@@ -55,3 +55,14 @@ describe("Klassen opruimen en herstellen", () => {
     expect(useBoard.getState().settings.themakleur).toBe("#a12255");
   });
 });
+describe("Bergschenhoek-huisstijl", () => {
+  it("zet de oude, onjuiste themakleur om naar het officiële oranje", () => {
+    const s = defaultState();
+    s.settings.themakleur = "#b9442a";
+    expect(validateState(JSON.parse(JSON.stringify(s)))?.settings.themakleur).toBe("#D14600");
+  });
+  it("school kiezen geeft het officiële oranje", () => {
+    useBoard.getState().setSchool("bergschenhoek");
+    expect(useBoard.getState().settings.themakleur).toBe("#D14600");
+  });
+});
