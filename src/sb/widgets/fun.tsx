@@ -145,7 +145,8 @@ export function Verjaardag({ data, update }: WidgetProps) {
   const slot = fs * 0.68;
   const voet = 96; // waar de kaarsen in de bovenste laag steken
   return (
-    <div className="relative flex h-full flex-col overflow-hidden">
+    // Accentkleur van de school zelf (het algemene thema leidt hem soms af van de hoofdkleur).
+    <div className="relative flex h-full flex-col overflow-hidden" style={school ? ({ "--accent": school.accent === school.thema ? school.balk : school.accent } as React.CSSProperties) : undefined}>
       <div className="flex shrink-0 flex-col items-center px-4 pt-[clamp(6px,2.5cqh,40px)]">
         <p className="text-[clamp(0.75rem,min(3cqi,4.5cqh),2.2rem)] font-semibold uppercase tracking-[0.2em] text-accent">Gefeliciteerd</p>
         <input value={data.naam ?? ""} onChange={(e) => update({ naam: e.target.value })} placeholder="Naam" aria-label="Naam jarige"
