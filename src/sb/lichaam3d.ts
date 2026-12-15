@@ -121,7 +121,9 @@ export class Lichaam3D {
   private pickTarget: THREE_NS.WebGLRenderTarget;
   private aangeraakt = false;
   /** Ruimte (px) die de knoppenbalken boven en onder innemen. */
-  marges = { boven: 0, onder: 0 };
+  marges = { boven: 0, onder: 0, links: 0 };
+  /** Beeld zoveel px naar rechts schuiven (ruimte voor het menu links), zonder het draaipunt te verplaatsen. */
+  private schuifX = 0;
   private selSterkte = { value: 0.55 };
   private vuil = true;
   private raf = 0;
@@ -258,8 +260,16 @@ export class Lichaam3D {
     this.renderer.domElement.style.width = "100%";
     this.renderer.domElement.style.height = "100%";
     this.camera.aspect = w / h;
-    this.camera.updateProjectionMatrix();
+    this.zetOffset();
     this.vuil = true;
+  }
+
+  private zetOffset() {
+    const w = Math.max(1, this.el.clientWidth),
+      h = Math.max(1, this.el.clientHeight);
+    if (this.schuifX) this.camera.setViewOffset(w, h, -this.schuifX, 0, w, h);
+    else this.camera.clearViewOffset();
+    this.camera.updateProjectionMatrix();
   }
 
   private materiaal(doorzichtig: boolean, opacity: number) {
@@ -480,8 +490,16 @@ export class Lichaam3D {
     // Alleen de vrije strook tussen knoppen boven en onder telt als beeld.
     const h = Math.max(1, this.el.clientHeight);
     const vrij = Math.max(0.35, (h - this.marges.boven - this.marges.onder) / h);
+    const w = Math.max(1, this.el.clientWidth);
+    const links = Math.min(this.marges.links, w * 0.5);
+    const vrijB = (w - links) / w;
+    this.schuifX = links / 2;
+    this.zetOffset();
     const afstand =
-      Math.max(hoog / (Math.tan(fov) * vrij), breed / (Math.tan(fov) * this.camera.aspect)) *
+      Math.max(
+        hoog / (Math.tan(fov) * vrij),
+        breed / (Math.tan(fov) * this.camera.aspect * vrijB),
+      ) *
         ruimte +
       Math.max(maat.x, maat.z) / 2;
     // Doel iets verschuiven zodat het model midden in die vrije strook staat.
@@ -571,7 +589,8 @@ export class Lichaam3D {
 
   private kiesPas(x: number, y: number, n: number, w: number, h: number, dpr: number): number {
     const r = this.renderer;
-    this.camera.setViewOffset(w * dpr, h * dpr, x * dpr - n / 2, y * dpr - n / 2, n, n);
+    const sx = (x - this.schuifX) * dpr;
+    this.camera.setViewOffset(w * dpr, h * dpr, sx - n / 2, y * dpr - n / 2, n, n);
     this.scene.overrideMaterial = this.pickMat;
     const oudeKleur = r.getClearAlpha();
     r.setClearColor(0x000000, 0);
@@ -581,7 +600,7 @@ export class Lichaam3D {
     r.setRenderTarget(null);
     r.setClearColor(0x000000, oudeKleur);
     this.scene.overrideMaterial = null;
-    this.camera.clearViewOffset();
+    this.zetOffset();
     const px = new Uint8Array(n * n * 4);
     r.readRenderTargetPixels(this.pickTarget, 0, 0, n, n, px);
     let best = -1,

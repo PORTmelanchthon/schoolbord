@@ -40,6 +40,9 @@ test("Menselijk lichaam opent met stelselknoppen en laadt het model", async ({ p
   // Eerst luisteren, dan klikken: het model kan sneller binnen zijn dan de knoppen zichtbaar worden.
   const skelet = page.waitForResponse((r) => r.url().includes("anatomie/skelet.bin.gz"));
   await page.getByRole("button", { name: /Menselijk lichaam/ }).first().click();
+  // Op smalle schermen staat het menu dicht.
+  const menu = page.getByRole("button", { name: "Menu openen" });
+  if (await menu.isVisible().catch(() => false)) await menu.click();
   await expect(page.getByRole("button", { name: "Skelet" })).toBeVisible();
   await expect(page.getByPlaceholder("Zoek orgaan")).toBeVisible();
   await skelet;
@@ -47,6 +50,7 @@ test("Menselijk lichaam opent met stelselknoppen en laadt het model", async ({ p
   await page.getByRole("button", { name: "Vrouw", exact: true }).click();
   await vrouw;
   await expect(page.getByRole("button", { name: "Voortplanting" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Zwangerschap" })).toHaveCount(0);
   expect(kapot, kapot.join("\n")).toEqual([]);
 });
 

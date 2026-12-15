@@ -1,5 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Eye, Minus, Plus, RotateCw, Search, X } from "lucide-react";
+import {
+  Check,
+  Eye,
+  Minus,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Plus,
+  RotateCw,
+  Search,
+  X,
+} from "lucide-react";
 import type { WidgetProps } from "../registry";
 import { ONTBREKEND, ONTBREKEND_VROUW, STELSELS, deelKleur, uitlegVoor } from "../data/lichaam";
 import {
@@ -28,12 +38,21 @@ export const lichaamDefaults = () => ({
   draai: false,
 });
 
+/** Lichte kleur (zoals botwit)? Dan een donker vinkje, anders valt het weg. */
+const isLicht = (hex: string) => {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return false;
+  const n = parseInt(m[1]!, 16);
+  return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 190;
+};
+
 const sleutel = (d: Pick<Deel, "stelsel" | "o">) => `${d.stelsel}:${d.o}`;
 
 export function Lichaam({ data, update }: WidgetProps) {
   const host = useRef<HTMLDivElement>(null);
   const label = useRef<HTMLDivElement>(null);
-  const boven = useRef<HTMLDivElement>(null);
+  const boven = useRef<HTMLButtonElement>(null);
+  const paneel = useRef<HTMLDivElement>(null);
   const onder = useRef<HTMLDivElement>(null);
   const viewer = useRef<Lichaam3D | null>(null);
   const [index, setIndex] = useState<AnatomieIndex | null>(null);
@@ -42,6 +61,11 @@ export function Lichaam({ data, update }: WidgetProps) {
   const [zoek, setZoek] = useState("");
   const [zoekOpen, setZoekOpen] = useState(false);
   const [uitLokaal, setUitLokaal] = useState<number | null>(null);
+  // Menu links: op brede vakken standaard open, op smalle (telefoon) dicht en als overlay.
+  const [menuOpen, setMenuOpen] = useState<boolean | null>(null);
+  const [smal, setSmal] = useState(true);
+  const [maat, setMaat] = useState({ w: 0, h: 0 });
+  const [onderH, setOnderH] = useState(70);
 
   const stelsels: string[] = Array.isArray(data.stelsels) ? data.stelsels : [];
   const orgaan: string | null = typeof data.orgaan === "string" ? data.orgaan : null;
@@ -161,22 +185,61 @@ export function Lichaam({ data, update }: WidgetProps) {
     return () => clearTimeout(t);
   }, [opgeslagenUit]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Knoppenbalken meten, zodat het model ertussen past
+  // Maat volgen. Smal of laag (telefoon) = menu als overlay en standaard dicht.
+  // Zolang de docent het menu niet zelf open/dicht zet, volgt het de maat.
+  const handmatig = useRef(false);
+  useEffect(() => {
+    const el = host.current;
+    if (!el) return;
+    const meet = () => {
+      const w = el.clientWidth,
+        h = el.clientHeight;
+      if (!w || !h) return;
+      setMaat({ w, h });
+      const isSmal = w < 600 || h < 420 || window.innerWidth < 700;
+      setSmal(isSmal);
+      if (!handmatig.current) setMenuOpen(!isSmal);
+    };
+    meet();
+    const ro = new ResizeObserver(meet);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const zetMenu = (o: boolean) => {
+    handmatig.current = true;
+    setMenuOpen(o);
+  };
+  const open = menuOpen === true;
+
+  // Menu en knoppenbalk meten, zodat het model in de vrije ruimte past
   useEffect(() => {
     const v = viewer.current;
-    if (!v || !boven.current || !onder.current) return;
+    if (!v || !onder.current) return;
     const meet = () => {
+      const oh = onder.current?.offsetHeight ?? 0;
+      setOnderH(oh);
       v.marges = {
-        boven: (boven.current?.offsetHeight ?? 0) + 12,
-        onder: (onder.current?.offsetHeight ?? 0) + 12,
+        boven: open && !smal ? 12 : (boven.current?.offsetHeight ?? 0) + 20,
+        onder: oh + 12,
+        links: open && !smal ? (paneel.current?.offsetWidth ?? 0) + 16 : 0,
       };
     };
     meet();
     const ro = new ResizeObserver(meet);
-    ro.observe(boven.current);
     ro.observe(onder.current);
+    if (paneel.current) ro.observe(paneel.current);
+    if (boven.current) ro.observe(boven.current);
     return () => ro.disconnect();
-  }, [viewer.current]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [viewer.current, open, smal]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Menu open/dicht: camera opnieuw passend maken
+  const vorigOpen = useRef(open);
+  useEffect(() => {
+    if (vorigOpen.current === open) return;
+    vorigOpen.current = open;
+    const t = setTimeout(() => viewer.current?.pas(alleen ? gekozen : undefined), 30);
+    return () => clearTimeout(t);
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Bij "Alleen dit" inzoomen op het orgaan, bij terug weer op alles
   const vorigAlleen = useRef(alleen);
@@ -255,6 +318,22 @@ export function Lichaam({ data, update }: WidgetProps) {
     setUitLokaal(null);
   };
 
+  const zichtbareStelsels = STELSELS.filter((s) =>
+    index ? index.stelsels.some((x) => x.id === s.id) : true,
+  );
+  // Menu-indeling: regels van 36-48 px; past dat niet onder elkaar, dan in 2 of 3 kolommen.
+  const beschikbaar = smal ? maat.h - 16 : maat.h - onderH - 24;
+  const ruim = beschikbaar >= 500;
+  const laag = beschikbaar < 300;
+  const vast = (laag ? 60 : 112) + (ruim ? 104 : model === "vrouw" ? 26 : 0);
+  const kolommen = Math.min(
+    3,
+    Math.max(
+      1,
+      Math.ceil(zichtbareStelsels.length / Math.max(1, Math.floor((beschikbaar - vast) / 38))),
+    ),
+  );
+  const rijen = Math.ceil(zichtbareStelsels.length / kolommen);
   const stelselNaam = (id: string) => STELSELS.find((s) => s.id === id)?.naam ?? id;
   const keuze = orgaan && gekozen.length ? index!.delen[gekozen[0]!]! : null;
   const titel = keuze?.o ?? "";
@@ -292,165 +371,238 @@ export function Lichaam({ data, update }: WidgetProps) {
         <div className="absolute left-0 top-0 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-background bg-foreground shadow" />
       </div>
 
-      {/* Stelsels */}
-      <div
-        ref={boven}
-        className="pointer-events-none absolute inset-x-2 top-2 flex items-start gap-2"
-      >
-        <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
-          <div className="sb-tool-scroll pointer-events-auto flex min-w-0 max-w-full flex-wrap gap-1.5 @max-[600px]:flex-nowrap @max-[600px]:overflow-x-auto @max-[600px]:pb-1">
-            {STELSELS.filter((s) =>
-              index ? index.stelsels.some((x) => x.id === s.id) : s.id !== "zwangerschap",
-            ).map((s) => {
+      {/* Menu links: model, zoeken en stelsels */}
+      {!open && (
+        <button
+          ref={boven}
+          onClick={() => zetMenu(true)}
+          className="absolute left-2 top-2 z-20 flex items-center gap-2 rounded-full border bg-card/95 px-4 font-semibold shadow-sm !min-h-0"
+          style={{ height: "clamp(42px, 5.6cqmin, 56px)", fontSize: "clamp(13px, 2cqmin, 20px)" }}
+          aria-label="Menu openen"
+        >
+          <PanelLeftOpen className="h-[1.1em] w-[1.1em]" />
+          Menu
+          <span className="text-muted-foreground" style={{ fontSize: "0.85em" }}>
+            {model === "vrouw" ? "Vrouw" : "Man"} · {stelsels.length} aan
+          </span>
+        </button>
+      )}
+      {open && (
+        <div
+          ref={paneel}
+          className={cn(
+            "absolute left-2 top-2 flex flex-col gap-1.5 rounded-2xl border bg-card/95 p-1.5 shadow-md",
+            smal ? "z-30" : "z-10",
+          )}
+          style={{
+            width:
+              kolommen === 1
+                ? "clamp(210px, 24cqw, 380px)"
+                : `min(calc(100% - 16px), ${kolommen * 220}px)`,
+            bottom: smal ? 8 : onderH + 16,
+            fontSize: "clamp(13px, 1.9cqmin, 20px)",
+          }}
+        >
+          <div className={cn("flex gap-1.5", laag ? "flex-row items-center" : "flex-col")}>
+            <div className={cn("flex items-center gap-1", laag && "w-1/2")}>
+              <div
+                className="flex flex-1 items-center gap-0.5 rounded-full bg-muted p-0.5"
+                role="group"
+                aria-label="Man of vrouw"
+              >
+                {(["man", "vrouw"] as Model[]).map((m) => (
+                  <button
+                    key={m}
+                    onClick={() => {
+                      if (m !== model)
+                        update({
+                          model: m,
+                          stelsels: [...STANDAARD[m]],
+                          orgaan: null,
+                          deel: null,
+                          alleen: false,
+                        });
+                    }}
+                    aria-pressed={model === m}
+                    className={cn(
+                      "flex-1 rounded-full font-semibold !min-h-0",
+                      model === m
+                        ? "bg-primary text-primary-foreground shadow-sm"
+                        : "hover:bg-card",
+                    )}
+                    style={{ height: "clamp(38px, 4.6cqmin, 48px)" }}
+                  >
+                    {m === "man" ? "Man" : "Vrouw"}
+                  </button>
+                ))}
+              </div>
+              <button
+                onClick={() => zetMenu(false)}
+                aria-label="Menu inklappen"
+                title="Menu inklappen"
+                className="grid shrink-0 place-items-center rounded-full hover:bg-muted !min-h-0"
+                style={{
+                  height: "clamp(42px, 4.6cqmin, 48px)",
+                  width: "clamp(42px, 4.6cqmin, 48px)",
+                }}
+              >
+                <PanelLeftClose className="h-[1.1em] w-[1.1em]" />
+              </button>
+            </div>
+
+            <div className={cn("relative", laag && "min-w-0 flex-1")}>
+              <label
+                className="flex items-center gap-1.5 rounded-full border bg-card px-3"
+                style={{ height: "clamp(40px, 4.8cqmin, 50px)" }}
+              >
+                <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
+                <input
+                  value={zoek}
+                  onChange={(e) => {
+                    setZoek(e.target.value);
+                    setZoekOpen(true);
+                  }}
+                  onFocus={() => setZoekOpen(true)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && treffers[0]) kiesOrgaan(treffers[0].k);
+                    if (e.key === "Escape") {
+                      setZoek("");
+                      setZoekOpen(false);
+                    }
+                  }}
+                  placeholder="Zoek orgaan"
+                  aria-label="Zoek een orgaan of bot"
+                  className="w-full min-w-0 bg-transparent outline-none"
+                />
+              </label>
+              {zoekOpen && (treffers.length > 0 || ontbreekt.length > 0) && (
+                <div
+                  className="absolute left-0 top-full z-20 mt-1 overflow-hidden rounded-xl border bg-card shadow-lg"
+                  style={{ width: "max(100%, 18rem)", fontSize: "0.92em" }}
+                >
+                  {treffers.map((t) => (
+                    <button
+                      key={t.k}
+                      onClick={() => kiesOrgaan(t.k)}
+                      className="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left hover:bg-muted"
+                    >
+                      <span
+                        className="h-2.5 w-2.5 shrink-0 rounded-full"
+                        style={{ background: deelKleur(t.s, t.o) }}
+                      />
+                      <span className="font-semibold">{t.o}</span>
+                      <span
+                        className="ml-auto truncate text-muted-foreground"
+                        style={{ fontSize: "0.8em" }}
+                      >
+                        {stelselNaam(t.s)}
+                      </span>
+                    </button>
+                  ))}
+                  {ontbreekt.map(([k, t]) => (
+                    <div
+                      key={k}
+                      className="border-t px-3 py-2 leading-snug text-muted-foreground"
+                      style={{ fontSize: "0.9em" }}
+                    >
+                      <span className="font-semibold text-foreground">{k}</span>: {t}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div
+            className="grid min-h-0 flex-1 content-start gap-x-1 overflow-y-auto"
+            style={{
+              gridTemplateColumns: `repeat(${kolommen}, minmax(0, 1fr))`,
+              gridTemplateRows: `repeat(${rijen}, minmax(36px, 48px))`,
+              gridAutoFlow: "column",
+            }}
+            role="group"
+            aria-label="Stelsels"
+          >
+            {zichtbareStelsels.map((s) => {
               const aan = stelsels.includes(s.id);
+              const kleur =
+                s.id === "bloedvaten" ? "linear-gradient(90deg,#C8423A 50%,#3E6FB0 50%)" : s.kleur;
               return (
                 <button
                   key={s.id}
                   onClick={() => zetStelsel(s.id)}
                   aria-pressed={aan}
                   className={cn(
-                    "flex items-center gap-1.5 rounded-full border px-2.5 font-semibold shadow-sm transition !min-h-0",
-                    aan
-                      ? "border-transparent bg-card text-foreground ring-2 ring-primary/70"
-                      : "border-border/70 bg-card/80 text-muted-foreground hover:bg-card",
+                    "flex items-center gap-2.5 rounded-lg px-2 text-left font-semibold transition hover:bg-muted",
+                    !aan && "text-muted-foreground",
+                    laden.has(s.id) && "animate-pulse",
                   )}
-                  style={{
-                    fontSize: "clamp(12px, 2.1cqmin, 22px)",
-                    height: "clamp(42px, 5.6cqmin, 56px)",
-                  }}
+                  style={{ minHeight: 0 }}
                 >
                   <span
-                    className={cn(
-                      "h-3 w-3 shrink-0 rounded-full",
-                      laden.has(s.id) && "animate-pulse",
-                    )}
+                    className="grid shrink-0 place-items-center rounded-md border-2"
                     style={{
-                      background:
-                        s.id === "bloedvaten"
-                          ? "linear-gradient(90deg,#C8423A 50%,#3E6FB0 50%)"
-                          : s.kleur,
-                      opacity: aan ? 1 : 0.45,
+                      width: "1.25em",
+                      height: "1.25em",
+                      background: aan ? kleur : "transparent",
+                      borderColor: aan ? "rgba(0,0,0,0.18)" : "#B8BFC8",
                     }}
-                  />
-                  {s.naam}
+                  >
+                    {aan && (
+                      <Check
+                        className="h-[0.9em] w-[0.9em]"
+                        style={{ color: isLicht(s.kleur) ? "#3B342C" : "#fff" }}
+                        strokeWidth={3.5}
+                      />
+                    )}
+                  </span>
+                  <span className="truncate">{s.naam}</span>
                 </button>
               );
             })}
           </div>
-          {model === "vrouw" && (
+
+          {ruim && (
+            <div className="flex gap-1" style={{ fontSize: "0.85em" }}>
+              <button
+                onClick={() => update({ stelsels: zichtbareStelsels.map((s) => s.id) })}
+                className="flex-1 rounded-full border font-semibold hover:bg-muted !min-h-0"
+                style={{ height: 36 }}
+              >
+                Alles aan
+              </button>
+              <button
+                onClick={() => update({ stelsels: [...STANDAARD[model]] })}
+                className="flex-1 rounded-full border font-semibold hover:bg-muted !min-h-0"
+                style={{ height: 36 }}
+              >
+                Standaard
+              </button>
+            </div>
+          )}
+
+          {model === "vrouw" && !ruim && (
+            <p className="truncate px-1 text-amber-900" style={{ fontSize: "0.75em" }}>
+              Zonder schedel, ribben, armen en maag
+            </p>
+          )}
+          {model === "vrouw" && ruim && (
             <p
-              className="rounded-full bg-amber-50/95 px-3 py-1 leading-snug text-amber-900 shadow-sm"
-              style={{ fontSize: "clamp(12px, 1.8cqmin, 18px)" }}
+              className="rounded-lg bg-amber-50 px-2 py-1 leading-snug text-amber-900"
+              style={{ fontSize: "0.78em" }}
             >
-              <span className="@max-[600px]:hidden">
-                Dit model toont vooral de organen in borst, buik en bekken. Onder andere schedel,
-                ribben, armen, maag en schildklier zitten alleen in Man.
-              </span>
-              <span className="hidden @max-[600px]:inline">
-                Zonder schedel, ribben, armen en maag
-              </span>
+              Vooral organen in borst, buik en bekken. Onder andere schedel, ribben, armen, maag en
+              schildklier zitten alleen in Man.
             </p>
           )}
         </div>
-        <div className="pointer-events-auto relative shrink-0">
-          <label
-            className="flex items-center gap-1.5 rounded-full border bg-card/95 px-3 shadow-sm"
-            style={{ height: "clamp(42px, 5.6cqmin, 56px)" }}
-          >
-            <Search className="h-4 w-4 text-muted-foreground" />
-            <input
-              value={zoek}
-              onChange={(e) => {
-                setZoek(e.target.value);
-                setZoekOpen(true);
-              }}
-              onFocus={() => setZoekOpen(true)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && treffers[0]) kiesOrgaan(treffers[0].k);
-                if (e.key === "Escape") {
-                  setZoek("");
-                  setZoekOpen(false);
-                }
-              }}
-              placeholder="Zoek orgaan"
-              aria-label="Zoek een orgaan of bot"
-              className="w-[min(22cqw,220px)] min-w-[90px] bg-transparent outline-none @max-[600px]:min-w-[60px]"
-              style={{ fontSize: "clamp(12px, 2.1cqmin, 22px)" }}
-            />
-          </label>
-          {zoekOpen && (treffers.length > 0 || ontbreekt.length > 0) && (
-            <div
-              className="absolute right-0 top-full z-10 mt-1 w-72 overflow-hidden rounded-xl border bg-card shadow-lg"
-              style={{ fontSize: "clamp(13px, 1.9cqmin, 18px)" }}
-            >
-              {treffers.map((t) => (
-                <button
-                  key={t.k}
-                  onClick={() => kiesOrgaan(t.k)}
-                  className="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left hover:bg-muted"
-                >
-                  <span
-                    className="h-2.5 w-2.5 shrink-0 rounded-full"
-                    style={{ background: deelKleur(t.s, t.o) }}
-                  />
-                  <span className="font-semibold">{t.o}</span>
-                  <span
-                    className="ml-auto truncate text-muted-foreground"
-                    style={{ fontSize: "0.8em" }}
-                  >
-                    {stelselNaam(t.s)}
-                  </span>
-                </button>
-              ))}
-              {ontbreekt.map(([k, t]) => (
-                <div
-                  key={k}
-                  className="border-t px-3 py-2 leading-snug text-muted-foreground"
-                  style={{ fontSize: "0.9em" }}
-                >
-                  <span className="font-semibold text-foreground">{k}</span>: {t}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
+      )}
 
       {/* Bediening onder */}
       <div
         ref={onder}
         className="pointer-events-none absolute inset-x-2 bottom-2 flex flex-wrap items-end gap-2"
       >
-        <div
-          className="pointer-events-auto flex items-center gap-1 rounded-full border bg-card/95 p-1 shadow-sm"
-          style={{ fontSize: "clamp(12px, 2cqmin, 20px)" }}
-          role="group"
-          aria-label="Man of vrouw"
-        >
-          {(["man", "vrouw"] as Model[]).map((m) => (
-            <button
-              key={m}
-              onClick={() => {
-                if (m !== model)
-                  update({
-                    model: m,
-                    stelsels: [...STANDAARD[m]],
-                    orgaan: null,
-                    deel: null,
-                    alleen: false,
-                  });
-              }}
-              aria-pressed={model === m}
-              className={cn(
-                "rounded-full px-3 font-semibold !min-h-0",
-                model === m ? "bg-primary text-primary-foreground" : "hover:bg-muted",
-              )}
-              style={{ height: "clamp(42px, 5cqmin, 52px)" }}
-            >
-              {m === "man" ? "Man" : "Vrouw"}
-            </button>
-          ))}
-        </div>
         <div
           className="pointer-events-auto flex items-center gap-1 rounded-full border bg-card/95 p-1 shadow-sm"
           style={{ fontSize: "clamp(12px, 2cqmin, 20px)" }}
@@ -555,7 +707,7 @@ export function Lichaam({ data, update }: WidgetProps) {
         <div
           className="sb-lichaam-info absolute right-2 @max-[600px]:left-2 @max-[600px]:!w-auto flex flex-col gap-2 rounded-2xl border bg-card/95 p-3 shadow-lg"
           style={{
-            top: "clamp(44px, 8cqmin, 70px)",
+            top: smal ? "clamp(58px, 9cqmin, 70px)" : 8,
             width: "clamp(220px, 34cqw, 460px)",
             maxHeight: "calc(100% - clamp(110px, 20cqmin, 170px))",
             fontSize: "clamp(13px, 2.2cqmin, 22px)",
