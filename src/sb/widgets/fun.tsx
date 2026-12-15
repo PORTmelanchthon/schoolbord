@@ -3,6 +3,8 @@ import { Minus, PartyPopper, Plus, RotateCcw } from "lucide-react";
 import type { WidgetProps } from "../registry";
 import { playSound } from "../audio";
 import { cn } from "@/lib/utils";
+import { useBoard } from "../store";
+import { DEFAULT_SCHOOL, findSchool } from "../scholen";
 
 export const WERKHOUDING = [
   { id: "stil", emoji: "🤫", label: "Stilte", sub: "Iedereen werkt in stilte", kleur: "#E5484D" },
@@ -84,8 +86,48 @@ function Laag({ cx, top, bodem, rx, ry, kleur, id, druppels }: { cx: number; top
   );
 }
 
+/** Schoollogo als plaatje op de voorkant van de taart, mee gebogen met de ronding (in smalle stroken). */
+function LogoPlaat({ id, src, achter, cx, cy, rx, ry, breed, hoog }: { id: string; src: string; achter: string; cx: number; cy: number; rx: number; ry: number; breed: number; hoog: number }) {
+  const n = 36;
+  // Plek op de cilinder voor een punt u (afstand vanaf het midden langs de ronding).
+  const px = (u: number) => cx + rx * Math.sin(u / rx);
+  const py = (u: number, y: number) => y + ry * (Math.cos(u / rx) - 1);
+  const rand = Array.from({ length: n + 1 }, (_, k) => -breed / 2 + (breed * k) / n);
+  const vorm = `M${rand.map((u) => `${px(u).toFixed(2)} ${py(u, cy - hoog / 2).toFixed(2)}`).join(" L")} L${[...rand].reverse().map((u) => `${px(u).toFixed(2)} ${py(u, cy + hoog / 2).toFixed(2)}`).join(" L")} Z`;
+  const l = px(-breed / 2), r = px(breed / 2);
+  return (
+    <g data-logo="">
+      <defs>
+        <clipPath id={`${id}-vorm`}><path d={vorm} /></clipPath>
+        {rand.slice(0, n).map((u0, k) => <clipPath key={k} id={`${id}-s${k}`}><rect x={cx + u0 - 0.4} y={cy - hoog} width={breed / n + 0.8} height={hoog * 2} /></clipPath>)}
+        <linearGradient id={`${id}-licht`} gradientUnits="userSpaceOnUse" x1={l} x2={r}>
+          <stop offset="0" stopColor="black" stopOpacity="0.4" /><stop offset="0.3" stopColor="black" stopOpacity="0.05" />
+          <stop offset="0.45" stopColor="white" stopOpacity="0.12" /><stop offset="0.7" stopColor="black" stopOpacity="0.05" /><stop offset="1" stopColor="black" stopOpacity="0.4" />
+        </linearGradient>
+      </defs>
+      <path d={vorm} style={{ fill: achter }} />
+      <g clipPath={`url(#${id}-vorm)`}>
+        {rand.slice(0, n).map((u0, k) => {
+          const u1 = u0 + breed / n, um = (u0 + u1) / 2;
+          const sx = (px(u1) - px(u0)) / (u1 - u0);
+          return (
+            <g key={k} transform={`translate(${px(u0)} ${py(um, 0)}) scale(${sx} 1) translate(${-(cx + u0)} 0)`}>
+              <image href={src} clipPath={`url(#${id}-s${k})`} x={cx - breed / 2 + 4} y={cy - hoog / 2 + 3} width={breed - 8} height={hoog - 6} preserveAspectRatio="xMidYMid meet" />
+            </g>
+          );
+        })}
+      </g>
+      <path d={vorm} fill={`url(#${id}-licht)`} stroke="#FFFCF6" strokeWidth="2" strokeLinejoin="round" />
+    </g>
+  );
+}
+
 export function Verjaardag({ data, update }: WidgetProps) {
   const id = useId().replace(/:/g, "");
+  const instellingen = useBoard((st) => st.settings);
+  const schoolId = instellingen.school ?? (instellingen.logo ? "eigen" : DEFAULT_SCHOOL);
+  const school = findSchool(schoolId);
+  const logo = school ? school.logo : schoolId === "eigen" ? instellingen.logo : null;
   const leeftijd = Math.min(999, Math.max(1, Math.round(Number(data.leeftijd)) || 13));
   const cijfers = String(leeftijd).split("");
   const uit: number[] = Array.isArray(data.uit) ? data.uit : [];
@@ -125,6 +167,7 @@ export function Verjaardag({ data, update }: WidgetProps) {
           <ellipse cx="150" cy="246" rx="138" ry="20" fill="#A9B2C0" />
           <ellipse cx="150" cy="241" rx="138" ry="20" fill={`url(#${id}-bord)`} />
           <Laag id={`${id}-o`} cx={150} top={160} bodem={236} rx={112} ry={20} kleur="var(--primary)" druppels={[0.08, 0.22, 0.37, 0.55, 0.7, 0.86]} />
+          {logo && <LogoPlaat id={`${id}-l`} src={logo} achter={school?.balk ?? "var(--primary)"} cx={150} cy={219} rx={112} ry={20} breed={150} hoog={36} />}
           <Laag id={`${id}-b`} cx={150} top={voet} bodem={164} rx={78} ry={14} kleur="var(--accent)" druppels={[0.12, 0.33, 0.52, 0.74, 0.9]} />
           {cijfers.map((c, i) => {
             const x = 150 + (i - (cijfers.length - 1) / 2) * slot;
