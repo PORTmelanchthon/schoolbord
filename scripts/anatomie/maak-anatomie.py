@@ -394,9 +394,8 @@ def main():
     onvertaald = []
     for p in atlas["parts"]:
         if p["system"] == "pregnancy":
-            n = p["name"].lower()
-            orgaan = "Vruchtvlies" if "amnion" in n else "Navelstreng" if "umbilical" in n else "Placenta"
-            per["zwangerschap"].append((p, orgaan, None, ""))
+            # Placenta/vruchtvlies zijn een los referentieorgaan dat vóór de (niet-zwangere) buik
+            # zweeft. Zonder kind en buiten het lichaam verwart dat leerlingen: weglaten.
             continue
         orgaan, detail, stelsel, zijde = vertaal(p["name"])
         stelsel = stelsel or BRON_STELSEL[p["system"]]

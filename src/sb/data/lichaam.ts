@@ -90,13 +90,6 @@ export const STELSELS: StelselInfo[] = [
     kleur: "#E8BFA2",
     uitleg: "De huid beschermt het lichaam en helpt de temperatuur te regelen.",
   },
-  {
-    id: "zwangerschap",
-    naam: "Zwangerschap",
-    kleur: "#C98BA0",
-    uitleg:
-      "Placenta, navelstreng en vruchtvlies van een zwangerschap. Het kind zelf zit niet in dit model.",
-  },
 ];
 
 /** Eigen kleur voor organen die je in de les naast elkaar wilt kunnen onderscheiden. */
@@ -144,9 +137,6 @@ export const ORGAAN_KLEUR: Record<string, string> = {
   Hersenvliezen: "#D9C7B8",
   Kniegewricht: "#DCE6E1",
   Botweefsel: "#E6DCC3",
-  Placenta: "#A8485A",
-  Navelstreng: "#C9C2E0",
-  Vruchtvlies: "#BFD8E6",
   Achillespees: "#E9E4D6",
   "Band of pees": "#DCE6E1",
 };
@@ -362,10 +352,6 @@ Object.assign(UITLEG, {
     "Scharniergewricht tussen dijbeen en scheenbeen. Kruisbanden en zijbanden houden het stabiel, de menisci vangen schokken op.",
   Botweefsel:
     "Bot bestaat uit compact botweefsel aan de buitenkant en sponsachtig botweefsel aan de binnenkant.",
-  Placenta:
-    "Hier wisselen het bloed van moeder en kind stoffen uit, zonder dat het bloed zich mengt: zuurstof en voedingsstoffen naar het kind, afvalstoffen naar de moeder.",
-  Navelstreng: "Verbindt het kind met de placenta. Twee slagaders en één ader lopen erdoorheen.",
-  Vruchtvlies: "Vlies rond het kind, gevuld met vruchtwater dat het kind beschermt tegen stoten. Het kind zelf zit niet in dit model, daarom zie je hier alleen de lege zak.",
 } satisfies Record<string, string>);
 
 export const SPIER_UITLEG =
