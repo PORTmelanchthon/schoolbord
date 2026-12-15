@@ -362,6 +362,7 @@ html {font-size:16px;letter-spacing:0}
 .sb-widget-body :is(.text-xs,.text-sm,.text-base) {font-size:clamp(14px,2cqi,26px)}
 .sb-widget-body button:not(.sb-traffic-lamp):not(.sb-wh-knop) {font-size:clamp(14px,min(2cqi,3cqh),26px)}
 .sb-widget-body input,.sb-widget-body textarea {font-size:clamp(16px,2cqi,28px)}
+.sb-widget-body .sb-vj-naam {font-size:clamp(1.6rem,min(10cqi,15cqh),9rem)}
 .ak-widget>p{font-size:12px}
 .ak-layer-panel {left:12px;top:12px;width:min(320px,calc(100% - 24px));max-height:calc(100% - 24px);overflow-x:hidden;scrollbar-width:thin;font-size:14px}
 @container (max-width:600px){.ak-layer-panel {left:0;right:0;top:auto;bottom:0;width:100%;max-height:none;border-radius:8px 8px 0 0;padding-bottom:60px}.ak-layer-panel label{display:inline-flex;width:50%;vertical-align:top}}
@@ -571,3 +572,11 @@ button.sb-chip:hover { background: color-mix(in oklab, var(--muted) 70%, var(--c
 @media (min-width: 621px) { .sb-kopbalk .sb-logo-vlak { width: 15rem; min-width: 0; } }
 .sb-kopbalk .sb-logo-vlak { justify-content: center; }
 @media (max-width: 620px) { .sb-kopbalk .sb-logo-vlak { width: 9rem; } }
+/* Verjaardag: levendig vlammetje (flakkeren + wiegen) en zacht pulserende gloed */
+@keyframes sb-vlam { 0%,100% { transform: scale(1,1) rotate(-3deg) } 25% { transform: scale(0.94,1.08) rotate(2deg) } 50% { transform: scale(1.05,0.95) rotate(4deg) } 75% { transform: scale(0.97,1.05) rotate(-1deg) } }
+.sb-vlam { animation: sb-vlam 0.9s ease-in-out infinite; }
+@keyframes sb-gloed { 0%,100% { opacity: .85 } 50% { opacity: .55 } }
+.sb-gloed { animation: sb-gloed 1.3s ease-in-out infinite; }
+@keyframes sb-rook { from { opacity: .8; transform: translateY(0) } to { opacity: 0; transform: translateY(-10px) } }
+.sb-rook { animation: sb-rook 2.5s ease-out forwards; }
+@media (prefers-reduced-motion: reduce) { .sb-vlam, .sb-gloed { animation: none } }
