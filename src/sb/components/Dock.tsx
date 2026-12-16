@@ -54,7 +54,13 @@ export function Dock() {
   /* Eenvoudig houden (wens persoon 16 dec): op het bord alleen het plusje. Tekenen (links) en Rangschikken (rechts)
      zitten bovenin het widgetmenu. Tijdens het tekenen ligt de tekenbalk in één rij midden onder, met "Klaar" om te stoppen;
      de menubalk maakt daar dan plaats voor. */
-  const tekenbalk = (
+  const tekenbalk = opzij ? (
+    /* Vaste zijbalk: daar loopt het bord door tot onderaan, dus de tekenbalk staat dan staand in de zijstrook (de zijbalk wijkt) */
+    <div className={cn("sb-dock-teken fixed z-[60] w-[84px] overflow-visible rounded-2xl border bg-card/95 shadow-[var(--sb-shadow)] backdrop-blur-xl", opzij === "links" ? "left-2" : "right-2", !drawing && "hidden")}
+      style={{ top: HEADER_H + 4 }}>
+      <div id="sb-draw-tools" />
+    </div>
+  ) : (
     /* Tekenbalk: los en verschuifbaar met de greep, zodat hij niet over je werk blijft liggen. */
     <div ref={tekenPos.ref} className={cn("sb-dock-teken fixed left-1/2 z-[60] flex -translate-x-1/2 items-stretch rounded-2xl border bg-card/95 shadow-[var(--sb-shadow)] backdrop-blur-xl", !drawing && "hidden")}
       style={{ width: "min(1140px, calc((100vw/var(--sb-zoom,1)) - 16px))", bottom: "calc(env(safe-area-inset-bottom) + 8px)", ...tekenPos.style }}>
@@ -150,7 +156,7 @@ export function Dock() {
     return (
       <>
         {/* Verticale menubalk tegen de rand: het bord houdt de volle hoogte. */}
-        <nav aria-label="Menubalk" className={cn("sb-dock sb-dock-opzij fixed z-[60] sb-dock-kolom flex w-[84px] flex-col items-center gap-1 rounded-2xl border bg-card/95 p-1.5 shadow-[var(--sb-shadow)] backdrop-blur-xl", opzij === "links" ? "left-2" : "right-2")}
+        <nav aria-label="Menubalk" className={cn("sb-dock sb-dock-opzij fixed z-[60] sb-dock-kolom flex w-[84px] flex-col items-center gap-1 rounded-2xl border bg-card/95 p-1.5 shadow-[var(--sb-shadow)] backdrop-blur-xl", opzij === "links" ? "left-2" : "right-2", drawing && "hidden")}
           style={{ top: HEADER_H + 4 }}>
           <DockBtn ref={btnRef} active={menu} onClick={() => setMenu((m) => !m)} icon={LayoutGrid} label="Widgets" badge={tab.widgets.length} />
           <DockBtn onClick={arrangeAll} icon={WandSparkles} label="Rangschikken" />
@@ -313,8 +319,7 @@ function Zweefbalk({ items }: { items: MenuItem[] }) {
       }}
       onClickCapture={(e) => { if (negeerKlik.current) { e.stopPropagation(); e.preventDefault(); } }}
       // Chromium met CSS-zoom (4K) stuurt een tik soms naar de balk zelf in plaats van naar de knop: geef hem door
-      onClick={(e) => { const k = tikKnop.current; tikKnop.current = null; if (k && k.isConnected && !(e.target as HTMLElement).closest("button")) k.click(); }}
-      onDoubleClick={(e) => { if ((e.target as HTMLElement).closest("[data-greep]")) { setPos(STANDAARD); localStorage.removeItem(BALK_KEY); useBoard.setState({ balkRand: STANDAARD.rand }); } }}>
+      onClick={(e) => { const k = tikKnop.current; tikKnop.current = null; if (k && k.isConnected && !(e.target as HTMLElement).closest("button")) k.click(); }}>
       {items.map((it, i) => (
         <button key={it.label} ref={it.ref} type="button" onClick={() => { const nu = Date.now(); if (nu - laatsteKlik.current < 450) return; laatsteKlik.current = nu; it.onClick(); }} aria-pressed={it.active} aria-label={it.label} title={`${it.label} (slepen om te verplaatsen)`}
           className={cn("relative flex items-center rounded-xl font-semibold transition",

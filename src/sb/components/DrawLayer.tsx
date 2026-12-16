@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { Eraser, Highlighter, Pen, Trash2, Undo2, X, MousePointer2 } from "lucide-react";
-import { useActiveTab, useBoard } from "../store";
+import { dockOpzij, useActiveTab, useBoard } from "../store";
 import type { DrawTool, ShapeTool, Stroke } from "../types";
 import { SHAPES, drawShape, isShape } from "./shapes";
 import { HEADER_H } from "../geometry";
@@ -56,6 +56,13 @@ export function DrawLayer() {
     vorm, rot: 0, arm: 60, x: viewW() / 2, y: Math.min(viewH() - HEADER_H - 90, (viewH() - HEADER_H) * 0.58),
   });
   useEffect(() => { setToolsHost(document.getElementById("sb-draw-tools")); if (!drawing) setInteract(false); }, [drawing]);
+  // vorm van de tekenbalk: staand naast een vaste zijbalk, compact als één rij niet past
+  const [scherm, setScherm] = useState(0);
+  useEffect(() => { const r = () => setScherm(viewW()); r(); window.addEventListener("resize", r); return () => window.removeEventListener("resize", r); }, []);
+  useBoard((s) => s.settings.menuPlek); useBoard((s) => s.dockCollapsed);
+  const kant = dockOpzij();
+  const vorm: Vorm = kant ? "staand" : scherm && scherm < 1180 ? "compact" : "rij";
+  const kiesKleur = (c: string) => { setInteract(false); setColor(c); if (tool === "gum") setTool("pen"); };
 
   const redraw = useCallback(() => {
     const c = canvas.current;
@@ -104,30 +111,38 @@ export function DrawLayer() {
       />
       {drawing && meet && <MeetOverlay stand={meet} zet={setMeet} sluit={() => setMeet(null)} />}
       {drawing && toolsHost && createPortal(
-        <div className="flex flex-wrap items-center justify-center gap-1 border-t p-1.5 text-foreground">
+        /* rij: alles naast elkaar; compact (smal scherm): kleur en dikte achter één knop; staand: in de zijstrook naast een vaste zijbalk */
+        <div className={cn("flex items-center justify-center gap-1 border-t p-1.5 text-foreground", vorm === "staand" ? "flex-col" : "flex-wrap")}>
           <TB active={interact} label="Widgets bedienen" onClick={() => setInteract(v => !v)}><MousePointer2 className="h-5 w-5" /></TB>
           {([["pen", Pen, "Pen"], ["marker", Highlighter, "Markeerstift"], ["gum", Eraser, "Gum"]] as const).map(([t, I, l]) => (
             <TB key={t} active={tool === t} label={l} onClick={() => { setTool(t); setInteract(false); }}><I className="h-5 w-5" /></TB>
           ))}
-          <ShapePicker tool={tool} setTool={(t) => { setTool(t); setInteract(false); }} />
-          <span className="mx-1 h-6 w-px bg-border" />
+          <ShapePicker tool={tool} setTool={(t) => { setTool(t); setInteract(false); }} vorm={vorm} kant={kant} />
+          <Scheiding staand={vorm === "staand"} />
           <TB active={meet?.vorm === "geo"} label="Geodriehoek" onClick={() => toggleMeet("geo")}><GeoIcoon /></TB>
           <TB active={meet?.vorm === "boog"} label="Gradenboog" onClick={() => toggleMeet("boog")}><BoogIcoon /></TB>
-          <span className="mx-1 h-6 w-px bg-border" />
-          {SIZES.map((s) => (
-            <TB key={s} active={size === s} label={`Dikte ${s}`} onClick={() => setSize(s)}>
-              <span className="rounded-full bg-current" style={{ width: s + 3, height: s + 3 }} />
-            </TB>
-          ))}
-          <span className="mx-1 h-6 w-px bg-border" />
-          {COLORS.map((c) => (
-            <Button variant="ghost" key={c} aria-label={`Kleur ${c}`} onClick={() => { setInteract(false); setColor(c); if (tool === "gum") setTool("pen"); }}
-              className={cn("h-11 w-11 rounded-full border-2 p-2 transition", color === c ? "scale-110 border-primary ring-2 ring-primary/30" : "border-border")} style={{ background: c }} />
-          ))}
-          <span className="mx-1 h-6 w-px bg-border" />
+          <Scheiding staand={vorm === "staand"} />
+          {vorm === "rij" ? (<>
+            {SIZES.map((s) => (
+              <TB key={s} active={size === s} label={`Dikte ${s}`} onClick={() => setSize(s)}>
+                <span className="rounded-full bg-current" style={{ width: s + 3, height: s + 3 }} />
+              </TB>
+            ))}
+            <Scheiding />
+            {COLORS.map((c) => (
+              <Button variant="ghost" key={c} aria-label={`Kleur ${c}`} onClick={() => kiesKleur(c)}
+                className={cn("h-11 w-11 rounded-full border-2 p-2 transition", color === c ? "scale-110 border-primary ring-2 ring-primary/30" : "border-border")} style={{ background: c }} />
+            ))}
+          </>) : (
+            <KleurKiezer color={color} size={size} kiesKleur={kiesKleur} setSize={setSize} vorm={vorm} kant={kant} />
+          )}
+          <Scheiding staand={vorm === "staand"} />
           <TB label="Ongedaan maken" onClick={() => setStrokes(tab.strokes.slice(0, -1))}><Undo2 className="h-5 w-5" /></TB>
           <TB label="Alles wissen" onClick={() => { if (tab.strokes.length) confirmDialog("De hele tekening wissen?", { ok: "Wissen" }).then((ok) => { if (ok) setStrokes([]); }); }}><Trash2 className="h-5 w-5" /></TB>
-          <Button variant="ghost" onClick={() => setUI({ drawing: false })} className="ml-1 h-11 gap-2 rounded-xl bg-primary px-4 text-[15px] font-semibold text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground"><X className="!h-5 !w-5" />Klaar</Button>
+          <Button variant="ghost" onClick={() => setUI({ drawing: false })} aria-label="Klaar met tekenen"
+            className={cn("h-11 gap-2 rounded-xl bg-primary text-[15px] font-semibold text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground", vorm === "staand" ? "mt-1 w-full px-0" : "ml-1 px-4")}>
+            {vorm !== "staand" && <X className="!h-5 !w-5" />}Klaar
+          </Button>
         </div>, toolsHost
       )}
     </>
@@ -165,17 +180,58 @@ function TB({ children, active, label, onClick }: { children: React.ReactNode; a
   );
 }
 
-function ShapePicker({ tool, setTool }: { tool: DrawTool; setTool: (t: DrawTool) => void }) {
+type Vorm = "rij" | "compact" | "staand";
+function Scheiding({ staand }: { staand?: boolean }) {
+  return <span className={cn("bg-border", staand ? "my-0.5 h-px w-8" : "mx-1 h-6 w-px")} />;
+}
+/** Waar een uitklapper opengaat: boven de balk, of naast de staande balk (naar het bord toe). */
+function uitklapPlek(vorm: Vorm, kant: "links" | "rechts" | null) {
+  return vorm !== "staand" ? "bottom-14 left-0" : kant === "rechts" ? "right-full top-0 mr-3" : "left-full top-0 ml-3";
+}
+
+/** Smal scherm of staande balk: één knop met de huidige kleur; kleuren en diktes in een uitklapper. */
+function KleurKiezer({ color, size, kiesKleur, setSize, vorm, kant }: { color: string; size: number; kiesKleur: (c: string) => void; setSize: (s: number) => void; vorm: Vorm; kant: "links" | "rechts" | null }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="relative">
+      <Button variant="ghost" aria-label="Kleur en dikte" title="Kleur en dikte" aria-expanded={open} onClick={() => setOpen((o) => !o)}
+        className={cn("flex h-11 w-11 items-center justify-center rounded-lg p-0 transition", open ? "bg-muted" : "hover:bg-muted")}>
+        <span className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-border" style={{ background: color }}>
+          <span className="rounded-full" style={{ width: size + 2, height: size + 2, background: color === "#ffffff" ? "#111" : "#fff" }} />
+        </span>
+      </Button>
+      {open && (
+        <div className={cn("absolute z-10 w-max rounded-xl border bg-card p-2 shadow-[var(--sb-shadow)]", vorm === "staand" ? uitklapPlek(vorm, kant) : "bottom-14 left-1/2 -translate-x-1/2")}>
+          <div className="flex items-center gap-1">
+            {SIZES.map((s) => (
+              <TB key={s} active={size === s} label={`Dikte ${s}`} onClick={() => setSize(s)}>
+                <span className="rounded-full bg-current" style={{ width: s + 3, height: s + 3 }} />
+              </TB>
+            ))}
+          </div>
+          <div className="mt-1 grid grid-cols-3 gap-1">
+            {COLORS.map((c) => (
+              <Button variant="ghost" key={c} aria-label={`Kleur ${c}`} onClick={() => { kiesKleur(c); setOpen(false); }}
+                className={cn("h-11 w-11 rounded-full border-2 p-2 transition", color === c ? "border-primary ring-2 ring-primary/30" : "border-border")} style={{ background: c }} />
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ShapePicker({ tool, setTool, vorm, kant }: { tool: DrawTool; setTool: (t: DrawTool) => void; vorm: Vorm; kant: "links" | "rechts" | null }) {
   const [open, setOpen] = useState(false);
   const cur = SHAPES.find((x) => x.id === tool);
   return (
     <div className="relative">
       <Button variant="ghost" aria-label="Vormen" title="Vormen (2D en 3D)" onClick={() => setOpen((o) => !o)}
-        className={cn("flex h-11 items-center gap-1 rounded-lg px-2 text-sm font-semibold transition", cur ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>
-        <span className="text-lg leading-none">{cur?.icon ?? "◇"}</span>Vormen
+        className={cn("flex h-11 items-center gap-1 rounded-lg px-2 text-sm font-semibold transition", vorm === "staand" && "w-11 justify-center px-0", cur ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>
+        <span className="text-lg leading-none">{cur?.icon ?? "◇"}</span>{vorm !== "staand" && "Vormen"}
       </Button>
       {open && (
-        <div className="absolute bottom-14 left-0 z-10 w-64 rounded-xl border bg-card p-2 shadow-[var(--sb-shadow)]">
+        <div className={cn("absolute z-10 w-64 rounded-xl border bg-card p-2 shadow-[var(--sb-shadow)]", uitklapPlek(vorm, kant))}>
           {(["2D", "3D"] as const).map((g) => (
             <div key={g} className="mb-1">
               <p className="px-1 text-xs font-bold text-muted-foreground">{g}</p>
