@@ -1,5 +1,11 @@
 import { expect, test } from "@playwright/test";
 
+/** Widgetmenu openen: op het bord staat een plusje ("Menu") dat Tekenen, Widgets en Rangschikken uitklapt. */
+async function openWidgets(page: import("@playwright/test").Page) {
+  await page.getByRole("button", { name: "Open menu", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Widgets" }).click();
+}
+
 // Fouten die we bewust negeren (bijv. hydratatie-waarschuwing door de klok in de prerender).
 const negeer = [/Minified React error #418/, /fonts\.g/];
 
@@ -9,7 +15,7 @@ test("bord laadt zonder fouten en een widget toevoegen werkt", async ({ page }) 
   page.on("console", (m) => m.type() === "error" && fouten.push(m.text()));
   await page.goto("./");
   await expect(page.getByText(/Klas 1/).first()).toBeVisible();
-  await page.getByRole("button", { name: "Widgets" }).first().click();
+  await openWidgets(page);
   await page.getByRole("button", { name: /Timer & stopwatch/ }).first().click();
   await expect(page.getByRole("button", { name: /Start/ }).first()).toBeVisible();
   const echteFouten = fouten.filter((f) => !negeer.some((r) => r.test(f)));
@@ -26,7 +32,7 @@ test("geen kapotte afbeeldingen of bestanden", async ({ page }) => {
 
 test("Waar leggie dan? opent met startscherm", async ({ page }) => {
   await page.goto("./");
-  await page.getByRole("button", { name: "Widgets" }).first().click();
+  await openWidgets(page);
   await page.getByRole("button", { name: /Waar leggie dan/ }).first().click();
   await expect(page.getByRole("button", { name: /Twee teams/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /Hele klas samen/ })).toBeVisible();
@@ -36,7 +42,7 @@ test("Menselijk lichaam opent met stelselknoppen en laadt het model", async ({ p
   const kapot: string[] = [];
   page.on("response", (r) => { if (r.status() >= 400 && /anatomie/.test(r.url())) kapot.push(`${r.status()} ${r.url()}`); });
   await page.goto("./");
-  await page.getByRole("button", { name: "Widgets" }).first().click();
+  await openWidgets(page);
   // Eerst luisteren, dan klikken: het model kan sneller binnen zijn dan de knoppen zichtbaar worden.
   const skelet = page.waitForResponse((r) => r.url().includes("anatomie/skelet.bin.gz"));
   await page.getByRole("button", { name: /Menselijk lichaam/ }).first().click();
@@ -56,7 +62,7 @@ test("Menselijk lichaam opent met stelselknoppen en laadt het model", async ({ p
 
 test("Verjaardag: cijferkaarsen, leeftijd typen en vlammen uitblazen", async ({ page }) => {
   await page.goto("./");
-  await page.getByRole("button", { name: "Widgets" }).first().click();
+  await openWidgets(page);
   await page.getByRole("button", { name: /^Verjaardag/ }).first().click();
   await expect(page.locator("[data-kaars]")).toHaveCount(2); // 13 = kaarsen "1" en "3"
   await page.getByRole("button", { name: "Ouder" }).click();
@@ -77,7 +83,7 @@ test("Verjaardag: cijferkaarsen, leeftijd typen en vlammen uitblazen", async ({ 
 
 test("Muziek: noot benoemen telt goed of fout en toont het juiste antwoord", async ({ page }) => {
   await page.goto("./");
-  await page.getByRole("button", { name: "Widgets" }).first().click();
+  await openWidgets(page);
   await page.getByRole("button", { name: /^Muziek/ }).first().click();
   await expect(page.getByRole("tab", { name: "Noten lezen" })).toBeVisible();
   for (const n of ["C", "D", "E", "F", "G", "A", "B"]) await expect(page.getByRole("button", { name: n, exact: true })).toBeVisible();
