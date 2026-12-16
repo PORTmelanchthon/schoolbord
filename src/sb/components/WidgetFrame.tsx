@@ -95,6 +95,11 @@ function WidgetFrameInner({ widget, mobileView = false, mobileActive = true, mob
   });
   if (!def) return null;
   const heeftInstellingen = !!def.settings || !!def.bewerkbaar;
+  /** Zonder venster (standaard voor bv. de klok, of via ⋯ gekozen): geen kaart, balk zweeft erboven. */
+  const kaalKeuze = typeof widget.data?.kaal === "boolean" ? widget.data.kaal : !!def.zonderVenster;
+  const kaal = kaalKeuze && !maxed && !widget.collapsed && !mobileView;
+  /** Waar de zwevende balk komt: erboven, anders eronder, anders (widget vult het bord) binnen bovenin. */
+  const kopPlek = widget.y >= TITLE_H + 12 ? "boven" : widget.y + widget.h + TITLE_H + 12 <= boardSize().h - DOCK_RESERVE ? "onder" : "binnen";
   const toggleGear = () => { setMore(false); if (!gear && widget.collapsed) commit({ ...widget, collapsed: false }); setGear(!gear); };
 
   const commit = (next: Widget) => {
@@ -194,12 +199,13 @@ function WidgetFrameInner({ widget, mobileView = false, mobileActive = true, mob
         bordstijl === "glas" ? "bg-card/60 backdrop-blur-xl border border-card/60" : "bg-card border border-border",
         tint && "border-2",
         arranging && "transition-all duration-200 ease-out",
-        widget.data?.kaal && !maxed && "sb-kaal",
+        kaal && "sb-kaal",
       )}
       data-sb-mobile-widget={mobileView && !maxed ? "" : undefined}
       data-sb-mobile-hidden={mobileView && !mobileActive && !maxed ? "" : undefined}
       data-sb-mobile-tabs={mobileTabs ? "" : undefined}
       data-sb-groot={mode === "groot" ? "" : undefined}
+      data-sb-kop={kaal ? kopPlek : undefined}
       style={{
         left: maxed ? 0 : widget.x, top: mode === "groot" ? HEADER_H : maxed ? 0 : widget.y, width: maxed ? "calc(100vw/var(--sb-zoom,1))" : widget.w, height: mode === "groot" ? `calc((100dvh/var(--sb-zoom,1)) - ${HEADER_H}px)` : maxed ? "calc(100dvh/var(--sb-zoom,1))" : widget.collapsed ? TITLE_H : widget.h,
         zIndex: mode === "vol" ? 1000000 : maxed ? 55 : widget.z,
@@ -240,7 +246,7 @@ function WidgetFrameInner({ widget, mobileView = false, mobileActive = true, mob
           <MoreMenu anchor={moreBtn.current} onClose={closeMore}>
             {item(mode === "vol" ? "Groot venster" : "Volledig scherm", () => setMode(mode === "vol" ? "groot" : "vol"))}
             {!maxed && item(widget.collapsed ? "Uitklappen" : "Inklappen", () => commit({ ...widget, collapsed: !widget.collapsed }))}
-                        {item(widget.data?.kaal ? "Achtergrond tonen" : "Achtergrond verbergen", () => update({ kaal: !widget.data?.kaal }))}
+                        {!widget.collapsed && item(kaalKeuze ? "Venster tonen" : "Zonder venster", () => update({ kaal: !kaalKeuze }))}
             {heeftInstellingen && item("Instellingen", toggleGear)}
             {item(widget.locked ? "Ontgrendelen" : "Vastzetten", () => updateWidget(widget.id, { locked: !widget.locked }))}
           </MoreMenu>
@@ -273,7 +279,9 @@ function WidgetFrameInner({ widget, mobileView = false, mobileActive = true, mob
           {(["ne", "nw", "se", "sw"] as const).map((d) => (
             <div key={d} className={cn("absolute touch-none", d === "ne" || d === "sw" ? "cursor-nesw-resize" : "cursor-nwse-resize")}
               style={{ width: HANDLE + 8, height: HANDLE + 8, [d.includes("n") ? "top" : "bottom"]: -12, [d.includes("e") ? "right" : "left"]: -12 }}
-              onPointerDown={startResize(d)} onPointerMove={onResizeMove} onPointerUp={end} />
+              onPointerDown={startResize(d)} onPointerMove={onResizeMove} onPointerUp={end}>
+              {kaal && d === "se" && <span aria-hidden className="sb-kaal-greep" />}
+            </div>
           ))}
         </>
       )}

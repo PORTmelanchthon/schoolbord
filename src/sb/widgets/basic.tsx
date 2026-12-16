@@ -4,6 +4,7 @@ import { InstelGroep, Keuze } from "../instellen";
 import type { WidgetProps } from "../registry";
 import { beep, fmtMs, useNow } from "../hooks";
 import { cn } from "@/lib/utils";
+import { datumTekst, tijdInWoorden, wijzerHoeken } from "../klok";
 import { Button } from "@/components/ui/button";
 
 const btn =
@@ -260,73 +261,114 @@ export function StoplichtSettings({ data, update }: WidgetProps) {
   );
 }
 
-/* ---------------- Analoge klok ---------------- */
-export const KLOK_STIJLEN = [["school", "Schoolklok"], ["leren", "Klokkijken"], ["romeins", "Romeins"], ["krijt", "Krijt"], ["modern", "Modern"]] as const;
+/* ---------------- Klok (zonder venster) ---------------- */
+export const KLOK_STIJLEN = [["school", "Schoolklok"], ["leren", "Klokkijken"], ["romeins", "Romeins"], ["krijt", "Krijt"], ["modern", "Modern"], ["digitaal", "Digitaal"]] as const;
+export const KLOK_ONDERSCHRIFT = [["geen", "Niets"], ["digitaal", "Digitale tijd"], ["woorden", "In woorden"], ["datum", "Datum"]] as const;
 const ROMEINS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
-function Wijzerplaat({ stijl, now }: { stijl: string; now: Date }) {
-  const s = now.getSeconds();
-  const m = now.getMinutes() + s / 60;
-  const h = (now.getHours() % 12) + m / 60;
-  const face = stijl === "krijt" ? "var(--sb-chalk)" : stijl === "modern" ? "var(--foreground)" : "var(--card)";
-  const ink = stijl === "krijt" || stijl === "modern" ? "var(--card)" : "var(--foreground)";
-  const leren = stijl === "leren";
-  const r = leren ? 56 : 66;
-  const hand = (deg: number, len: number, w: number, color: string) => (
-    <line x1="100" y1="100" x2="100" y2={100 - len} stroke={color} strokeWidth={w} strokeLinecap="round" transform={`rotate(${deg} 100 100)`} />
-  );
+type KlokKleuren = { face: string; rim: string; rimW: number; ink: string; uur: string; minuut: string; sec: string; font: string };
+const KLOK_KLEUREN: Record<string, KlokKleuren> = {
+  school: { face: "#FFFFFF", rim: "var(--primary)", rimW: 9, ink: "#1F2937", uur: "#1F2937", minuut: "#1F2937", sec: "var(--accent)", font: "inherit" },
+  leren: { face: "#FFFFFF", rim: "var(--primary)", rimW: 5, ink: "#1F2937", uur: "var(--primary)", minuut: "#0E9F9A", sec: "#94A3B8", font: "inherit" },
+  romeins: { face: "#FBF6EA", rim: "#9A7B3F", rimW: 7, ink: "#2B2116", uur: "#2B2116", minuut: "#2B2116", sec: "#9A3B2E", font: "Georgia, 'Times New Roman', serif" },
+  krijt: { face: "var(--sb-chalk)", rim: "#7A5A3A", rimW: 8, ink: "#F5F3EA", uur: "#F5F3EA", minuut: "#F5F3EA", sec: "#F7C948", font: "inherit" },
+  modern: { face: "#111827", rim: "#111827", rimW: 2, ink: "#F9FAFB", uur: "#F9FAFB", minuut: "#F9FAFB", sec: "var(--accent)", font: "inherit" },
+};
+/** Taps toelopende wijzer, met een klein stukje voorbij het midden. */
+function Wijzer({ deg, len, w, kleur, staart = 12 }: { deg: number; len: number; w: number; kleur: string; staart?: number }) {
+  const p = `${100 - w / 2},${100 + staart} ${100 + w / 2},${100 + staart} ${100 + w * 0.22},${100 - len} ${100 - w * 0.22},${100 - len}`;
+  return <polygon points={p} fill={kleur} stroke={kleur} strokeWidth="1.5" strokeLinejoin="round" transform={`rotate(${deg} 100 100)`} />;
+}
+function Wijzerplaat({ stijl, now, seconden }: { stijl: string; now: Date; seconden: boolean }) {
+  const k = KLOK_KLEUREN[stijl] ?? KLOK_KLEUREN["school"]!;
+  const { uur, minuut, seconde } = wijzerHoeken(now);
+  const leren = stijl === "leren", modern = stijl === "modern";
+  const r = leren ? 56 : stijl === "romeins" ? 64 : 63;
   return (
-    <svg viewBox="0 0 200 200" className="h-full max-h-full w-full">
-      <circle cx="100" cy="100" r="95" fill={face} stroke={stijl === "krijt" || stijl === "modern" ? ink : "var(--primary)"} strokeWidth={stijl === "krijt" || stijl === "modern" ? 3 : 8} />
-      {Array.from({ length: 60 }).map((_, i) => (
-        <line key={i} x1="100" y1="10" x2="100" y2={i % 5 === 0 ? 22 : 15} stroke={ink} strokeWidth={i % 5 === 0 ? 3 : 1} transform={`rotate(${i * 6} 100 100)`} opacity={stijl === "modern" && i % 5 ? 0 : 1} />
-      ))}
-      {stijl !== "modern" && Array.from({ length: 12 }).map((_, i) => {
+    <svg viewBox="0 0 200 200" className="sb-klok-plaat h-full w-full" role="img" aria-label={`Klok, ${tijdInWoorden(now.getHours(), now.getMinutes())}`}>
+      <circle cx="100" cy="100" r={96 - k.rimW / 2} fill={k.face} stroke={k.rim} strokeWidth={k.rimW} />
+      {!modern && <circle cx="100" cy="100" r={96 - k.rimW - 1} fill="none" stroke={k.ink} strokeOpacity="0.08" strokeWidth="1" />}
+      {Array.from({ length: 60 }).map((_, i) => {
+        const groot = i % 5 === 0;
+        if (modern && !groot) return null;
+        const binnen = leren ? 77 : 96 - k.rimW - 3;
+        return <line key={i} x1="100" y1={100 - binnen} x2="100" y2={(100 - binnen) + (modern ? 12 : groot ? 8 : 4)} stroke={leren && !groot ? k.minuut : k.ink}
+          strokeWidth={modern ? 5 : groot ? 3.2 : 1.2} strokeLinecap={modern ? "round" : "butt"} transform={`rotate(${i * 6} 100 100)`} opacity={groot ? 1 : 0.7} />;
+      })}
+      {!modern && Array.from({ length: 12 }).map((_, i) => {
         const a = ((i + 1) * 30 * Math.PI) / 180;
         return (
-          <text key={i} x={100 + Math.sin(a) * r} y={100 - Math.cos(a) * r + 7} textAnchor="middle" fontSize={stijl === "romeins" ? 15 : 19} fontWeight="600" fill={ink} fontFamily={stijl === "krijt" ? "cursive" : stijl === "romeins" ? "serif" : "inherit"}>
+          <text key={i} x={100 + Math.sin(a) * r} y={100 - Math.cos(a) * r} dy="0.36em" textAnchor="middle" fontSize={stijl === "romeins" ? 15 : leren ? 17 : 19} fontWeight={stijl === "romeins" ? 500 : 700}
+            fill={leren ? k.uur : k.ink} fontFamily={k.font}>
             {stijl === "romeins" ? ROMEINS[i] : i + 1}
           </text>
         );
       })}
       {leren && Array.from({ length: 12 }).map((_, i) => {
         const a = ((i + 1) * 30 * Math.PI) / 180;
-        return <text key={i} x={100 + Math.sin(a) * 80} y={100 - Math.cos(a) * 80 + 3.5} textAnchor="middle" fontSize="9" fontWeight="600" fill="var(--accent)">{((i + 1) * 5) % 60}</text>;
+        return <text key={i} x={100 + Math.sin(a) * 84} y={100 - Math.cos(a) * 84} dy="0.36em" textAnchor="middle" fontSize="9" fontWeight="700" fill={k.minuut}>{String(((i + 1) * 5) % 60).padStart(2, "0")}</text>;
       })}
-      {hand(h * 30, 48, 7, ink)}
-      {hand(m * 6, 70, 4.5, ink)}
-      {hand(s * 6, 78, 2, "var(--accent)")}
-      <circle cx="100" cy="100" r="5" fill="var(--accent)" />
+      <Wijzer deg={uur} len={leren ? 40 : 46} w={modern ? 7 : 8} kleur={k.uur} />
+      <Wijzer deg={minuut} len={leren ? 66 : 70} w={modern ? 5 : 5.5} kleur={k.minuut} />
+      {seconden && (
+        <g transform={`rotate(${seconde} 100 100)`}>
+          <line x1="100" y1="118" x2="100" y2="22" stroke={k.sec} strokeWidth="1.8" strokeLinecap="round" />
+          <line x1="100" y1="104" x2="100" y2="124" stroke={k.sec} strokeWidth="4.5" strokeLinecap="round" />
+        </g>
+      )}
+      <circle cx="100" cy="100" r="5" fill={seconden ? k.sec : k.uur} />
+      <circle cx="100" cy="100" r="1.8" fill={k.face} />
     </svg>
   );
 }
-export function Klok({ data, update }: WidgetProps) {
-  const now = new Date(useNow(1000));
-  const ids = KLOK_STIJLEN.map(([k]) => k as string);
-  const idx = Math.max(0, ids.indexOf(data.stijl));
-  const [anim, setAnim] = useState<{ from: number; dir: 1 | -1; key: number } | null>(null);
-  const startX = useRef<number | null>(null);
-  const ga = (dir: 1 | -1) => {
-    setAnim({ from: idx, dir, key: Date.now() });
-    update({ stijl: ids[(idx + dir + ids.length) % ids.length] });
-  };
+function Onderschrift({ soort, now, groot = false }: { soort: string; now: Date; groot?: boolean }) {
+  if (soort === "geen") return null;
+  const tekst = soort === "woorden" ? tijdInWoorden(now.getHours(), now.getMinutes())
+    : soort === "datum" ? datumTekst(now)
+    : `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  return <div className={cn("sb-klok-tekst shrink-0 truncate text-center font-semibold leading-tight text-foreground", soort === "digitaal" && "tabular-nums")}
+    style={{ fontSize: groot ? "clamp(0.9rem, 7cqmin, 5rem)" : "clamp(0.9rem, 9cqmin, 6rem)" }}>{tekst}</div>;
+}
+function Digitaal({ now, seconden, onder }: { now: Date; seconden: boolean; onder: string }) {
+  const hh = String(now.getHours()).padStart(2, "0"), mm = String(now.getMinutes()).padStart(2, "0"), ss = String(now.getSeconds()).padStart(2, "0");
+  const breed = seconden ? 5.6 : 4.2; // breedte van de tijd in "em", voor passend lettertype
   return (
-    <div className="group relative flex h-full flex-col items-center justify-center overflow-hidden p-3"
-      onPointerDown={(e) => { startX.current = e.clientX; }}
-      onPointerUp={(e) => { if (startX.current == null) return; const dx = e.clientX - startX.current; startX.current = null; if (Math.abs(dx) > 40) ga(dx < 0 ? 1 : -1); }}>
-      <div className="relative min-h-0 w-full flex-1">
-        {anim && <div key={`o${anim.key}`} className="absolute inset-0 sb-klok-uit" style={{ ["--dir" as string]: anim.dir }}><Wijzerplaat stijl={ids[anim.from]!} now={now} /></div>}
-        <div key={`n${anim?.key ?? 0}`} className={cn("absolute inset-0", anim && "sb-klok-in")} style={{ ["--dir" as string]: anim?.dir ?? 1 }} onAnimationEnd={() => setAnim(null)}>
-          <Wijzerplaat stijl={ids[idx]!} now={now} />
-        </div>
+    <div className="flex h-full w-full flex-col items-center justify-center" style={{ gap: "2cqh" }}>
+      <div className="sb-klok-digitaal flex items-baseline font-bold leading-none tracking-tight text-foreground tabular-nums"
+        style={{ fontSize: `min(${92 / breed}cqw, ${onder === "geen" ? 62 : 48}cqh)` }}>
+        <span>{hh}</span><span className="sb-klok-dubbelepunt -mx-[0.04em] pb-[0.08em]">:</span><span>{mm}</span>
+        {seconden && <span className="ml-[0.12em] text-[0.42em] text-primary">{ss}</span>}
       </div>
+      {onder !== "geen" && onder !== "digitaal" && <Onderschrift soort={onder} now={now} groot />}
+    </div>
+  );
+}
+export function Klok({ data }: WidgetProps) {
+  const now = new Date(useNow(1000));
+  const stijl = KLOK_STIJLEN.some(([k]) => k === data.stijl) ? (data.stijl as string) : "school";
+  const seconden = data.seconden !== false;
+  const onder = typeof data.onder === "string" ? data.onder : "geen";
+  if (stijl === "digitaal") return <div className="h-full p-2"><Digitaal now={now} seconden={seconden} onder={onder === "digitaal" ? "datum" : onder} /></div>;
+  return (
+    <div className="flex h-full flex-col items-center justify-center p-1.5" style={{ gap: "1.5cqh" }}>
+      <div className="relative min-h-0 w-full flex-1"><Wijzerplaat stijl={stijl} now={now} seconden={seconden} /></div>
+      <Onderschrift soort={onder} now={now} />
     </div>
   );
 }
 export function KlokSettings({ data, update }: WidgetProps) {
+  const digitaal = data.stijl === "digitaal";
   return (
-    <InstelGroep titel="Stijl">
-      <Keuze value={data.stijl} opties={KLOK_STIJLEN} onChange={(k) => update({ stijl: k })} kolommen={2} />
-    </InstelGroep>
+    <>
+      <InstelGroep titel="Stijl">
+        <Keuze value={data.stijl} opties={KLOK_STIJLEN} onChange={(k) => update({ stijl: k })} kolommen={2} />
+      </InstelGroep>
+      <InstelGroep titel="Eronder">
+        <Keuze value={typeof data.onder === "string" ? data.onder : "geen"} opties={digitaal ? KLOK_ONDERSCHRIFT.filter(([k]) => k !== "digitaal") : KLOK_ONDERSCHRIFT} onChange={(k) => update({ onder: k })} kolommen={2} />
+      </InstelGroep>
+      <InstelGroep titel="Seconden">
+        <Keuze value={data.seconden !== false} opties={[[true, "Tonen"], [false, "Verbergen"]] as const} onChange={(v) => update({ seconden: v })} />
+      </InstelGroep>
+    </>
   );
 }
 
