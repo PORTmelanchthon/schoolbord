@@ -227,8 +227,7 @@ function WidgetPicker({ children, menuRef, onClose }: { children: React.ReactNod
 import { forwardRef } from "react";
 
 const TEKENKNOP = 56;
-/** Penknop in een benedenhoek (of onder de zijbalk). Wakker staat het woord "Tekenen" ernaast, zodat collega's hem vinden;
-    in rust alleen een half doorzichtig rondje. Het rondje zelf blijft op dezelfde plek, de tekst groeit naar het bord toe. */
+/** Penknop "Tekenen" in een benedenhoek (of onder de zijbalk). Vaste vorm; in rust alleen half doorzichtig. Tijdens tekenen: "Klaar". */
 function Tekenknop({ aan, kant, rand, onder, boven, onClick }: { aan: boolean; kant: "links" | "rechts"; rand: number; onder: number; boven: number | null; onClick: () => void }) {
   const [rust, setRust] = useState(false);
   const laatst = useRef(Date.now());
@@ -239,7 +238,7 @@ function Tekenknop({ aan, kant, rand, onder, boven, onClick }: { aan: boolean; k
   }, []);
   const wakker = () => { laatst.current = Date.now(); setRust(false); };
   const vaag = rust && !aan;
-  const tekst = !vaag && !aan;
+  const tekst = true; // vaste vorm: in rust alleen half doorzichtig, niet in- en uitklappen
   return (
     <button type="button" onClick={() => { wakker(); onClick(); }} aria-pressed={aan} aria-label={aan ? "Tekenen sluiten" : "Tekenen"} title={aan ? "Tekenen sluiten" : "Tekenen"}
       data-vaag={vaag || undefined}
@@ -251,7 +250,7 @@ function Tekenknop({ aan, kant, rand, onder, boven, onClick }: { aan: boolean; k
       style={{ height: TEKENKNOP, minWidth: TEKENKNOP, padding: tekst ? "0 18px 0 15px" : "0 15px", ...(kant === "rechts" && tekst ? { padding: "0 15px 0 18px" } : {}),
         ...(boven != null ? { top: boven } : { bottom: `calc(env(safe-area-inset-bottom) + ${onder}px)` }), [kant === "links" ? "left" : "right"]: rand }}>
       {aan ? <X className="h-6 w-6 shrink-0" strokeWidth={2} /> : <PenTool className="h-6 w-6 shrink-0" strokeWidth={1.9} />}
-      {tekst && <span className="text-[15px] leading-none">Tekenen</span>}
+      {tekst && <span className="text-[15px] leading-none">{aan ? "Klaar" : "Tekenen"}</span>}
     </button>
   );
 }
@@ -272,8 +271,8 @@ const DockBtn = forwardRef<HTMLButtonElement, { active?: boolean; onClick: () =>
 DockBtn.displayName = "DockBtn";
 
 /* Zwevende balk: standaard midden onder. Vrij te verslepen; tegen de linker- of rechterrand wordt hij een staande
-   balk, tegen de onderrand een liggende. Na een paar tellen niets doen krimpt hij tot een half doorzichtig plusje, zodat hij zo min
-   mogelijk van de widget eronder afdekt; aanwijzen of aantikken maakt hem meteen weer helder. Eén tik op "Widgets" opent direct het menu. */
+   balk, tegen de onderrand een liggende. Na een paar tellen niets doen wordt hij half doorzichtig, maar hij
+   houdt dezelfde vorm (niet in- en uitklappen, wens persoon 16 dec); aanwijzen of aantikken maakt hem meteen weer helder. Eén tik op "Widgets" opent direct het menu. */
 type MenuItem = { label: string; icon: typeof Plus; active?: boolean; onClick: () => void; ref?: React.RefObject<HTMLButtonElement | null>; badge?: number };
 type Rand = "links" | "rechts" | "onder" | null;
 type BalkPos = { fx: number; fy: number; rand: Rand };
@@ -331,9 +330,7 @@ function Zweefbalk({ items }: { items: MenuItem[] }) {
       onPointerLeave={() => { hover.current = false; laatst.current = Date.now(); }}
       onFocus={wakker}
       onPointerDown={(e) => {
-        // in rust niet meteen uitvouwen: dan schuift de knop onder de vinger weg en mist de tik.
-        // Uitvouwen gebeurt na de tik (klik) of zodra je begint te slepen.
-        if (!vaag) wakker();
+        wakker();
         tikKnop.current = (e.target as HTMLElement).closest("button");
         const s = { px: e.clientX, py: e.clientY, x, y, id: e.pointerId, bewogen: false };
         sleep.current = s;
@@ -353,7 +350,7 @@ function Zweefbalk({ items }: { items: MenuItem[] }) {
           if (ev.pointerId !== s.id) return;
           window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", end); window.removeEventListener("pointercancel", end);
           sleep.current = null;
-          setTimeout(wakker, s.bewogen ? 0 : 250); // na de klik, zodat de knop niet onder de vinger verspringt
+          wakker();
           if (s.bewogen && ev.type === "pointerup") { negeerKlik.current = true; setTimeout(() => { negeerKlik.current = false; }, 0); setPos((p) => { localStorage.setItem(BALK_KEY, JSON.stringify(p)); setTimeout(() => useBoard.setState({ balkRand: p.rand }), 0); return p; }); }
         };
         window.addEventListener("pointermove", move); window.addEventListener("pointerup", end); window.addEventListener("pointercancel", end);
@@ -362,16 +359,16 @@ function Zweefbalk({ items }: { items: MenuItem[] }) {
       // Chromium met CSS-zoom (4K) stuurt een tik soms naar de balk zelf in plaats van naar de knop: geef hem door
       onClick={(e) => { const k = tikKnop.current; tikKnop.current = null; if (k && k.isConnected && !(e.target as HTMLElement).closest("button")) k.click(); }}
       onDoubleClick={(e) => { if ((e.target as HTMLElement).closest("[data-greep]")) { setPos(STANDAARD); localStorage.removeItem(BALK_KEY); useBoard.setState({ balkRand: STANDAARD.rand }); } }}>
-      {(vaag ? items.slice(0, 1) : items).map((it, i) => (
+      {items.map((it, i) => (
         <button key={it.label} ref={it.ref} type="button" onClick={() => { const nu = Date.now(); if (nu - laatsteKlik.current < 450) return; laatsteKlik.current = nu; it.onClick(); }} aria-pressed={it.active} aria-label={it.label} title={it.label}
           className={cn("relative flex items-center rounded-xl font-semibold transition",
             staand ? "h-14 w-[78px] flex-col justify-center gap-1 px-0 text-[11px] tracking-tight" : "h-12 gap-2 px-3 text-[15px]",
             i === 0 ? (it.active ? "bg-primary/85 text-primary-foreground" : "bg-primary text-primary-foreground hover:bg-primary/90") : it.active ? "bg-primary/10 text-primary" : "text-foreground hover:bg-muted")}>
-          <it.icon className="h-5 w-5 shrink-0" strokeWidth={1.9} />{!vaag && (staand || i === 0 || breed) && <span className="leading-none">{it.label}</span>}
+          <it.icon className="h-5 w-5 shrink-0" strokeWidth={1.9} />{(staand || i === 0 || breed) && <span className="leading-none">{it.label}</span>}
           {!!it.badge && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-foreground px-1 text-[11px] font-semibold text-background">{it.badge}</span>}
         </button>
       ))}
-      {!vaag && <span data-greep aria-hidden title="Sleep om te verplaatsen (dubbelklik: terug naar midden onder)" className={cn("flex cursor-grab items-center justify-center text-muted-foreground", staand ? "h-6 w-full" : "h-12 w-6")}>
+      {<span data-greep aria-hidden title="Sleep om te verplaatsen (dubbelklik: terug naar midden onder)" className={cn("flex cursor-grab items-center justify-center text-muted-foreground", staand ? "h-6 w-full" : "h-12 w-6")}>
         {staand ? <GripHorizontal className="h-5 w-5" /> : <GripVertical className="h-5 w-5" />}
       </span>}
     </div>
