@@ -104,7 +104,7 @@ export function DrawLayer() {
       />
       {drawing && meet && <MeetOverlay stand={meet} zet={setMeet} sluit={() => setMeet(null)} />}
       {drawing && toolsHost && createPortal(
-        <div className="flex flex-wrap items-center justify-center gap-1 border-t p-2 text-foreground">
+        <div className="flex flex-wrap items-center justify-center gap-1 border-t p-1.5 text-foreground">
           <TB active={interact} label="Widgets bedienen" onClick={() => setInteract(v => !v)}><MousePointer2 className="h-5 w-5" /></TB>
           {([["pen", Pen, "Pen"], ["marker", Highlighter, "Markeerstift"], ["gum", Eraser, "Gum"]] as const).map(([t, I, l]) => (
             <TB key={t} active={tool === t} label={l} onClick={() => { setTool(t); setInteract(false); }}><I className="h-5 w-5" /></TB>
@@ -127,7 +127,6 @@ export function DrawLayer() {
           <span className="mx-1 h-6 w-px bg-border" />
           <TB label="Ongedaan maken" onClick={() => setStrokes(tab.strokes.slice(0, -1))}><Undo2 className="h-5 w-5" /></TB>
           <TB label="Alles wissen" onClick={() => { if (tab.strokes.length) confirmDialog("De hele tekening wissen?", { ok: "Wissen" }).then((ok) => { if (ok) setStrokes([]); }); }}><Trash2 className="h-5 w-5" /></TB>
-          <TB label="Tekenen sluiten" onClick={() => setUI({ drawing: false })}><X className="h-5 w-5" /></TB>
         </div>, toolsHost
       )}
     </>
