@@ -129,16 +129,9 @@ export function nieuweNoot(o: Opties, vorige: Noot | null, rnd: () => number = M
   return { letter: 0, octaaf: 5, teken: 0, sleutel: nv.sleutels[0]! };
 }
 
-/** Antwoordknoppen in rijen: kruizen, stamtonen, mollen (per kolom dezelfde letter). */
-export function knoppen(o: Opties): {
-  rijen: ({ naam: string; letter: number; teken: Teken } | null)[][];
-} {
+/** Antwoordknoppen in rijen: kruizen, stamtonen, mollen (per kolom dezelfde letter). Altijd alle 21, zoals op papier. */
+export function knoppen(o: Opties): { rijen: { naam: string; letter: number; teken: Teken }[][] } {
   const nv = niveau(o.niveau);
-  const rij = (teken: Teken) =>
-    LETTERS.map((_, letter) =>
-      teken && !o.zeldzaam && isZeldzaam(letter, teken)
-        ? null
-        : { naam: naam({ letter, teken }), letter, teken },
-    );
+  const rij = (teken: Teken) => LETTERS.map((_, letter) => ({ naam: naam({ letter, teken }), letter, teken }));
   return { rijen: nv.tekens ? [rij(1), rij(0), rij(-1)] : [rij(0)] };
 }

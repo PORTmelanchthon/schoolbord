@@ -25,7 +25,7 @@ export const muziekDefaults = () => ({
   tab: "noten",
   niveau: "basis-g",
   hulplijnen: 1,
-  zeldzaam: false,
+  zeldzaam: true,
   geluid: true,
   goed: 0,
   fout: 0,
@@ -194,21 +194,21 @@ function NiveauKiezer({ data, update }: Sub) {
             <button
               type="button"
               role="switch"
-              aria-checked={!!data.zeldzaam}
-              onClick={() => update({ zeldzaam: !data.zeldzaam })}
+              aria-checked={data.zeldzaam !== false}
+              onClick={() => update({ zeldzaam: data.zeldzaam === false })}
               className="mt-1.5 flex min-h-10 w-full items-center gap-2 rounded-lg px-1 text-left text-sm"
             >
               <span
                 className={cn(
                   "flex h-5 w-5 shrink-0 items-center justify-center rounded border-2",
-                  data.zeldzaam
+                  data.zeldzaam !== false
                     ? "border-primary bg-primary text-primary-foreground"
                     : "border-muted-foreground/50",
                 )}
               >
-                {data.zeldzaam && <Check className="h-3.5 w-3.5" />}
+                {data.zeldzaam !== false && <Check className="h-3.5 w-3.5" />}
               </span>
-              Ook Eis, Bis, Ces en Fes
+              Ook Eis, Bis, Ces en Fes vragen
             </button>
           )}
         </div>
@@ -342,7 +342,7 @@ function NotenLezen({ data, update }: Sub) {
   const opties = {
     niveau: String(data.niveau ?? "basis-g"),
     hulplijnen: typeof data.hulplijnen === "number" ? data.hulplijnen : 1,
-    zeldzaam: !!data.zeldzaam,
+    zeldzaam: data.zeldzaam !== false,
   };
   const [noot, setNoot] = useState<Noot>(() => nieuweNoot(opties, null));
   const [antwoord, setAntwoord] = useState<string | null>(null);
@@ -447,7 +447,6 @@ function NotenLezen({ data, update }: Sub) {
           {rijen.map((rij, r) => (
             <div key={r} className="grid min-h-0 grid-cols-7 gap-[clamp(4px,1cqmin,12px)]">
               {rij.map((k, i) => {
-                if (!k) return <span key={i} />;
                 const isJuist = status && k.naam === juist;
                 const isFout = status === "fout" && k.naam === antwoord;
                 return (

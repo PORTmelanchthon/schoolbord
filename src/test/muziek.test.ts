@@ -36,11 +36,16 @@ describe("noten lezen", () => {
         if (!nv.tekens) expect(n.teken).toBe(0);
         expect(["Eis", "Bis", "Ces", "Fes"]).not.toContain(naam(n));
         if (vorige) expect(naam(n)).not.toBe(naam(vorige));
-        const alle = knoppen({ niveau: nv.id, hulplijnen: h, zeldzaam: false }).rijen.flat().map((k) => k?.naam);
+        const alle = knoppen({ niveau: nv.id, hulplijnen: h, zeldzaam: false }).rijen.flat().map((k) => k.naam);
         expect(alle).toContain(naam(n));
         vorige = n;
       }
     }
+  });
+  it("toont bij kruizen en mollen alle 21 knoppen", () => {
+    const r = knoppen({ niveau: "pro", hulplijnen: 1, zeldzaam: false }).rijen.flat().map((k) => k.naam);
+    expect(r).toHaveLength(21);
+    expect(r).toEqual(expect.arrayContaining(["Eis", "Bis", "Ces", "Fes"]));
   });
   it("klinkt op de juiste hoogte", () => {
     expect(frequentie({ letter: 5, octaaf: 4, teken: 0 })).toBeCloseTo(440);
