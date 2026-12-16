@@ -119,7 +119,7 @@ export function nieuweNoot(o: Opties, vorige: Noot | null, rnd: () => number = M
     let teken: Teken = 0;
     if (nv.tekens) {
       const t = rnd();
-      teken = t < 0.36 ? 1 : t < 0.72 ? -1 : 0;
+      teken = t < 0.25 ? 1 : t < 0.5 ? -1 : 0; // ongeveer de helft met een kruis of mol
     }
     if (teken && !o.zeldzaam && isZeldzaam(letter, teken)) continue;
     const n: Noot = { letter, octaaf, teken, sleutel };

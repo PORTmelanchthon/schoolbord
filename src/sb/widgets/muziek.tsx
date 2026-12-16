@@ -64,12 +64,12 @@ export function Muziek({ data, update }: WidgetProps) {
                 aria-label={label}
                 onClick={() => update({ tab: id })}
                 className={cn(
-                  "flex h-9 min-w-10 items-center justify-center gap-1.5 rounded-full px-2.5 font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "flex h-[max(2.25rem,2.2em)] min-w-10 items-center justify-center gap-1.5 rounded-full px-2.5 font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   aan
                     ? "bg-card text-foreground shadow-sm"
                     : "text-muted-foreground hover:text-foreground",
                 )}
-                style={{ fontSize: "clamp(13px,1.4cqi,17px)" }}
+                style={{ fontSize: "clamp(13px,1.4cqi,24px)" }}
               >
                 <Icoon className="size-[1.15em] shrink-0" aria-hidden />
                 <span
@@ -122,8 +122,8 @@ function NiveauKiezer({ data, update }: Sub) {
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="flex h-10 min-w-0 items-center gap-1.5 rounded-full bg-secondary px-3 font-semibold text-secondary-foreground hover:bg-secondary/80"
-          style={{ fontSize: "clamp(13px,1.4cqi,17px)" }}
+          className="flex h-[max(2.5rem,2.3em)] min-w-0 items-center gap-1.5 rounded-full bg-secondary px-3 font-semibold text-secondary-foreground hover:bg-secondary/80"
+          style={{ fontSize: "clamp(13px,1.4cqi,24px)" }}
           aria-label={`Niveau: ${nv.naam}`}
         >
           <span className="truncate">{nv.naam}</span>
@@ -171,7 +171,7 @@ function NiveauKiezer({ data, update }: Sub) {
           </p>
           <div className="grid grid-cols-3 gap-1">
             {[
-              [0, "Net erom"],
+              [0, "Geen hulplijnen"],
               [1, "1 hulplijn"],
               [2, "2 hulplijnen"],
             ].map(([w, l]) => (
@@ -411,7 +411,7 @@ function NotenLezen({ data, update }: Sub) {
           />
           <span
             className="absolute left-3 top-2 rounded-full bg-card/80 px-2 py-0.5 text-xs font-semibold text-muted-foreground"
-            style={{ fontSize: "clamp(11px,1.6cqmin,18px)" }}
+            style={{ fontSize: "clamp(12px,2.2cqmin,34px)" }}
           >
             Hoe heet deze noot?
           </span>
@@ -422,9 +422,9 @@ function NotenLezen({ data, update }: Sub) {
           <div className="mz-extra flex min-w-0 flex-col items-stretch justify-center gap-[clamp(4px,1cqmin,12px)]">
             <div
               className="text-center font-semibold text-muted-foreground"
-              style={{ fontSize: "clamp(12px,2cqmin,22px)" }}
+              style={{ fontSize: "clamp(12px,2.6cqmin,36px)" }}
             >
-              {totaal ? `${Math.round((goed / totaal) * 100)}% goed` : "Nog geen antwoorden"}
+              {totaal ? `${Math.round((goed / totaal) * 100)}% goed` : "\u00a0"}
             </div>
             <button
               type="button"
@@ -433,7 +433,7 @@ function NotenLezen({ data, update }: Sub) {
                 volgende(noot);
               }}
               className="flex items-center justify-center gap-2 rounded-xl bg-secondary px-3 font-semibold text-secondary-foreground hover:bg-secondary/80"
-              style={{ height: "clamp(36px,6cqmin,64px)", fontSize: "clamp(13px,2cqmin,22px)" }}
+              style={{ height: "clamp(36px,6cqmin,96px)", fontSize: "clamp(13px,2.4cqmin,34px)" }}
             >
               <RotateCcw className="h-[1.1em] w-[1.1em]" />
               Opnieuw
@@ -541,7 +541,7 @@ function PianoOpties({ data, update }: Sub) {
         className={knop(data.pianoNamen !== false)}
         aria-pressed={data.pianoNamen !== false}
         onClick={() => update({ pianoNamen: data.pianoNamen === false })}
-        style={{ fontSize: "clamp(13px,1.4cqi,17px)" }}
+        style={{ fontSize: "clamp(13px,1.4cqi,24px)" }}
       >
         Namen
       </button>
@@ -575,12 +575,123 @@ function PianoOpties({ data, update }: Sub) {
 const WIT = [0, 1, 2, 3, 4, 5, 6];
 const ZWART = new Set([0, 1, 3, 4, 5]); // na C, D, F, G, A volgt een zwarte toets
 
+function GroteBalk({ noot, kleur }: { noot: Noot | null; kleur: string }) {
+  // G-balk boven, F-balk onder; centrale C ligt op een hulplijn ertussen.
+  const yG = (p: number) => -p * (SP / 2);
+  const yF = (p: number) => 750 + (8 - p) * (SP / 2);
+  const svg = useRef<SVGSVGElement>(null);
+  const [verhouding, setVerhouding] = useState(3);
+  useEffect(() => {
+    const el = svg.current;
+    if (!el) return;
+    const o = new ResizeObserver(([e]) => {
+      const r = e?.contentRect;
+      if (r && r.width > 0 && r.height > 0) setVerhouding(r.width / r.height);
+    });
+    o.observe(el);
+    return () => o.disconnect();
+  }, []);
+  const top = -1750,
+    H = 2450 - top;
+  const W = Math.round(Math.max(3600, Math.min(24000, H * verhouding)));
+  const X = Math.round(Math.max(1350, Math.min(1000 + (W - 1000) * 0.42, W - 2200)));
+  const inkt = "var(--mz-inkt)";
+  const plek = noot ? balkPlek(noot) : 0;
+  const yN = noot?.sleutel === "f" ? yF : yG;
+  const lijn = (yy: number) => (
+    <rect
+      key={yy}
+      x={120}
+      y={yy - LIJN / 2}
+      width={W - 240}
+      height={LIJN}
+      rx={LIJN / 2}
+      fill={inkt}
+    />
+  );
+  return (
+    <svg
+      ref={svg}
+      viewBox={`0 ${top} ${W} ${H}`}
+      className="absolute inset-0 block h-full w-full p-[2%]"
+      role="img"
+      aria-label="Notenbalk met G- en F-sleutel"
+    >
+      {[0, 2, 4, 6, 8].map((p) => lijn(yG(p)))}
+      {[0, 2, 4, 6, 8].map((p) => lijn(yF(p)))}
+      <rect x={120} y={yG(8) - LIJN / 2} width={50} height={yF(0) - yG(8) + LIJN} fill={inkt} />
+      <rect x={W - 160} y={yG(8) - LIJN / 2} width={40} height={1000 + LIJN} fill={inkt} />
+      <rect x={W - 160} y={yF(8) - LIJN / 2} width={40} height={1000 + LIJN} fill={inkt} />
+      <path d={gClef} transform={`translate(330 ${yG(2)}) scale(1 -1)`} fill={inkt} />
+      <path d={fClef} transform={`translate(330 ${yF(6)}) scale(1 -1)`} fill={inkt} />
+      {noot && (
+        <g key={`${naam(noot)}${noot.octaaf}`} className="mz-noot" style={{ color: kleur }}>
+          {hulplijnen(plek).map((p) => (
+            <rect
+              key={p}
+              x={X - 110}
+              y={yN(p) - 20}
+              width={422 + 220}
+              height={40}
+              rx={20}
+              fill={inkt}
+            />
+          ))}
+          {noot.teken !== 0 && (
+            <path
+              d={noot.teken === 1 ? sharp : flat}
+              transform={`translate(${X - (noot.teken === 1 ? 330 : 300)} ${yN(plek)}) scale(1 -1)`}
+              fill="currentColor"
+            />
+          )}
+          <path
+            d={noteheadWhole}
+            transform={`translate(${X} ${yN(plek)}) scale(1 -1)`}
+            fill="currentColor"
+          />
+          <text
+            x={X + 720}
+            y={yN(plek) + 200}
+            fontSize={600}
+            fontWeight={800}
+            fill="currentColor"
+            className="mz-label"
+          >
+            {naam(noot)}
+          </text>
+        </g>
+      )}
+    </svg>
+  );
+}
+
+const OCTAVEN: Record<number, number[]> = { 1: [4], 2: [3, 4], 3: [3, 4, 5] };
+
 function PianoTab({ data }: { data: WidgetProps["data"] }) {
   const [noot, setNoot] = useState<Noot | null>(null);
   const mol = !!data.pianoMol,
     namen = data.pianoNamen !== false,
     geluid = data.geluid !== false;
-  const octaven = [3, 4, 5];
+  const klavier = useRef<HTMLDivElement>(null);
+  const [breedte, setBreedte] = useState(1200);
+  useEffect(() => {
+    const el = klavier.current;
+    if (!el) return;
+    const o = new ResizeObserver(([e]) => {
+      if (e && e.contentRect.width > 0) setBreedte(e.contentRect.width);
+    });
+    o.observe(el);
+    return () => o.disconnect();
+  }, []);
+  // Smalle widgets en telefoons: minder octaven rond de centrale C, zodat de toetsen te raken zijn.
+  const octaven = OCTAVEN[breedte < 560 ? 1 : breedte < 1000 ? 2 : 3]!;
+  const toetsen = [
+    ...octaven.flatMap((o) => WIT.map((l) => ({ l, o }))),
+    { l: 0, o: octaven[octaven.length - 1]! + 1 },
+  ];
+  const witBreed = breedte / toetsen.length;
+  const zwartNamen = namen && witBreed * 0.62 >= 30;
+  const witNamen = namen && witBreed >= 18;
   const druk = (letter: number, octaaf: number, zwart: boolean) => {
     const n0 = zwart
       ? mol
@@ -596,7 +707,16 @@ function PianoTab({ data }: { data: WidgetProps["data"] }) {
     setNoot(n);
     if (geluid) speelToon(frequentie(n));
   };
-  const toetsen = [...octaven.flatMap((o) => WIT.map((l) => ({ l, o }))), { l: 0, o: 6 }];
+  // Aanwijzen/tikken speelt bij pointerdown; toetsenbord (Enter/spatie) geeft een click met detail 0.
+  const bediening = (l: number, o: number, zwart: boolean) => ({
+    onPointerDown: (e: React.PointerEvent) => {
+      e.preventDefault();
+      druk(l, o, zwart);
+    },
+    onClick: (e: React.MouseEvent) => {
+      if (e.detail === 0) druk(l, o, zwart);
+    },
+  });
   const isAan = (l: number, o: number, zwart: boolean) => {
     if (!noot) return false;
     const m = 12 * (o + 1) + [0, 2, 4, 5, 7, 9, 11][l]! + (zwart ? 1 : 0);
@@ -607,48 +727,53 @@ function PianoTab({ data }: { data: WidgetProps["data"] }) {
       className="flex min-h-0 flex-1 flex-col gap-[clamp(8px,1.6cqmin,24px)] p-[clamp(8px,1.6cqmin,24px)]"
       style={{ containerType: "size" }}
     >
-      <div className="relative min-h-0 flex-[1.15] overflow-hidden rounded-2xl border bg-[var(--mz-papier)]">
-        <Notenbalk
-          noot={noot}
-          sleutel={noot?.sleutel ?? "g"}
-          kleur="var(--primary)"
-          label={noot ? naam(noot) : undefined}
-          className="absolute inset-0 p-[2%]"
-        />
+      <div className="relative min-h-0 flex-[1.7] overflow-hidden rounded-2xl border bg-[var(--mz-papier)]">
+        <GroteBalk noot={noot} kleur="var(--primary)" />
         {!noot && (
           <span
-            className="absolute inset-x-0 bottom-3 text-center font-semibold text-muted-foreground"
-            style={{ fontSize: "clamp(12px,2.4cqmin,24px)" }}
+            className="absolute inset-x-0 bottom-2 text-center font-semibold text-muted-foreground"
+            style={{ fontSize: "clamp(12px,2.4cqmin,32px)" }}
           >
             Tik op een toets: je hoort hem en ziet hem op de balk
           </span>
         )}
       </div>
-      <div className="relative min-h-0 flex-1 select-none" style={{ touchAction: "manipulation" }}>
+      <div
+        ref={klavier}
+        className="relative min-h-0 flex-1 select-none"
+        style={{ touchAction: "manipulation" }}
+      >
         <div className="flex h-full gap-[0.35%]">
           {toetsen.map(({ l, o }) => {
             const aan = isAan(l, o, false);
+            const middenC = l === 0 && o === 4;
             return (
               <button
                 key={`${l}${o}`}
                 type="button"
-                onPointerDown={(e) => {
-                  e.preventDefault();
-                  druk(l, o, false);
-                }}
-                aria-label={`${LETTERS[l]}${o}`}
+                {...bediening(l, o, false)}
+                aria-label={middenC ? "C, centrale C" : `${LETTERS[l]}${o}`}
                 className={cn(
-                  "relative flex min-w-0 flex-1 items-end justify-center rounded-b-lg border border-slate-300 pb-[4%] font-bold transition-colors",
+                  "relative flex min-w-0 flex-1 flex-col items-center justify-end gap-[0.2em] rounded-b-lg border border-slate-300 pb-[4%] font-bold transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring",
                   aan
                     ? "bg-primary text-primary-foreground"
                     : "bg-white text-slate-500 hover:bg-slate-50",
                 )}
                 style={{
-                  fontSize: "clamp(10px,min(3cqmin,1.8cqi),28px)",
+                  fontSize: "clamp(10px,min(3cqmin,1.8cqi),34px)",
                   boxShadow: "inset 0 -6px 0 rgba(0,0,0,.06)",
                 }}
               >
-                {namen && LETTERS[l]}
+                {middenC && (
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "h-[0.45em] w-[0.45em] rounded-full",
+                      aan ? "bg-primary-foreground" : "bg-primary",
+                    )}
+                  />
+                )}
+                {witNamen && LETTERS[l]}
               </button>
             );
           })}
@@ -662,13 +787,10 @@ function PianoTab({ data }: { data: WidgetProps["data"] }) {
             <button
               key={`z${l}${o}`}
               type="button"
-              onPointerDown={(e) => {
-                e.preventDefault();
-                druk(l, o, true);
-              }}
+              {...bediening(l, o, true)}
               aria-label={n}
               className={cn(
-                "absolute top-0 flex h-[60%] items-end justify-center rounded-b-md pb-[2%] font-bold",
+                "absolute top-0 flex h-[60%] items-end justify-center rounded-b-md pb-[2%] font-bold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring",
                 aan
                   ? "bg-primary text-primary-foreground"
                   : "bg-slate-900 text-white/80 hover:bg-slate-700",
@@ -676,10 +798,10 @@ function PianoTab({ data }: { data: WidgetProps["data"] }) {
               style={{
                 left: `${(i + 1) * breed - breed * 0.31}%`,
                 width: `${breed * 0.62}%`,
-                fontSize: "clamp(9px,min(2.6cqmin,1.35cqi),22px)",
+                fontSize: "clamp(9px,min(2.6cqmin,1.35cqi),26px)",
               }}
             >
-              {namen && n}
+              {zwartNamen && n}
             </button>
           );
         })}
