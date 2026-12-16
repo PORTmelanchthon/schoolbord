@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { Eraser, Highlighter, Pen, Trash2, Undo2, X, MousePointer2 } from "lucide-react";
-import { dockOpzij, useActiveTab, useBoard } from "../store";
+import { balkKant, useActiveTab, useBoard } from "../store";
 import type { DrawTool, ShapeTool, Stroke } from "../types";
 import { SHAPES, drawShape, isShape } from "./shapes";
 import { HEADER_H } from "../geometry";
@@ -59,8 +59,9 @@ export function DrawLayer() {
   // vorm van de tekenbalk: staand naast een vaste zijbalk, compact als één rij niet past
   const [scherm, setScherm] = useState(0);
   useEffect(() => { const r = () => setScherm(viewW()); r(); window.addEventListener("resize", r); return () => window.removeEventListener("resize", r); }, []);
-  useBoard((s) => s.settings.menuPlek); useBoard((s) => s.dockCollapsed);
-  const kant = dockOpzij();
+  useBoard((s) => s.settings.menuPlek); useBoard((s) => s.dockCollapsed); useBoard((s) => s.balkRand);
+  // staand in de zijstrook die het bord vrijhoudt (vaste zijbalk of plusje tegen een zijrand)
+  const bk = balkKant(), kant = bk === "links" || bk === "rechts" ? bk : null;
   const vorm: Vorm = kant ? "staand" : scherm && scherm < 1180 ? "compact" : "rij";
   const kiesKleur = (c: string) => { setInteract(false); setColor(c); if (tool === "gum") setTool("pen"); };
 

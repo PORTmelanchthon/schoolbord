@@ -54,9 +54,10 @@ export function Dock() {
   /* Op het bord alleen een plusje (standaard midden onder, versleepbaar). Een tik klapt drie kleine knoppen uit
      (Tekenen, Widgets, Rangschikken), altijd naast het plusje en nooit eronder, zodat een tweede tik niets anders raakt. Tijdens het tekenen ligt de tekenbalk in één rij midden onder (of staand
      naast een vaste zijbalk), met "Klaar" om te stoppen; de menubalk maakt daar dan plaats voor. */
-  const tekenbalk = opzij ? (
+  const zijkant = opzij ?? (zweef && (balkRand === "links" || balkRand === "rechts") ? balkRand : null);
+  const tekenbalk = zijkant ? (
     /* Vaste zijbalk: daar loopt het bord door tot onderaan, dus de tekenbalk staat dan staand in de zijstrook (de zijbalk wijkt) */
-    <div className={cn("sb-dock-teken fixed z-[60] w-[84px] overflow-visible rounded-2xl border bg-card/95 shadow-[var(--sb-shadow)] backdrop-blur-xl", opzij === "links" ? "left-2" : "right-2", !drawing && "hidden")}
+    <div className={cn("sb-dock-teken fixed z-[60] w-[84px] overflow-visible rounded-2xl border bg-card/95 shadow-[var(--sb-shadow)] backdrop-blur-xl", zijkant === "links" ? "left-2" : "right-2", !drawing && "hidden")}
       style={{ top: HEADER_H + 4 }}>
       <div id="sb-draw-tools" />
     </div>
@@ -268,7 +269,7 @@ function Zweefbalk({ keuzes, menuOpen, sluitMenu, btnRef, badge }: { keuzes: Men
   useLayoutEffect(meet);
   const vrijW = Math.max(1, maat.w - box.w - 2 * MARGE), vrijH = Math.max(1, maat.h - box.h - 2 * MARGE);
   const x = pos.rand === "links" ? RAND : pos.rand === "rechts" ? maat.w - box.w - RAND : MARGE + pos.fx * vrijW;
-  const y = pos.rand === "onder" ? maat.h - box.h - RAND : MARGE + pos.fy * vrijH;
+  const y = pos.rand === "onder" ? maat.h - box.h - RAND : Math.max(HEADER_H + MARGE, MARGE + pos.fy * vrijH); // nooit over de kopbalk
   // het bord houdt pas een strook vrij als de balk is neergezet, niet tijdens het slepen
   useEffect(() => { if (!sleep.current && useBoard.getState().balkRand !== pos.rand) useBoard.setState({ balkRand: pos.rand }); });
 
@@ -342,7 +343,7 @@ function Zweefbalk({ keuzes, menuOpen, sluitMenu, btnRef, badge }: { keuzes: Men
             pos.rand === "links" ? "left-[calc(100%+8px)]" : pos.rand === "rechts" ? "right-[calc(100%+8px)]" : y < 120 ? "top-[calc(100%+8px)]" : "bottom-[calc(100%+8px)]")}>
           {keuzes.map((k) => (
             <button key={k.label} type="button" role="menuitem" onClick={() => { setOpen(false); k.onClick(); }}
-              className="flex h-[60px] w-[76px] flex-col items-center justify-center gap-1 rounded-xl text-[12px] font-semibold text-foreground transition hover:bg-muted active:scale-[.97]">
+              className="flex h-[62px] w-[92px] flex-col items-center justify-center gap-1 rounded-xl text-[13px] font-semibold text-foreground transition hover:bg-muted active:scale-[.97]">
               <k.icon className="h-6 w-6" strokeWidth={1.9} />{k.label}
             </button>
           ))}
