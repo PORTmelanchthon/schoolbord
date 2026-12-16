@@ -66,6 +66,9 @@ export interface WidgetDef {
   omschrijving?: string | undefined;
   /** Niet meer in het menu (samengevoegd), maar bestaande borden blijven werken. */
   verborgen?: boolean;
+  /** Zonder venster: geen kaart en geen titelbalk in rust; de balk zweeft boven het widget bij aanwijzen/aantikken.
+   *  Docent kan het venster terugzetten via ⋯ (data.kaal = false). */
+  zonderVenster?: boolean;
 }
 
 const defs: WidgetDef[] = [
@@ -80,8 +83,8 @@ const defs: WidgetDef[] = [
     defaults: () => ({ text: "", color: "geel", fontSize: 24 }) },
   { type: "stoplicht", categorie: "klas", naam: "Stoplicht", icoon: TrafficCone, kleur: "#E5484D", size: { w: 620, h: 440 }, min: { w: 280, h: 300 }, component: WerkhoudingStoplicht, settings: StoplichtSettings,
     defaults: () => ({ active: null, labels: { rood: "Stilwerken", oranje: "Fluisteren", groen: "Vrij overleg" } }) },
-  { type: "klok", categorie: "tijd", naam: "Klok", icoon: Clock, kleur: "#00447C", size: { w: 280, h: 300 }, min: { w: 160, h: 180 }, component: Klok, settings: KlokSettings,
-    defaults: () => ({ stijl: "school" }) },
+  { type: "klok", categorie: "tijd", naam: "Klok", icoon: Clock, kleur: "#00447C", size: { w: 300, h: 300 }, min: { w: 140, h: 140 }, component: Klok, settings: KlokSettings, zonderVenster: true,
+    defaults: () => ({ stijl: "school", onder: "geen", seconden: true }) },
   { type: "stopwatch", categorie: "tijd", naam: "Stopwatch", icoon: Watch, kleur: "#0EA5A4", size: { w: 360, h: 320 }, min: { w: 300, h: 200 }, component: Stopwatch, settings: StopwatchSettings, verborgen: true,
     defaults: () => ({ running: false, startAt: 0, elapsed: 0, laps: [], analoog: false }) },
   { type: "dobbelstenen", categorie: "games", naam: "Dobbelstenen", icoon: Dices, kleur: "#7C5CFF", size: { w: 340, h: 260 }, min: { w: 240, h: 220 }, component: Dobbelstenen, settings: DobbelSettings,
@@ -132,7 +135,7 @@ const defs: WidgetDef[] = [
 
 const OMSCHRIJVING: Record<string, string> = {
   aardrijkskunde: "Wereldkaart, topografie, animaties en EduGIS", vandaag: "Lesstof, lesdoelen en huiswerk", timer: "Aftellen of tijd meten",
-  notities: "Tekst met opmaak op het bord", stoplicht: "Stilwerken, fluisteren of overleg", klok: "Klok met wijzers", stopwatch: "Tijd meten met rondes",
+  notities: "Tekst met opmaak op het bord", stoplicht: "Stilwerken, fluisteren of overleg", klok: "Klok of digitale tijd, zonder venster", stopwatch: "Tijd meten met rondes",
   dobbelstenen: "Gooien met 1 of meer stenen", namen: "Leerling kiezen of groepjes maken", calculator: "Rekenen op het bord", qr: "Link als QR-code",
   planning: "Activiteiten met eindtijd en afteller", krijtbord: "Vrij schrijven en tekenen", screenshot: "Afbeelding of PDF tonen",
   geluiden: "Klappen, stilte en feestgeluiden", geluidsmeter: "Hoe luid is de klas?", verjaardag: "Feestelijk feliciteren", galgje: "Raad het woord letter voor letter",
