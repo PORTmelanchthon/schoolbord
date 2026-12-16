@@ -78,7 +78,7 @@ function Board() {
                 <X className="h-5 w-5" />
               </button>
               <p className="text-lg font-bold text-foreground">Een leeg bord voor “{tab.naam}”</p>
-              <p className="mt-1 text-sm text-muted-foreground">Tik onderaan op <b>+ Widgets</b> om een timer, stoplicht, namenkiezer en meer toe te voegen.</p>
+              <p className="mt-1 text-sm text-muted-foreground">Tik op het <b>plusje</b> en kies <b>Widgets</b> om een timer, stoplicht, namenkiezer en meer toe te voegen.</p>
             </div>
           </div>
         )}
