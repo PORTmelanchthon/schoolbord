@@ -242,3 +242,19 @@ export function playSound(id: string, vol = 0.7) {
   if (!s) return;
   try { s.play(getBus(vol)); } catch { /* geen audio beschikbaar */ }
 }
+
+/** Pianoachtige toon (boventonen die verschillend snel uitsterven, zachte hamertik). */
+export function speelToon(freq: number, vol = 0.6) {
+  try {
+    const a = getBus(vol);
+    const lang = Math.max(1.2, 2.6 - Math.log2(freq / 130) * 0.5);
+    [[1, 0.5], [2, 0.22], [3, 0.1], [4, 0.05], [5, 0.025]].forEach(([k = 1, amp = 0], i) => {
+      const g = env(a, 0, amp, 0.006, lang / (1 + i * 0.7));
+      osc(a, i ? "sine" : "triangle", freq * k, 0, lang, i ? 1.5 * i : 0).connect(g);
+      out(a, g, 0.18);
+    });
+    const tik = env(a, 0, 0.04, 0.002, 0.05);
+    noise(a, 0, 0.06).connect(filt(a, "bandpass", Math.min(6000, freq * 6), 1.2)).connect(tik);
+    out(a, tik, 0);
+  } catch { /* geen audio beschikbaar */ }
+}

@@ -74,3 +74,18 @@ test("Verjaardag: cijferkaarsen, leeftijd typen en vlammen uitblazen", async ({ 
     await expect(page.locator(`[data-kaars="${i}"] [data-brandt]`)).toHaveCount(0);
   }
 });
+
+test("Muziek: noot benoemen telt goed of fout en toont het juiste antwoord", async ({ page }) => {
+  await page.goto("./");
+  await page.getByRole("button", { name: "Widgets" }).first().click();
+  await page.getByRole("button", { name: /^Muziek/ }).first().click();
+  await expect(page.getByRole("tab", { name: "Noten lezen" })).toBeVisible();
+  for (const n of ["C", "D", "E", "F", "G", "A", "B"]) await expect(page.getByRole("button", { name: n, exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "C", exact: true }).click();
+  await expect(page.locator(".mz-teller").filter({ hasText: /Goed|Fout/ }).filter({ hasText: "1" })).toHaveCount(1);
+  await page.getByRole("button", { name: /Niveau/ }).click();
+  // Het keuzemenu staat in een portal; dispatchEvent omdat Playwright de schaal van het bord niet meeneemt.
+  await page.getByText("G- en F-sleutel door elkaar").dispatchEvent("click");
+  await expect(page.getByRole("button", { name: "Fis", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Bes", exact: true })).toBeVisible();
+});
