@@ -580,3 +580,23 @@ button.sb-chip:hover { background: color-mix(in oklab, var(--muted) 70%, var(--c
 @keyframes sb-rook { from { opacity: .8; transform: translateY(0) } to { opacity: 0; transform: translateY(-10px) } }
 .sb-rook { animation: sb-rook 2.5s ease-out forwards; }
 @media (prefers-reduced-motion: reduce) { .sb-vlam, .sb-gloed { animation: none } }
+
+/* Muziek: noten lezen. Breed: balk links, score rechts, knoppen onder. Smal: alles onder elkaar. */
+.mz-widget { --mz-inkt: #1f2430; --mz-papier: #fdfbf6; --mz-goed: #15803d; --mz-fout: #dc2626; }
+.mz-oefen { grid-template-columns: minmax(0, 1fr) minmax(0, 0.38fr); grid-template-rows: minmax(0, 2.3fr) minmax(0, 0.75fr); grid-template-areas: "balk score" "knoppen knoppen"; }
+.mz-oefen.mz-expert { grid-template-rows: minmax(0, 1.5fr) minmax(0, 1fr); }
+.mz-balk { grid-area: balk; }
+.mz-score { grid-area: score; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr) auto; }
+.mz-extra { grid-column: 1 / -1; }
+.mz-knoppen { grid-area: knoppen; }
+@container (aspect-ratio < 1.25) {
+  .mz-oefen, .mz-oefen.mz-expert { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1.6fr) minmax(0, 0.42fr) minmax(0, 0.8fr); grid-template-areas: "balk" "score" "knoppen"; }
+  .mz-oefen.mz-expert { grid-template-rows: minmax(0, 1.3fr) minmax(0, 0.38fr) minmax(0, 1.15fr); }
+  .mz-score { grid-template-columns: 1fr 1fr 1.25fr; grid-template-rows: minmax(0, 1fr); }
+  .mz-extra { grid-column: auto; }
+}
+.mz-noot { animation: mz-in 0.28s cubic-bezier(.2,.8,.3,1.2); transform-box: fill-box; transform-origin: center; }
+@keyframes mz-in { from { opacity: 0; transform: translateX(14%) scale(.9); } to { opacity: 1; transform: none; } }
+.mz-pop { animation: sb-pop 0.35s ease-out; }
+.mz-label { animation: sb-pop 0.3s ease-out; transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: reduce) { .mz-noot, .mz-pop, .mz-label { animation: none; } }

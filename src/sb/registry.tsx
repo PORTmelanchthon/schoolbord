@@ -1,7 +1,7 @@
 import type { FC } from "react";
 import {
   Timer as TimerIcon, StickyNote, TrafficCone, Clock, Watch, Dices, Users, Calculator as CalcIcon,
-  QrCode, CalendarClock, ClipboardList, Presentation, PlayCircle, Volume2, Gauge, UsersRound, Megaphone, Cake, SpellCheck, Newspaper, ScrollText, Trophy, Globe2, Map, MapPin, Image as ImageIcon, Box, Atom, FlaskConical, Landmark, PersonStanding, type LucideIcon,
+  QrCode, CalendarClock, ClipboardList, Presentation, PlayCircle, Volume2, Gauge, UsersRound, Megaphone, Cake, SpellCheck, Newspaper, ScrollText, Trophy, Globe2, Map, MapPin, Image as ImageIcon, Box, Atom, FlaskConical, Landmark, PersonStanding, Music, type LucideIcon,
 } from "lucide-react";
 import type { Widget } from "./types";
 import { Timer, TimerSettings, Notities, StoplichtSettings, Klok, KlokSettings, Stopwatch, StopwatchSettings, Tijd, TijdSettings } from "./widgets/basic";
@@ -27,6 +27,7 @@ import { Natuurkunde, Scheikunde } from "./widgets/natuurkunde";
 import { Afdekken } from "./widgets/afdekken";
 import { Lichaam, lichaamDefaults } from "./widgets/lichaam";
 import { StlViewer, Periodiek, Tijdvakken } from "./widgets/beta";
+import { Muziek, muziekDefaults } from "./widgets/muziek";
 import { scoreTeams } from "./score";
 import { timeLabel, timeMinutes } from "./lesson";
 
@@ -121,6 +122,7 @@ const defs: WidgetDef[] = [
   { type: "natuurkunde", categorie: "ak", naam: "Natuurkunde", icoon: FlaskConical, kleur: "#7C3AED", size: { w: 900, h: 620 }, min: { w: 320, h: 360 }, component: Natuurkunde, defaults: () => ({}) },
   { type: "scheikunde", categorie: "ak", naam: "Scheikunde", icoon: Atom, kleur: "#DB2777", size: { w: 900, h: 620 }, min: { w: 320, h: 360 }, component: Scheikunde, defaults: () => ({}) },
   { type: "lichaam", categorie: "ak", naam: "Menselijk lichaam", icoon: PersonStanding, kleur: "#C0463E", size: { w: 960, h: 640 }, min: { w: 360, h: 380 }, component: Lichaam, omschrijving: "Biologie: 3D-lichaam met organen, botten en spieren", defaults: lichaamDefaults },
+  { type: "muziek", categorie: "ak", naam: "Muziek", icoon: Music, kleur: "#DB2777", size: { w: 900, h: 600 }, min: { w: 320, h: 380 }, component: Muziek, omschrijving: "Noten lezen (G- en F-sleutel) en piano", defaults: muziekDefaults },
   { type: "kaarten", categorie: "ak", naam: "Kaarten", icoon: Map, kleur: "#0E7490", size: { w: 720, h: 520 }, min: { w: 360, h: 320 }, component: Kaarten, verborgen: true,
     defaults: () => ({ type: "staatkundig", gebied: "europa", namen: true }) },
   { type: "stl", categorie: "hulp", naam: "3D-viewer", icoon: Box, kleur: "#0EA5A4", size: { w: 520, h: 420 }, min: { w: 300, h: 260 }, component: StlViewer, omschrijving: "STL draaien en zoomen", defaults: () => ({ has: false, wire: false }) },
