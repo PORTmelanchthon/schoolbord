@@ -127,6 +127,7 @@ export function DrawLayer() {
           <span className="mx-1 h-6 w-px bg-border" />
           <TB label="Ongedaan maken" onClick={() => setStrokes(tab.strokes.slice(0, -1))}><Undo2 className="h-5 w-5" /></TB>
           <TB label="Alles wissen" onClick={() => { if (tab.strokes.length) confirmDialog("De hele tekening wissen?", { ok: "Wissen" }).then((ok) => { if (ok) setStrokes([]); }); }}><Trash2 className="h-5 w-5" /></TB>
+          <Button variant="ghost" onClick={() => setUI({ drawing: false })} className="ml-1 h-11 gap-2 rounded-xl bg-primary px-4 text-[15px] font-semibold text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground"><X className="!h-5 !w-5" />Klaar</Button>
         </div>, toolsHost
       )}
     </>
