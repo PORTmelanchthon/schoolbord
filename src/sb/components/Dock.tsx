@@ -50,11 +50,20 @@ export function Dock() {
     });
   };
 
-  const balkOnder = useBoard((s) => s.balkRand === "onder");
+  const balkRand = useBoard((s) => s.balkRand);
+  /* Tekenen is een eigen ronde knop in een hoek, los van het widgetmenu: zo tik je nooit per ongeluk op de pen
+     als je het widgetmenu opent. De knop staat aan de kant van de menubalk (in de strook die het bord daar al vrijhoudt),
+     anders rechtsonder. De tekenbalk opent boven de knop. */
+  const tekenKant: "links" | "rechts" = opzij ?? (zweef && balkRand === "links" ? "links" : "rechts");
+  const knopRand = opzij ? 14 : zweef ? 8 : 12;
+  // telefoon: de menubalk staat midden onder en is bijna schermbreed, dus de penknop staat erboven
+  const knopOnder = smal ? 88 : knopRand;
+  const verborgen = collapsed && !zweef;
+  const tekenknop = !verborgen && <Tekenknop aan={drawing} kant={tekenKant} rand={knopRand} onder={knopOnder} onClick={() => { setMenu(false); setUI({ drawing: !drawing }); }} />;
   const tekenbalk = (
     /* Tekenbalk: los en verschuifbaar met de greep, zodat hij niet over je werk blijft liggen. */
-    <div ref={tekenPos.ref} className={cn("sb-dock-teken fixed bottom-3 left-1/2 z-[60] flex -translate-x-1/2 items-stretch rounded-2xl border bg-card/95 shadow-[var(--sb-shadow)] backdrop-blur-xl", !drawing && "hidden")}
-      style={{ width: "min(720px, calc((100vw/var(--sb-zoom,1)) - 24px))", ...(zweef && balkOnder ? { bottom: 76 } : {}), ...tekenPos.style }}>
+    <div ref={tekenPos.ref} className={cn("sb-dock-teken fixed z-[60] flex items-stretch rounded-2xl border bg-card/95 shadow-[var(--sb-shadow)] backdrop-blur-xl", (!drawing || verborgen) && "hidden")}
+      style={{ width: "min(720px, calc((100vw/var(--sb-zoom,1)) - 24px))", bottom: `calc(env(safe-area-inset-bottom) + ${knopOnder + TEKENKNOP + 10}px)`, [tekenKant === "links" ? "left" : "right"]: Math.max(8, knopRand), ...tekenPos.style }}>
       <Button variant="ghost" aria-label="Tekenbalk verplaatsen" title="Tekenbalk verplaatsen" className="h-auto w-9 shrink-0 touch-none cursor-grab rounded-l-2xl rounded-r-none px-0 text-muted-foreground" {...tekenPos.handle}><GripVertical className="h-5 w-5" /></Button>
       <div id="sb-draw-tools" className="min-w-0 flex-1" />
     </div>
@@ -68,9 +77,9 @@ export function Dock() {
       <>
         <Zweefbalk items={[
             { label: "Widgets", icon: Plus, active: menu, onClick: () => setMenu((m) => !m), ref: btnRef, badge: tab.widgets.length },
-            { label: "Tekenen", icon: PenTool, active: drawing, onClick: () => setUI({ drawing: !drawing }) },
             { label: "Rangschikken", icon: WandSparkles, onClick: arrangeAll },
           ]} />
+        {tekenknop}
         {tekenbalk}
         {picker}
       </>
@@ -150,12 +159,12 @@ export function Dock() {
         <nav aria-label="Menubalk" className={cn("sb-dock sb-dock-opzij fixed z-[60] sb-dock-kolom flex w-[84px] flex-col items-center gap-1 rounded-2xl border bg-card/95 p-1.5 shadow-[var(--sb-shadow)] backdrop-blur-xl", opzij === "links" ? "left-2" : "right-2")}
           style={{ top: HEADER_H + 4 }}>
           <DockBtn ref={btnRef} active={menu} onClick={() => setMenu((m) => !m)} icon={LayoutGrid} label="Widgets" badge={tab.widgets.length} />
-          <DockBtn active={drawing} onClick={() => setUI({ drawing: !drawing })} icon={PenTool} label="Tekenen" />
           <DockBtn onClick={arrangeAll} icon={WandSparkles} label="Rangschikken" />
           <Button variant="ghost" onClick={() => { setMenu(false); setUI({ dockCollapsed: true, drawing: false }); }} aria-label="Menubalk inklappen" title="Menubalk inklappen" className="h-11 w-full rounded-xl text-muted-foreground hover:bg-muted">
             <Inklap className="h-5 w-5" />
           </Button>
         </nav>
+        {tekenknop}
         {tekenbalk}
         {picker}
       </>
@@ -165,18 +174,18 @@ export function Dock() {
   return (
     <>
       <div ref={floating.ref} className="sb-dock fixed left-1/2 z-[60] -translate-x-1/2 rounded-2xl border bg-card/95 shadow-[var(--sb-shadow)] backdrop-blur-xl"
-        style={{ bottom: "calc(env(safe-area-inset-bottom) + 12px)", width: drawing ? "min(680px, calc((100vw/var(--sb-zoom,1)) - 16px))" : undefined, ...floating.style }}>
+        style={{ bottom: "calc(env(safe-area-inset-bottom) + 12px)", ...floating.style }}>
       <nav className="flex items-center justify-center gap-1 p-1.5">
         <Button variant="ghost" size="icon" aria-label="Menubalk verplaatsen" title="Menubalk verplaatsen" className="h-12 w-11 shrink-0 touch-none cursor-grab text-muted-foreground" {...floating.handle}><GripVertical className="h-5 w-5" /></Button>
         <DockBtn ref={btnRef} active={menu} onClick={() => setMenu((m) => !m)} icon={LayoutGrid} label="Widgets" badge={tab.widgets.length} />
-        <DockBtn active={drawing} onClick={() => setUI({ drawing: !drawing })} icon={PenTool} label="Tekenen" />
         <DockBtn onClick={arrangeAll} icon={WandSparkles} label="Rangschikken" />
         <Button variant="ghost" onClick={() => { setMenu(false); setUI({ dockCollapsed: true, drawing: false }); }} aria-label="Dock inklappen" className="flex h-12 w-9 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted">
           <ChevronDown className="h-5 w-5" />
         </Button>
       </nav>
-      <div id="sb-draw-tools" />
       </div>
+      {tekenknop}
+      {tekenbalk}
       {picker}
     </>
   );
@@ -203,6 +212,31 @@ function WidgetPicker({ children, menuRef, onClose }: { children: React.ReactNod
 }
 
 import { forwardRef } from "react";
+
+const TEKENKNOP = 56;
+/** Ronde penknop in een benedenhoek; in rust half doorzichtig zodat hij weinig afdekt. */
+function Tekenknop({ aan, kant, rand, onder, onClick }: { aan: boolean; kant: "links" | "rechts"; rand: number; onder: number; onClick: () => void }) {
+  const [rust, setRust] = useState(false);
+  const laatst = useRef(Date.now());
+  const hover = useRef(false);
+  useEffect(() => {
+    const id = setInterval(() => setRust(!hover.current && Date.now() - laatst.current > RUST_MS), 500);
+    return () => clearInterval(id);
+  }, []);
+  const wakker = () => { laatst.current = Date.now(); setRust(false); };
+  const vaag = rust && !aan;
+  return (
+    <button type="button" onClick={() => { wakker(); onClick(); }} aria-pressed={aan} aria-label={aan ? "Tekenen sluiten" : "Tekenen"} title={aan ? "Tekenen sluiten" : "Tekenen"}
+      data-vaag={vaag || undefined}
+      onPointerEnter={(e) => { if (e.pointerType === "mouse") { hover.current = true; wakker(); } }}
+      onPointerLeave={() => { hover.current = false; laatst.current = Date.now(); }}
+      className={cn("sb-tekenknop fixed z-[65] flex items-center justify-center rounded-full border shadow-[var(--sb-shadow)] backdrop-blur-xl transition-[opacity,background-color,color] duration-500",
+        aan ? "border-primary bg-primary text-primary-foreground" : "bg-card/95 text-foreground hover:bg-muted", vaag && "opacity-45")}
+      style={{ width: TEKENKNOP, height: TEKENKNOP, bottom: `calc(env(safe-area-inset-bottom) + ${onder}px)`, [kant === "links" ? "left" : "right"]: rand }}>
+      {aan ? <X className="h-6 w-6" strokeWidth={2} /> : <PenTool className="h-6 w-6" strokeWidth={1.9} />}
+    </button>
+  );
+}
 const DockBtn = forwardRef<HTMLButtonElement, { active?: boolean; onClick: () => void; icon: typeof Plus; label: string; badge?: number }>(
   ({ active, onClick, icon: Icon, label, badge }, ref) => (
     <Button variant="ghost" aria-label={label} ref={ref} onClick={onClick} aria-pressed={active}
@@ -238,11 +272,14 @@ function Zweefbalk({ items }: { items: MenuItem[] }) {
   const [maat, setMaat] = useState({ w: 1280, h: 720 });
   const balk = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ w: 300, h: 56 });
-  const meet = () => { if (balk.current) { const r = balk.current.getBoundingClientRect(), k = uiZoom(); setBox((b) => (Math.abs(b.w - r.width / k) < 0.5 && Math.abs(b.h - r.height / k) < 0.5 ? b : { w: r.width / k, h: r.height / k })); } };
+  const vaagRef = useRef(false);
+  // in rust (alleen het plusje) niet opnieuw meten: dan blijft de plek van het plusje gelijk als de balk weer uitvouwt
+  const meet = () => { if (balk.current && !vaagRef.current) { const r = balk.current.getBoundingClientRect(), k = uiZoom(); setBox((b) => (Math.abs(b.w - r.width / k) < 0.5 && Math.abs(b.h - r.height / k) < 0.5 ? b : { w: r.width / k, h: r.height / k })); } };
   useEffect(() => { const r = () => { setMaat({ w: viewW(), h: viewH() }); meet(); }; r(); window.addEventListener("resize", r); return () => window.removeEventListener("resize", r); }, []);
   useLayoutEffect(meet);
-  const breed = !staand && maat.w >= 1600; // genoeg ruimte: ook Tekenen en Rangschikken met tekst
-  const vrijW = Math.max(1, maat.w - box.w - 2 * MARGE), vrijH = Math.max(1, maat.h - box.h - 2 * MARGE);
+  const breed = !staand && maat.w >= 1600; // genoeg ruimte: ook Rangschikken met tekst
+  // staand tegen een rand: onderaan ruimte laten voor de ronde tekenknop
+  const vrijW = Math.max(1, maat.w - box.w - 2 * MARGE), vrijH = Math.max(1, maat.h - box.h - 2 * MARGE - (staand ? TEKENKNOP + 8 : 0));
   const x = pos.rand === "links" ? RAND : pos.rand === "rechts" ? maat.w - box.w - RAND : MARGE + pos.fx * vrijW;
   const y = pos.rand === "onder" ? maat.h - box.h - RAND : MARGE + pos.fy * vrijH;
   // het bord houdt pas een strook vrij als de balk is neergezet, niet tijdens het slepen
@@ -259,6 +296,9 @@ function Zweefbalk({ items }: { items: MenuItem[] }) {
   }, []);
   const wakker = () => { laatst.current = Date.now(); setRust(false); };
   const vaag = rust && !bezig;
+  vaagRef.current = vaag;
+  // een tweede tik vlak na de eerste (dubbeltik, of tik die na het uitvouwen nog binnenkomt) niet als nieuwe klik tellen
+  const laatsteKlik = useRef(0);
 
   const sleep = useRef<{ px: number; py: number; x: number; y: number; id: number; bewogen: boolean } | null>(null);
   const negeerKlik = useRef(false);
@@ -303,11 +343,8 @@ function Zweefbalk({ items }: { items: MenuItem[] }) {
       // Chromium met CSS-zoom (4K) stuurt een tik soms naar de balk zelf in plaats van naar de knop: geef hem door
       onClick={(e) => { const k = tikKnop.current; tikKnop.current = null; if (k && k.isConnected && !(e.target as HTMLElement).closest("button")) k.click(); }}
       onDoubleClick={(e) => { if ((e.target as HTMLElement).closest("[data-greep]")) { setPos(STANDAARD); localStorage.removeItem(BALK_KEY); useBoard.setState({ balkRand: STANDAARD.rand }); } }}>
-      {!vaag && <span data-greep aria-hidden title="Sleep om te verplaatsen (dubbelklik: terug naar midden onder)" className={cn("flex cursor-grab items-center justify-center text-muted-foreground", staand ? "h-6 w-full" : "h-12 w-6")}>
-        {staand ? <GripHorizontal className="h-5 w-5" /> : <GripVertical className="h-5 w-5" />}
-      </span>}
       {(vaag ? items.slice(0, 1) : items).map((it, i) => (
-        <button key={it.label} ref={it.ref} type="button" onClick={it.onClick} aria-pressed={it.active} aria-label={it.label} title={it.label}
+        <button key={it.label} ref={it.ref} type="button" onClick={() => { const nu = Date.now(); if (nu - laatsteKlik.current < 450) return; laatsteKlik.current = nu; it.onClick(); }} aria-pressed={it.active} aria-label={it.label} title={it.label}
           className={cn("relative flex items-center rounded-xl font-semibold transition",
             staand ? "h-14 w-[78px] flex-col justify-center gap-1 px-0 text-[11px] tracking-tight" : "h-12 gap-2 px-3 text-[15px]",
             i === 0 ? (it.active ? "bg-primary/85 text-primary-foreground" : "bg-primary text-primary-foreground hover:bg-primary/90") : it.active ? "bg-primary/10 text-primary" : "text-foreground hover:bg-muted")}>
@@ -315,6 +352,9 @@ function Zweefbalk({ items }: { items: MenuItem[] }) {
           {!!it.badge && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-foreground px-1 text-[11px] font-semibold text-background">{it.badge}</span>}
         </button>
       ))}
+      {!vaag && <span data-greep aria-hidden title="Sleep om te verplaatsen (dubbelklik: terug naar midden onder)" className={cn("flex cursor-grab items-center justify-center text-muted-foreground", staand ? "h-6 w-full" : "h-12 w-6")}>
+        {staand ? <GripHorizontal className="h-5 w-5" /> : <GripVertical className="h-5 w-5" />}
+      </span>}
     </div>
   );
 }
