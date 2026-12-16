@@ -249,7 +249,7 @@ function Zweefbalk({ keuzes, menuOpen, sluitMenu, btnRef, badge }: { keuzes: Men
     document.addEventListener("pointerdown", down); document.addEventListener("keydown", key);
     return () => { document.removeEventListener("pointerdown", down); document.removeEventListener("keydown", key); };
   }, [open]);
-  const items: MenuItem[] = [{ label: open ? "Sluiten" : "Menu", icon: open ? X : Plus, active: open || menuOpen, ref: btnRef, badge: open ? 0 : badge,
+  const items: MenuItem[] = [{ label: open ? "Sluiten" : "Open menu", icon: open ? X : Plus, active: open || menuOpen, ref: btnRef, badge: open ? 0 : badge,
     onClick: () => { if (menuOpen) { sluitMenu(); setOpen(false); } else setOpen((o) => !o); } }];
   const [pos, setPos] = useState<BalkPos>(() => {
     try {
