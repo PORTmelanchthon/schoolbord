@@ -402,6 +402,9 @@ html {font-size:16px;letter-spacing:0}
 .sb-widget.sb-kaal .sb-widget-pil { opacity:0; pointer-events:none; transition:opacity .18s; }
 .sb-widget.sb-kaal[data-sb-actief] .sb-widget-pil { opacity:1; pointer-events:auto; }
 .sb-widget.sb-kaal .sb-widget-body { overflow:visible; }
+/* Zichtbaar schaalhoekje na aantikken, zodat je op een digibord ziet dat je kunt schalen. */
+.sb-kaal-greep { position:absolute; right:12px; bottom:12px; width:14px; height:14px; border-right:3px solid var(--primary); border-bottom:3px solid var(--primary); border-bottom-right-radius:4px; opacity:0; transition:opacity .18s; }
+.sb-widget.sb-kaal[data-sb-actief] .sb-kaal-greep { opacity:.8; }
 .sb-widget.sb-kaal .sb-instellingen { border-radius:1rem; border:1px solid var(--border); box-shadow:var(--sb-shadow); }
 @media (hover:hover) and (pointer:fine) { .sb-widget.sb-kaal:hover { border-color:color-mix(in oklab, var(--primary) 45%, transparent) !important; border-style:dashed !important; } .sb-widget.sb-kaal:hover .sb-widget-pil { opacity:1; pointer-events:auto; } }
 /* Klok staat los op het bord: zachte schaduw zodat hij als voorwerp leest. */

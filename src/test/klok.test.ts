@@ -8,7 +8,7 @@ describe("tijdInWoorden", () => {
     expect(tijdInWoorden(3, 30)).toBe("half vier");
     expect(tijdInWoorden(3, 45)).toBe("kwart voor vier");
     expect(tijdInWoorden(0, 0)).toBe("twaalf uur");
-    expect(tijdInWoorden(12, 30)).toBe("half een");
+    expect(tijdInWoorden(12, 30)).toBe("half één");
   });
   it("rekent rond het halve uur vanaf half", () => {
     expect(tijdInWoorden(3, 10)).toBe("tien over drie");
@@ -20,6 +20,7 @@ describe("tijdInWoorden", () => {
     expect(tijdInWoorden(11, 58)).toBe("twee voor twaalf");
     expect(tijdInWoorden(3, 7)).toBe("zeven over drie");
     expect(tijdInWoorden(3, 44)).toBe("veertien over half vier");
+    expect(tijdInWoorden(6, 31)).toBe("één over half zeven");
   });
 });
 

@@ -270,7 +270,7 @@ const KLOK_KLEUREN: Record<string, KlokKleuren> = {
   school: { face: "#FFFFFF", rim: "var(--primary)", rimW: 9, ink: "#1F2937", uur: "#1F2937", minuut: "#1F2937", sec: "var(--accent)", font: "inherit" },
   leren: { face: "#FFFFFF", rim: "var(--primary)", rimW: 5, ink: "#1F2937", uur: "var(--primary)", minuut: "#0E9F9A", sec: "#94A3B8", font: "inherit" },
   romeins: { face: "#FBF6EA", rim: "#9A7B3F", rimW: 7, ink: "#2B2116", uur: "#2B2116", minuut: "#2B2116", sec: "#9A3B2E", font: "Georgia, 'Times New Roman', serif" },
-  krijt: { face: "var(--sb-chalk)", rim: "#7A5A3A", rimW: 8, ink: "#F5F3EA", uur: "#F5F3EA", minuut: "#F5F3EA", sec: "#F7C948", font: "'Comic Sans MS', 'Segoe Print', cursive" },
+  krijt: { face: "var(--sb-chalk)", rim: "#7A5A3A", rimW: 8, ink: "#F5F3EA", uur: "#F5F3EA", minuut: "#F5F3EA", sec: "#F7C948", font: "inherit" },
   modern: { face: "#111827", rim: "#111827", rimW: 2, ink: "#F9FAFB", uur: "#F9FAFB", minuut: "#F9FAFB", sec: "var(--accent)", font: "inherit" },
 };
 /** Taps toelopende wijzer, met een klein stukje voorbij het midden. */
@@ -311,8 +311,8 @@ function Wijzerplaat({ stijl, now, seconden }: { stijl: string; now: Date; secon
       <Wijzer deg={minuut} len={leren ? 66 : 70} w={modern ? 5 : 5.5} kleur={k.minuut} />
       {seconden && (
         <g transform={`rotate(${seconde} 100 100)`}>
-          <line x1="100" y1="120" x2="100" y2={stijl === "school" ? 34 : 22} stroke={k.sec} strokeWidth="1.8" strokeLinecap="round" />
-          {stijl === "school" && <circle cx="100" cy="30" r="6" fill={k.sec} />}
+          <line x1="100" y1="118" x2="100" y2="22" stroke={k.sec} strokeWidth="1.8" strokeLinecap="round" />
+          <line x1="100" y1="104" x2="100" y2="124" stroke={k.sec} strokeWidth="4.5" strokeLinecap="round" />
         </g>
       )}
       <circle cx="100" cy="100" r="5" fill={seconden ? k.sec : k.uur} />
@@ -326,7 +326,7 @@ function Onderschrift({ soort, now, groot = false }: { soort: string; now: Date;
     : soort === "datum" ? datumTekst(now)
     : `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
   return <div className={cn("sb-klok-tekst shrink-0 truncate text-center font-semibold leading-tight text-foreground", soort === "digitaal" && "tabular-nums")}
-    style={{ fontSize: groot ? "clamp(0.9rem, 7cqmin, 3.2rem)" : "clamp(0.9rem, 9cqmin, 4rem)" }}>{tekst}</div>;
+    style={{ fontSize: groot ? "clamp(0.9rem, 7cqmin, 5rem)" : "clamp(0.9rem, 9cqmin, 6rem)" }}>{tekst}</div>;
 }
 function Digitaal({ now, seconden, onder }: { now: Date; seconden: boolean; onder: string }) {
   const hh = String(now.getHours()).padStart(2, "0"), mm = String(now.getMinutes()).padStart(2, "0"), ss = String(now.getSeconds()).padStart(2, "0");

@@ -1,6 +1,6 @@
 /** Klok: rekenwerk zonder React (testbaar). */
 
-const GETAL = ["", "een", "twee", "drie", "vier", "vijf", "zes", "zeven", "acht", "negen", "tien", "elf", "twaalf", "dertien", "veertien"];
+const GETAL = ["", "één", "twee", "drie", "vier", "vijf", "zes", "zeven", "acht", "negen", "tien", "elf", "twaalf", "dertien", "veertien"];
 
 /** Tijd zoals je hem in het Nederlands zegt: "kwart over drie", "vijf voor half vier", "tien over half vier". */
 export function tijdInWoorden(uur: number, minuut: number): string {

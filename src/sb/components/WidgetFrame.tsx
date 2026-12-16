@@ -279,7 +279,9 @@ function WidgetFrameInner({ widget, mobileView = false, mobileActive = true, mob
           {(["ne", "nw", "se", "sw"] as const).map((d) => (
             <div key={d} className={cn("absolute touch-none", d === "ne" || d === "sw" ? "cursor-nesw-resize" : "cursor-nwse-resize")}
               style={{ width: HANDLE + 8, height: HANDLE + 8, [d.includes("n") ? "top" : "bottom"]: -12, [d.includes("e") ? "right" : "left"]: -12 }}
-              onPointerDown={startResize(d)} onPointerMove={onResizeMove} onPointerUp={end} />
+              onPointerDown={startResize(d)} onPointerMove={onResizeMove} onPointerUp={end}>
+              {kaal && d === "se" && <span aria-hidden className="sb-kaal-greep" />}
+            </div>
           ))}
         </>
       )}
