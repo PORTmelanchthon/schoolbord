@@ -83,7 +83,7 @@ test("Verjaardag: cijferkaarsen, leeftijd typen en vlammen uitblazen", async ({ 
 
 test("Muziek: noot benoemen telt goed of fout en toont het juiste antwoord", async ({ page }) => {
   await page.goto("./");
-  await page.getByRole("button", { name: "Widgets" }).first().click();
+  await openWidgets(page);
   await page.getByRole("button", { name: /^Muziek/ }).first().click();
   await expect(page.getByRole("tab", { name: "Noten lezen" })).toBeVisible();
   for (const n of ["C", "D", "E", "F", "G", "A", "B"]) await expect(page.getByRole("button", { name: n, exact: true })).toBeVisible();
