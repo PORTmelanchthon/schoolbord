@@ -2,9 +2,12 @@
 
 const GETAL = ["", "één", "twee", "drie", "vier", "vijf", "zes", "zeven", "acht", "negen", "tien", "elf", "twaalf", "dertien", "veertien"];
 
-/** Tijd zoals je hem in het Nederlands zegt: "kwart over drie", "vijf voor half vier", "tien over half vier". */
+/** Tijd zoals je hem in het Nederlands zegt, afgerond op hele 5 minuten: "kwart over drie", "vijf voor half vier".
+ *  Afronden houdt het natuurlijk ("veertien over half vier" zegt niemand); 3:58 wordt dus "vier uur". */
 export function tijdInWoorden(uur: number, minuut: number): string {
-  const m = ((Math.round(minuut) % 60) + 60) % 60;
+  const totaal = Math.round((uur * 60 + minuut) / 5) * 5;
+  uur = Math.floor(totaal / 60);
+  const m = ((totaal % 60) + 60) % 60;
   const h = (n: number) => { const x = ((n % 12) + 12) % 12; return GETAL[x === 0 ? 12 : x]!; };
   const nu = h(uur), straks = h(uur + 1);
   if (m === 0) return `${nu} uur`;

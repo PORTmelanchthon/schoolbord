@@ -17,10 +17,15 @@ describe("tijdInWoorden", () => {
     expect(tijdInWoorden(3, 35)).toBe("vijf over half vier");
     expect(tijdInWoorden(3, 40)).toBe("tien over half vier");
     expect(tijdInWoorden(3, 50)).toBe("tien voor vier");
-    expect(tijdInWoorden(11, 58)).toBe("twee voor twaalf");
-    expect(tijdInWoorden(3, 7)).toBe("zeven over drie");
-    expect(tijdInWoorden(3, 44)).toBe("veertien over half vier");
-    expect(tijdInWoorden(6, 31)).toBe("één over half zeven");
+  });
+  it("rondt af op hele 5 minuten", () => {
+    expect(tijdInWoorden(3, 44)).toBe("kwart voor vier");
+    expect(tijdInWoorden(3, 42)).toBe("tien over half vier");
+    expect(tijdInWoorden(3, 7)).toBe("vijf over drie");
+    expect(tijdInWoorden(6, 31)).toBe("half zeven");
+    expect(tijdInWoorden(6, 33)).toBe("vijf over half zeven");
+    expect(tijdInWoorden(11, 58)).toBe("twaalf uur");
+    expect(tijdInWoorden(12, 26)).toBe("vijf voor half één");
   });
 });
 
