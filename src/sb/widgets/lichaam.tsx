@@ -414,14 +414,26 @@ export function Lichaam({ data, update }: WidgetProps) {
                   <button
                     key={m}
                     onClick={() => {
-                      if (m !== model)
-                        update({
-                          model: m,
-                          stelsels: [...STANDAARD[m]],
-                          orgaan: null,
-                          deel: null,
-                          alleen: false,
-                        });
+                      if (m === model) return;
+                      // Keuze per model onthouden. Eerste keer naar het andere model: de
+                      // keuze gaat mee, behalve als het de standaard was (dan die van het
+                      // andere model, want bij Vrouw is het skelet onvolledig).
+                      const keuzes = {
+                        ...((data.keuzes ?? {}) as Partial<Record<Model, string[]>>),
+                      };
+                      keuzes[model] = stelsels;
+                      const isStandaard =
+                        stelsels.length === STANDAARD[model].length &&
+                        STANDAARD[model].every((id) => stelsels.includes(id));
+                      const nieuw = keuzes[m] ?? (isStandaard ? STANDAARD[m] : stelsels);
+                      update({
+                        model: m,
+                        keuzes,
+                        stelsels: [...nieuw],
+                        orgaan: null,
+                        deel: null,
+                        alleen: false,
+                      });
                     }}
                     aria-pressed={model === m}
                     className={cn(
