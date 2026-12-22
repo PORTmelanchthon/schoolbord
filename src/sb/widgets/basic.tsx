@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Pause, Play, RotateCcw, Flag } from "lucide-react";
 import { InstelGroep, Keuze } from "../instellen";
 import type { WidgetProps } from "../registry";
-import { beep, fmtMs, useNow } from "../hooks";
+import { fmtMs, useNow } from "../hooks";
 import { cn } from "@/lib/utils";
 import { datumTekst, tijdInWoorden, wijzerHoeken } from "../klok";
 import { Button } from "@/components/ui/button";
@@ -14,16 +14,7 @@ const btn =
 export function Timer({ data, update }: WidgetProps) {
   const now = useNow(200, data.running);
   const left = data.running ? Math.max(0, data.endAt - now) : data.remaining;
-  const fired = useRef(false);
-
-  useEffect(() => {
-    if (data.running && left <= 0 && !fired.current) {
-      fired.current = true;
-      beep(3);
-      update({ running: false, paused: false, remaining: 0, endAt: null, done: true });
-    }
-    if (left > 0) fired.current = false;
-  }, [left, data.running, update]);
+  // Afgaan (piep en "done") gebeurt in components/Wekker, zodat het ook werkt als een andere klas openstaat.
 
   const MAX = 99 * 60000 + 59000;
   const add = (ms: number) => {

@@ -192,6 +192,17 @@ export function findFreeSpot(widgets: Widget[], width: number, height: number, b
   return { x: clamp((last?.x ?? 0) + 40, 0, bw - width), y: clamp((last?.y ?? 0) + 40, 0, bh - height) };
 }
 
+/** Plek voor een nieuw widget naast een eigen indeling: liefst op ware grootte, anders kleiner (tot het minimum), anders bovenop. */
+export function zoekPlek(widgets: Widget[], size: { w: number; h: number }, min: { w: number; h: number }, bw: number, bh: number): Rect {
+  const rects = widgets.map(rectOf);
+  for (let f = 1; f > 0.3; f -= 0.1) {
+    const w = Math.round(Math.min(size.w, Math.max(min.w, size.w * f))), h = Math.round(Math.min(size.h, Math.max(min.h, size.h * f)));
+    const plek = { ...findFreeSpot(widgets, w, h, bw, bh), w, h };
+    if (rects.every((r) => !intersects(plek, r))) return plek;
+  }
+  return { ...findFreeSpot(widgets, size.w, size.h, bw, bh), w: size.w, h: size.h };
+}
+
 /** Inhoud krijgt voorrang op compacte hulpmiddelen. */
 export const GROTE_WIDGETS = new Set(["woordwolk", "vandaag", "planning", "screenshot", "nieuws", "aardrijkskunde", "natuurkunde", "scheikunde", "kaarten", "krijtbord", "notities", "galgje", "stl", "media", "periodiek", "tijdvakken"]);
 

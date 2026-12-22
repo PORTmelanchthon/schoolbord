@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 /** Strakke schakelaar bovenin een samengevoegd widget. */
 function Wissel<T extends string>({ value, opties, onChange }: { value: T; opties: [T, string][]; onChange: (v: T) => void }) {
   return (
-    <div className="mx-auto mt-2 flex shrink-0 rounded-full bg-muted p-0.5 text-sm font-semibold">
+    <div className="ll-wissel mx-auto mt-2 flex shrink-0 rounded-full bg-muted p-0.5 text-sm font-semibold">
       {opties.map(([k, l]) => (
         <button key={k} onClick={() => onChange(k)} aria-pressed={value === k}
           className={cn("rounded-full px-4 py-1 transition", value === k ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>{l}</button>

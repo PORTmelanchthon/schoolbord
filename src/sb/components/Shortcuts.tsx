@@ -31,7 +31,7 @@ export function Shortcuts() {
         if ((e.target as HTMLElement | null)?.closest?.("button")) return;
         const s = useBoard.getState();
         const tab = s.tabs.find((t) => t.id === s.activeTabId);
-        const timer = tab?.widgets.find((w) => w.type === "timer");
+        const timer = tab?.widgets.find((w) => w.type === "timer" && w.data?.modus !== "stopwatch");
         if (!timer) return;
         e.preventDefault();
         // eslint-disable-next-line @typescript-eslint/no-explicit-any

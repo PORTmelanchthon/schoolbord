@@ -40,7 +40,7 @@ export function Dock() {
   const add = (type: string) => {
     const d = WIDGET_LIST.find((x) => x.type === type);
     if (!d) return;
-    addWidget(type, d.size, d.defaults());
+    addWidget(type, d.size, d.defaults(), d.min);
     setMenu(false);
     const nieuw = useBoard.getState().tabs.find((t) => t.id === useBoard.getState().activeTabId)?.widgets.at(-1);
     if (nieuw) requestAnimationFrame(() => {

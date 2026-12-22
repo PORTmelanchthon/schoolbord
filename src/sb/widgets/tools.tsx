@@ -1,85 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import QRCode from "qrcode";
-import { Minus, Plus, Shuffle, RotateCcw, Maximize2, Pencil, Check } from "lucide-react";
-import { InstelGroep, Keuze, useInstellen } from "../instellen";
+import { Shuffle, RotateCcw, Maximize2, Check } from "lucide-react";
+import { useInstellen } from "../instellen";
 import type { WidgetProps } from "../registry";
 import { randInt } from "../hooks";
-import { evaluate, formatResult } from "../calc";
 import { cn } from "@/lib/utils";
 
 const btn = "rounded-lg px-3 py-2 text-sm font-semibold transition active:scale-95 bg-muted hover:bg-muted/70";
-
-/* ---------------- Dobbelstenen ---------------- */
-const MODES: Record<string, { label: string; faces: string[] }> = {
-  ogen: { label: "Ogen (1–6)", faces: ["1", "2", "3", "4", "5", "6"] },
-  cijfers: { label: "Cijfers 1–10", faces: Array.from({ length: 10 }, (_, i) => String(i + 1)) },
-  af: { label: "Letters A–F", faces: "ABCDEF".split("") },
-  az: { label: "Letters A–Z", faces: "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("") },
-};
-const PIPS: Record<number, [number, number][]> = {
-  1: [[50, 50]],
-  2: [[28, 28], [72, 72]],
-  3: [[28, 28], [50, 50], [72, 72]],
-  4: [[28, 28], [72, 28], [28, 72], [72, 72]],
-  5: [[28, 28], [72, 28], [50, 50], [28, 72], [72, 72]],
-  6: [[28, 25], [72, 25], [28, 50], [72, 50], [28, 75], [72, 75]],
-};
-function Die({ face, mode, rolling }: { face: string; mode: string; rolling: boolean }) {
-  return (
-    <div className={cn("sb-die flex aspect-square w-[clamp(4rem,min(22cqw,45cqh),18rem)] items-center justify-center rounded-[22%]", rolling ? "sb-roll" : "sb-pop")}>
-      {mode === "ogen" ? (
-        <svg viewBox="0 0 100 100" className="h-full w-full p-1">
-          {PIPS[Number(face)]?.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="9" fill="var(--foreground)" stroke="oklch(0 0 0 / 0.25)" strokeWidth="1.5" />)}
-        </svg>
-      ) : (
-        <span className="text-[clamp(2rem,min(12cqw,24cqh),9rem)] font-bold text-foreground">{face}</span>
-      )}
-    </div>
-  );
-}
-export function Dobbelstenen({ data, update }: WidgetProps) {
-  const mode = MODES[data.mode] ? data.mode : "ogen";
-  const faces = MODES[mode]!.faces;
-  const [rolling, setRolling] = useState(false);
-  const [shown, setShown] = useState<string[]>(data.values);
-  useEffect(() => { if (!rolling) setShown(data.values); }, [data.values, rolling]);
-  const values: string[] = Array.from({ length: data.count }, (_, i) => shown[i] ?? faces[0]!);
-  const roll = () => {
-    if (rolling) return;
-    setRolling(true);
-    const id = setInterval(() => setShown(Array.from({ length: data.count }, () => faces[randInt(faces.length)]!)), 80);
-    setTimeout(() => {
-      clearInterval(id);
-      const final = Array.from({ length: data.count }, () => faces[randInt(faces.length)]!);
-      update({ values: final });
-      setShown(final);
-      setRolling(false);
-    }, 800);
-  };
-  const numeric = mode === "ogen" || mode === "cijfers";
-  const total = values.reduce((a, v) => a + Number(v), 0);
-  return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 p-3">
-      <div className="flex flex-wrap justify-center gap-3">
-        {values.map((v, i) => <Die key={i} face={v} mode={mode} rolling={rolling} />)}
-      </div>
-      {numeric && data.count > 1 && !rolling && <div className="text-lg font-semibold text-foreground">Totaal: {total}</div>}
-      <div className="flex items-center gap-2">
-        <button className={btn} aria-label="Minder stenen" disabled={data.count <= 1} onClick={() => update({ count: data.count - 1 })}><Minus className="h-4 w-4" /></button>
-        <button className={cn(btn, "bg-primary px-6 text-primary-foreground hover:bg-primary/90")} onClick={roll}>Gooien</button>
-        <button className={btn} aria-label="Meer stenen" disabled={data.count >= 6} onClick={() => update({ count: data.count + 1 })}><Plus className="h-4 w-4" /></button>
-      </div>
-    </div>
-  );
-}
-export function DobbelSettings({ data, update }: WidgetProps) {
-  return (
-    <InstelGroep titel="Soort steen">
-      <Keuze value={data.mode} opties={Object.entries(MODES).map(([k, m]) => [k, m.label] as const)} onChange={(k) => update({ mode: k, values: [] })} kolommen={2} />
-    </InstelGroep>
-  );
-}
 
 /* ---------------- Namenkiezer ---------------- */
 /** Haalt lege regels en dubbele namen (hoofdletterongevoelig) weg; eerste schrijfwijze blijft. */
@@ -104,25 +32,24 @@ export function namenMelding(dubbel: number, leeg: number): string | null {
 }
 export function Namenkiezer({ data, update }: WidgetProps) {
   const [edit, setEdit] = useInstellen(!data.names.trim());
-  const [anim, setAnim] = useState<string | null>(null);
+  const [rol, setRol] = useState<string[] | null>(null);
   const [melding, setMelding] = useState<string | null>(null);
   const all: string[] = data.names.split(/[\r\n\t;]+/).map((n: string) => n.trim()).filter(Boolean);
   const pool = data.skip ? all.filter((n) => !data.drawn.includes(n)) : all;
   const kies = () => {
-    if (!pool.length || anim) return;
-    let i = 0;
-    const id = setInterval(() => setAnim(pool[randInt(pool.length)]! + "\u200b".repeat(i++ % 2)), 70);
+    if (!pool.length || rol) return;
+    const pick = pool[randInt(pool.length)]!;
+    // De namen rollen voorbij en stoppen bij de gekozen leerling.
+    setRol([...(data.current ? [data.current as string] : ["?"]), ...Array.from({ length: 16 }, () => all[randInt(all.length)]!), pick]);
     setTimeout(() => {
-      clearInterval(id);
-      setAnim(null);
-      const pick = pool[randInt(pool.length)]!;
+      setRol(null);
       update({ current: pick, drawn: data.skip ? [...data.drawn, pick] : data.drawn });
-    }, 900);
+    }, 1700);
   };
   if (edit) {
     return (
       <div className="flex h-full flex-col gap-2 p-3">
-        <p className="text-sm text-muted-foreground">Eén naam per regel (plakken uit Excel of Magister werkt).</p>
+        <p className="text-sm text-muted-foreground">Eén naam per regel (plakken uit Excel of Magister werkt). De lijst blijft bij deze klas bewaard, op dit apparaat.</p>
         <textarea className="sb-selectable flex-1 resize-none rounded-lg border bg-background p-2 text-sm outline-none focus:ring-2 focus:ring-ring" value={data.names} onChange={(e) => update({ names: e.target.value, drawn: [] })} placeholder={"Anna\nBram\nCem"} />
         <label className="flex items-center gap-2 text-sm text-foreground">
           <input type="checkbox" className="h-4 w-4" checked={data.skip} onChange={(e) => update({ skip: e.target.checked, drawn: [] })} />
@@ -137,66 +64,26 @@ export function Namenkiezer({ data, update }: WidgetProps) {
       </div>
     );
   }
+  const naam = (n: string) => <div className="nk-naam" style={{ "--len": Math.max(6, n.length) } as React.CSSProperties}>{n}</div>;
+  const geweest = all.length - pool.length;
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 p-3 text-center">
-      <div className={cn("flex min-h-[5rem] w-full items-center justify-center rounded-2xl px-4 py-3 shadow-inner transition-colors", anim ? "bg-muted" : data.current ? "bg-accent/15" : "bg-muted")}>
-        <div key={anim ? "anim" : data.current ?? "leeg"} className={cn("break-words text-[clamp(1.8rem,min(11cqw,22cqh),10rem)] font-bold leading-tight", anim ? "text-muted-foreground" : data.current ? "sb-pop text-accent" : "text-muted-foreground")}>
-          {anim ?? (data.current ? `🎉 ${data.current}` : "?")}
-        </div>
+    <div className="nk">
+      <div className={cn("nk-podium", !rol && data.current && "nk-gekozen")}>
+        {rol
+          ? <div className="nk-rol" aria-hidden style={{ "--n": rol.length - 1 } as React.CSSProperties}>{rol.map((n, i) => <div key={i} className="nk-regel">{naam(n)}</div>)}</div>
+          : <div key={data.drawn.length + (data.current ?? "")} className="nk-regel" role="status">{naam(data.current ?? "Wie is er aan de beurt?")}</div>}
+        {!rol && data.current && data.drawn.length > 0 && <div key={data.drawn.length} aria-hidden className="nk-snippers">{Array.from({ length: 18 }, (_, i) => <i key={i} style={{ "--h": `${i * 20}deg`, "--d": `${28 + (i * 13) % 20}cqmin` } as React.CSSProperties} />)}</div>}
       </div>
-      {melding && <button onClick={() => setMelding(null)} className="rounded-full bg-accent/15 px-3 py-1 text-sm font-semibold text-accent" role="status">{melding} ✕</button>}
-      <div className="text-sm text-muted-foreground">{data.skip ? `Nog ${pool.length} van ${all.length} over` : `${all.length} namen`}</div>
-      <div className="flex flex-wrap justify-center gap-2">
-        <button className={cn(btn, "bg-accent px-6 text-accent-foreground hover:bg-accent/90")} disabled={!pool.length} onClick={kies}><Shuffle className="mr-1 inline h-4 w-4" />Kies</button>
-        {data.skip && <button className={btn} onClick={() => update({ drawn: [], current: null })}><RotateCcw className="mr-1 inline h-4 w-4" />Opnieuw beginnen</button>}
-      </div>
-    </div>
-  );
-}
-
-/* ---------------- Calculator ---------------- */
-export function Calculator({ data, update }: WidgetProps) {
-  const [expr, setExpr] = useState("");
-  const [res, setRes] = useState<string | null>(null);
-  const ref = useRef<HTMLDivElement>(null);
-  const press = (k: string) => {
-    if (k === "C") { setExpr(""); setRes(null); return; }
-    if (k === "=") {
-      try { const r = formatResult(evaluate(expr, data.deg)); setRes(r); setExpr(r === "Fout" ? "" : r); } catch { setRes("Fout"); }
-      return;
-    }
-    if (k === "⌫") { setExpr((e) => e.slice(0, -1)); return; }
-    if (k === "±") { setExpr((e) => (e.startsWith("−(") && e.endsWith(")") ? e.slice(2, -1) : e ? `−(${e})` : "−")); return; }
-    if (k === "x²") { setExpr((e) => `(${e})^2`); return; }
-    setRes(null);
-    setExpr((e) => e + (["sin", "cos", "tan", "√"].includes(k) ? k + "(" : k));
-  };
-  const onKey = (e: React.KeyboardEvent) => {
-    const map: Record<string, string> = { Enter: "=", "=": "=", Escape: "C", Backspace: "⌫", "*": "×", "/": "÷", "-": "−", ".": "," };
-    const k = map[e.key] ?? (/^[0-9+()%^,]$/.test(e.key) ? e.key : null);
-    if (k) { e.preventDefault(); press(k); }
-  };
-  const basic = ["C", "±", "%", "÷", "7", "8", "9", "×", "4", "5", "6", "−", "1", "2", "3", "+", "0", ",", "⌫", "="];
-  const sci = ["sin", "cos", "tan", "√", "x²", "π", "(", ")"];
-  return (
-    <div ref={ref} tabIndex={0} onKeyDown={onKey} onPointerDown={() => ref.current?.focus()} className="sb-calc flex h-full flex-col gap-2 rounded-b-xl p-3 outline-none">
-      <div className="sb-calc-screen rounded-lg px-3 py-2 text-right font-mono">
-        <div className="min-h-[1.25rem] truncate text-sm opacity-70">{data.sci ? (data.deg ? "DEG" : "RAD") : ""} {res !== null ? expr : ""}</div>
-        <div className="truncate text-3xl font-bold">{res ?? (expr || "0")}</div>
-      </div>
-      <div className="flex gap-1">
-        <button className={cn("rounded px-2 py-1 text-xs font-bold", data.sci ? "bg-accent text-accent-foreground" : "bg-card/20")} onClick={() => update({ sci: !data.sci })}>SCI</button>
-        {data.sci && <button className="rounded bg-card/20 px-2 py-1 text-xs font-bold" onClick={() => update({ deg: !data.deg })}>{data.deg ? "Graden" : "Radialen"}</button>}
-      </div>
-      {data.sci && (
-        <div className="grid grid-cols-4 gap-1.5">
-          {sci.map((k) => <button key={k} onClick={() => press(k)} className="sb-calc-key-fn rounded-md py-1.5 text-sm font-semibold active:scale-95">{k}</button>)}
+      {melding && <button onClick={() => setMelding(null)} className="nk-melding" role="status">{melding} ✕</button>}
+      {data.skip && (
+        <div className="nk-stand">
+          <div className="nk-meter" aria-hidden><i style={{ width: `${all.length ? (geweest / all.length) * 100 : 0}%` }} /></div>
+          <span>{pool.length ? `${geweest} van ${all.length} geweest` : "Iedereen is geweest"}</span>
         </div>
       )}
-      <div className="grid flex-1 grid-cols-4 gap-1.5">
-        {basic.map((k) => (
-          <button key={k} onClick={() => press(k)} className={cn("rounded-md text-lg font-semibold active:scale-95", k === "=" ? "bg-primary text-primary-foreground" : "÷×−+".includes(k) ? "sb-calc-key-op" : k === "C" ? "sb-calc-key-c" : "sb-calc-key")}>{k}</button>
-        ))}
+      <div className="nk-knoppen">
+        <button className="nk-kies" disabled={!pool.length || !!rol} onClick={kies}><Shuffle /><span>Kies een leerling</span></button>
+        {data.skip && <button className="nk-opnieuw" aria-label="Opnieuw beginnen" title="Opnieuw beginnen" disabled={!!rol} onClick={() => update({ drawn: [], current: null })}><RotateCcw /></button>}
       </div>
     </div>
   );

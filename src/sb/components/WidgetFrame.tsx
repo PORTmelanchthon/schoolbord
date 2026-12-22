@@ -8,6 +8,7 @@ import type { Rect, Widget } from "../types";
 import { REGISTRY } from "../registry";
 import { boardSize, useBoard } from "../store";
 import { DOCK_RESERVE, HEADER_H, TITLE_H, clampWidget, snapZone, resizeLinked } from "../geometry";
+import { useKrimp } from "../passend";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
@@ -82,7 +83,7 @@ function WidgetFrameInner({ widget, mobileView = false, mobileActive = true, mob
 
   const update = useCallback((patch: Record<string, unknown>) => updateData(widget.id, patch), [updateData, widget.id]);
   const closeMore = useCallback(() => setMore(false), []);
-  const instellen = useMemo(() => ({ open: gear, set: setGear }), [gear]);
+  const instellen = useMemo(() => ({ open: gear, set: setGear, groot: maxed ? undefined : () => setMode("groot") }), [gear, maxed]);
   const wacht = useRef<{ px: number; py: number; id: number } | null>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -93,6 +94,7 @@ function WidgetFrameInner({ widget, mobileView = false, mobileActive = true, mob
     body.addEventListener("touchmove", tm, { passive: false });
     return () => body.removeEventListener("touchmove", tm);
   });
+  useKrimp(bodyRef, !!def?.krimpt && !gear, `${host ? 1 : 0}${widget.collapsed ? 1 : 0}${mode}`);
   if (!def) return null;
   const heeftInstellingen = !!def.settings || !!def.bewerkbaar;
   /** Zonder venster (standaard voor bv. de klok, of via ⋯ gekozen): geen kaart, balk zweeft erboven. */

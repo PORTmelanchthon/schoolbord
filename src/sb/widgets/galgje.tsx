@@ -165,10 +165,10 @@ export function Galgje({ data, update }: WidgetProps) {
             {w.split("").map((l, i) => {
               const open = l === "-" || geraden.includes(l) || verloren;
               return (
-                <div key={i} className="sb-tile-wrap h-[clamp(2rem,min(9cqw,12cqh),7rem)] w-[clamp(1.6rem,min(7cqw,9.5cqh),5.6rem)]">
+                <div key={i} className="sb-tile-wrap" style={{ width: `min(7cqw, 9.5cqh, 5.6rem, ${84 / w.length}cqw)`, height: `min(9cqw, 12cqh, 7rem, ${106 / w.length}cqw)` }}>
                   <div className={cn("sb-tile", open && "sb-tile-open")}>
                     <div className="sb-tile-face sb-tile-back" />
-                    <div className={cn("sb-tile-face sb-tile-front text-[clamp(1rem,min(5cqw,7cqh),4rem)]", verloren && !geraden.includes(l) && "text-destructive")}>{l}</div>
+                    <div className={cn("sb-tile-face sb-tile-front text-[clamp(0.8rem,min(5cqw,7cqh),4rem)]", verloren && !geraden.includes(l) && "text-destructive")}>{l}</div>
                   </div>
                 </div>
               );

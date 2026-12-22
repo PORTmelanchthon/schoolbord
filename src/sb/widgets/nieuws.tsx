@@ -62,7 +62,7 @@ export function Nieuws({ data, update }: WidgetProps) {
   }
 
   return (
-    <div className="flex h-full flex-col gap-3 p-3">
+    <div className="nws flex h-full flex-col gap-3 p-3">
       <div className="grid min-h-0 flex-1 grid-cols-2 gap-2">
         {KANALEN.map((k) => (
           <button key={k.id} onClick={() => k.kanaal ? update({ embed: kanaalEmbed(k.kanaal) }) : window.open(k.los, "_blank", "noopener")}
