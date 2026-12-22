@@ -39,19 +39,29 @@ export function drawStroke(ctx: CanvasRenderingContext2D, s: Stroke) {
   ctx.restore();
 }
 
+/** Lijn omgerekend naar het huidige tekenvlak. Oude lijnen zonder maat blijven zoals ze zijn. */
+export function schaalLijn(s: Stroke, w: number, h: number): Stroke {
+  if (!s.vlak || !(s.vlak[0] > 0) || !(s.vlak[1] > 0)) return s;
+  const kx = w / s.vlak[0], ky = h / s.vlak[1];
+  if (Math.abs(kx - 1) < 0.002 && Math.abs(ky - 1) < 0.002) return s;
+  return { ...s, size: s.size * Math.sqrt(kx * ky), points: s.points.map(([x, y]) => [x * kx, y * ky]) };
+}
+
 export function DrawLayer() {
   const drawing = useBoard((s) => s.drawing);
   const tab = useActiveTab();
   const { setStrokes, setUI } = useBoard.getState();
   const canvas = useRef<HTMLCanvasElement>(null);
-  const current = useRef<Stroke | null>(null);
+  /** Lijnen die nu getekend worden, één per vinger of pen. */
+  const bezig = useRef(new Map<number, { lijn: Stroke; rand: [[number, number], [number, number]] | null }>());
+  /** Alle vaste lijnen, zodat tijdens het tekenen alleen de nieuwe lijn opnieuw getekend wordt. */
+  const vast = useRef<{ canvas: HTMLCanvasElement; strokes: Stroke[] | null } | null>(null);
   const [tool, setTool] = useState<DrawTool>("pen");
   const [color, setColor] = useState<string>(COLORS[2] ?? "#00447C");
   const [size, setSize] = useState<number>(SIZES[1] ?? 7);
   const [toolsHost, setToolsHost] = useState<HTMLElement | null>(null);
   const [interact, setInteract] = useState(false);
   const [meet, setMeet] = useState<MeetStand | null>(null);
-  const rand = useRef<[[number, number], [number, number]] | null>(null);
   const toggleMeet = (vorm: MeetVorm) => setMeet((m) => m?.vorm === vorm ? null : {
     vorm, rot: 0, arm: 60, x: viewW() / 2, y: Math.min(viewH() - HEADER_H - 90, (viewH() - HEADER_H) * 0.58),
   });
@@ -68,18 +78,31 @@ export function DrawLayer() {
   const redraw = useCallback(() => {
     const c = canvas.current;
     if (!c) return;
-    const dpr = window.devicePixelRatio || 1;
-    const w = viewW(), h = viewH() - HEADER_H;
-    if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+    // Ook de vergroting op 4K meetellen, anders zijn de lijnen daar onscherp.
+    const dpr = (window.devicePixelRatio || 1) * uiZoom();
+    const w = viewW(), h = viewH() - HEADER_H, pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+    if (c.width !== pw || c.height !== ph) { c.width = pw; c.height = ph; }
     const ctx = c.getContext("2d");
     if (!ctx) return;
+    const v = vast.current ??= { canvas: document.createElement("canvas"), strokes: null };
+    if (v.strokes !== tab.strokes || v.canvas.width !== pw || v.canvas.height !== ph) {
+      v.canvas.width = pw; v.canvas.height = ph; v.strokes = tab.strokes;
+      const vctx = v.canvas.getContext("2d");
+      vctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (vctx) for (const s of tab.strokes) drawStroke(vctx, schaalLijn(s, w, h));
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, pw, ph);
+    if (pw && ph) ctx.drawImage(v.canvas, 0, 0);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, w, h);
-    for (const s of tab.strokes) drawStroke(ctx, s);
-    if (current.current) drawStroke(ctx, current.current);
+    for (const { lijn } of bezig.current.values()) drawStroke(ctx, lijn);
   }, [tab.strokes]);
 
   useEffect(() => { redraw(); }, [redraw]);
+  // Snelle pennen sturen meer punten dan het scherm beeldjes heeft: hooguit één keer per beeldje tekenen.
+  const wacht = useRef(0);
+  const redrawStraks = () => { if (!wacht.current) wacht.current = requestAnimationFrame(() => { wacht.current = 0; redraw(); }); };
+  useEffect(() => () => { cancelAnimationFrame(wacht.current); wacht.current = 0; }, [redraw]);
   useEffect(() => { window.addEventListener("resize", redraw); return () => window.removeEventListener("resize", redraw); }, [redraw]);
 
   const pt = (e: React.PointerEvent): [number, number] => {
@@ -96,19 +119,25 @@ export function DrawLayer() {
           e.currentTarget.setPointerCapture(e.pointerId);
           const p = pt(e);
           // pen of markeerstift die vlak naast de liniaalrand begint, tekent recht langs die rand
-          rand.current = meet && (tool === "pen" || tool === "marker") ? snapRand(meet, p) : null;
-          current.current = { tool, color, size, points: [rand.current ? langs(p, rand.current) : p] };
+          const rand = meet && (tool === "pen" || tool === "marker") ? snapRand(meet, p) : null;
+          bezig.current.set(e.pointerId, { rand, lijn: { tool, color, size, vlak: [Math.round(viewW()), Math.round(viewH() - HEADER_H)], points: [rand ? langs(p, rand) : p] } });
           redraw();
         }}
         onPointerMove={(e) => {
-          const c = current.current; if (!c) return;
-          const p = pt(e);
-          if (rand.current) c.points = [c.points[0] ?? p, langs(p, rand.current)];
+          const b = bezig.current.get(e.pointerId); if (!b) return;
+          const p = pt(e), c = b.lijn;
+          if (b.rand) c.points = [c.points[0] ?? p, langs(p, b.rand)];
           else if (isShape(c.tool)) c.points = [c.points[0] ?? p, p]; else c.points.push(p);
-          redraw();
+          redrawStraks();
         }}
-        onPointerUp={() => { if (current.current) { setStrokes([...tab.strokes, current.current]); current.current = null; rand.current = null; } }}
-        onPointerCancel={() => { current.current = null; rand.current = null; redraw(); }}
+        onPointerUp={(e) => {
+          const b = bezig.current.get(e.pointerId); if (!b) return;
+          bezig.current.delete(e.pointerId);
+          // Uit de store lezen: twee vingers kunnen in hetzelfde beeldje loslaten.
+          const s = useBoard.getState();
+          setStrokes([...(s.tabs.find((t) => t.id === s.activeTabId)?.strokes ?? []), b.lijn]);
+        }}
+        onPointerCancel={(e) => { bezig.current.delete(e.pointerId); redraw(); }}
       />
       {drawing && meet && <MeetOverlay stand={meet} zet={setMeet} sluit={() => setMeet(null)} />}
       {drawing && toolsHost && createPortal(

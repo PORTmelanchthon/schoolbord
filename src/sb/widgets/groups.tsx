@@ -32,7 +32,7 @@ export function Groepjesmaker({ data, update }: WidgetProps) {
   if (edit) {
     return (
       <div className="flex h-full flex-col gap-2 p-3">
-        <p className="text-sm text-muted-foreground">Eén naam per regel (plakken uit Excel of Magister werkt).</p>
+        <p className="text-sm text-muted-foreground">Eén naam per regel (plakken uit Excel of Magister werkt). De lijst blijft bij deze klas bewaard, op dit apparaat.</p>
         <textarea className="sb-selectable flex-1 resize-none rounded-lg border bg-background p-2 text-sm outline-none focus:ring-2 focus:ring-ring"
           value={data.names} onChange={(e) => update({ names: e.target.value, groups: [] })} placeholder={"Anna\nBram\nCem\nDina"} />
         <button className={cn(btn, "bg-primary text-primary-foreground")} onClick={() => setEdit(false)}><Check className="mr-1 inline h-4 w-4" />Klaar ({all.length} namen)</button>

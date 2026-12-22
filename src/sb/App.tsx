@@ -14,6 +14,7 @@ import { applyTheme, DEFAULT_THEME } from "./theme";
 import { applyUiZoom, viewW } from "./uiscale";
 import { ConfirmHost } from "./components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
+import { Wekker } from "./components/Wekker";
 import { Shortcuts } from "./components/Shortcuts";
 
 function useWakeLock() {
@@ -125,6 +126,7 @@ export function SchoolbordApp() {
           <Dock />
           <ConfirmHost />
           <Shortcuts />
+          <Wekker />
         </>
       )}
       <Toaster position="top-center" richColors />

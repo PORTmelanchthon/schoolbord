@@ -8,32 +8,38 @@ import { confirmDialog } from "../components/ConfirmDialog";
 import { createWordcloudRound, getBoardRound, getTeacherOverview, manageWordcloudRound } from "../wordcloud.functions";
 import { canonicalWord, downloadCloudPng, downloadCsv, normalizeWord, remainingTime, wordsToCsv, type BoardRoundState, type TeacherOverviewState } from "../wordcloud";
 import { useNow } from "../hooks";
-interface ActiveSession { code: string; hostToken: string }
+import { bewaarRonde, leesRonde, type Ronde } from "../wolkronde";
+type ActiveSession = Ronde;
 type Action = "close" | "start" | "close_admission" | "remove_participant" | "hide_word" | "restore_word" | "spotlight" | "merge_words" | "next_question";
-export function Woordwolk({ data, update }: WidgetProps) {
+export function Woordwolk({ widget, data, update }: WidgetProps) {
   const createFn = createWordcloudRound, pollFn = getBoardRound, manageFn = manageWordcloudRound, overviewFn = getTeacherOverview;
-  const [session, setSession] = useState<ActiveSession | null>(null), [board, setBoard] = useState<BoardRoundState | null>(null);
+  const [session, setSession] = useState<ActiveSession | null>(() => leesRonde(widget.id)), [board, setBoard] = useState<BoardRoundState | null>(null);
   const [busy, setBusy] = useState(false), [error, setError] = useState(""), [qr, setQr] = useState(""), [showQr, setShowQr] = useState(true);
   const [selected, setSelected] = useState(""), [showHidden, setShowHidden] = useState(false), [overview, setOverview] = useState<TeacherOverviewState | null>(null), [mergeTarget, setMergeTarget] = useState("");
   const [next, setNext] = useState(false), [nextQuestion, setNextQuestion] = useState(""), [copied, setCopied] = useState(false);
-  const sessionRef = useRef<ActiveSession | null>(null), manageRef = useRef(manageFn), cloudRef = useRef<HTMLDivElement>(null); manageRef.current = manageFn;
+  const sessionRef = useRef<ActiveSession | null>(session), cloudRef = useRef<HTMLDivElement>(null);
   const now = useNow(1000);
+  // De ronde loopt door bij inklappen, van klas wisselen en verversen; wolkronde.ts ruimt op als het widget echt weg is.
   useEffect(() => { sessionRef.current = session; }, [session]);
-  useEffect(() => () => { const active = sessionRef.current; if (active) void manageRef.current({ data: { ...active, action: "clear" } }).catch(() => {}); }, []);
   useEffect(() => { if (!session) return; let cancelled = false; void QRCode.toDataURL(`${location.origin}${import.meta.env.BASE_URL}meedoen#${session.code}`, { margin: 2, width: 900 }).then(url => { if (!cancelled) setQr(url); }); return () => { cancelled = true; }; }, [session]);
   const refresh = useCallback(async (active: ActiveSession) => { try { const res = await pollFn({ data: active }); if (sessionRef.current?.code !== active.code) return; if (res.ok) { setBoard(res.board); setError(""); } else setError(res.error); } catch { setError("Tijdelijk geen contact. Opnieuw proberen…"); } }, [pollFn]);
-  useEffect(() => { if (!session) return; let running = false; const poll = async () => { if (running) return; running = true; await refresh(session); running = false; }; const timer = setInterval(() => { void poll(); }, 2000); return () => clearInterval(timer); }, [session, refresh]);
-  const open = async () => { if (busy) return; setBusy(true); setError(""); try { const res = await createFn({ data: { question: String(data.question ?? "").trim(), limit: Number(data.limit ?? 3), filter: data.filter !== false, minutes: Number(data.minutes ?? 5), anonymous: data.anonymous === true, shareWords: data.shareWords === true } }); const active = { code: res.board.code, hostToken: res.hostToken }; sessionRef.current = active; setSession(active); setBoard(res.board); setShowQr(true); } catch { setError("De ronde kon niet worden gestart. Probeer opnieuw."); } finally { setBusy(false); } };
+  useEffect(() => { if (!session) return; let running = false; const poll = async () => { if (running) return; running = true; await refresh(session); running = false; }; void poll(); const timer = setInterval(() => { void poll(); }, 2000); return () => clearInterval(timer); }, [session, refresh]);
+  const open = async () => { if (busy) return; setBusy(true); setError(""); try { const res = await createFn({ data: { question: String(data.question ?? "").trim(), limit: Number(data.limit ?? 3), filter: data.filter !== false, minutes: Number(data.minutes ?? 5), anonymous: data.anonymous === true, shareWords: data.shareWords === true } }); const active = { code: res.board.code, hostToken: res.hostToken }; sessionRef.current = active; bewaarRonde(widget.id, active); setSession(active); setBoard(res.board); setShowQr(true); } catch { setError("De ronde kon niet worden gestart. Probeer opnieuw."); } finally { setBusy(false); } };
   const action = async (kind: Action, extra: { word?: string; target?: string; participantId?: string; question?: string; minutes?: number } = {}) => {
     if (!session || busy) return; setBusy(true); setError("");
     try { const res = await manageFn({ data: { ...session, action: kind, ...extra } }); if (res.ok && res.board) { setBoard(res.board); setSelected(""); setOverview(null); setNext(false); } else if (!res.ok) setError(res.error); } catch { setError("Actie mislukt. Probeer opnieuw."); } finally { setBusy(false); }
   };
-  const clear = async () => { if (!await confirmDialog("Woordwolk wissen?", { body: "Alle namen, antwoorden en stemmen verdwijnen.", ok: "Wis ronde" })) return; if (!session) return; try { const res = await manageFn({ data: { ...session, action: "clear" } }); if (!res.ok) { setError(res.error); return; } sessionRef.current = null; setSession(null); setBoard(null); setSelected(""); setOverview(null); } catch { setError("Wissen lukt niet. Probeer opnieuw."); } };
+  const stopRonde = () => { sessionRef.current = null; bewaarRonde(widget.id, null); setSession(null); setBoard(null); };
+  const clear = async () => { if (!await confirmDialog("Woordwolk wissen?", { body: "Alle namen, antwoorden en stemmen verdwijnen.", ok: "Wis ronde" })) return; if (!session) return; try { const res = await manageFn({ data: { ...session, action: "clear" } }); if (!res.ok) { setError(res.error); return; } stopRonde(); setSelected(""); setOverview(null); } catch { setError("Wissen lukt niet. Probeer opnieuw."); } };
   const privateOverview = async () => { if (!session) return; try { const res = await overviewFn({ data: session }); if (res.ok) setOverview(res.overview); else setError(res.error); } catch { setError("Privéoverzicht niet bereikbaar."); } };
   const copyTeacher = async () => { if (!session) return; try { await navigator.clipboard.writeText(`${location.origin}${import.meta.env.BASE_URL}meedoen#${session.code}/${session.hostToken}`); setCopied(true); setTimeout(() => setCopied(false), 3000); } catch { setError("Kopiëren lukt niet."); } };
   const png = async () => { if (!cloudRef.current) return; try { await downloadCloudPng(cloudRef.current); } catch { setError("Afbeelding opslaan lukt niet. Probeer opnieuw."); } };
   const field = "w-full rounded-lg border border-input bg-background p-3 text-base outline-none focus:ring-2 focus:ring-ring";
   const icon = (label: string, child: React.ReactNode, fn: () => void, disabled = false) => <Button variant="ghost" size="icon" aria-label={label} title={label} disabled={busy || disabled} onClick={fn}>{child}</Button>;
+  if (session && !board) return <div className="sb-wolk flex h-full flex-col items-center justify-center gap-4 p-4 text-center">
+    <p role="status" className="text-lg font-semibold">{error || `Ronde ${session.code} wordt opgehaald…`}</p>
+    {error && <Button variant="secondary" onClick={() => { stopRonde(); setError(""); }}>Nieuwe ronde</Button>}
+  </div>;
   if (!session || !board) return <div className="sb-wolk sb-wolk-setup flex h-full min-h-0 flex-col">
     <div className="min-h-0 flex-1 space-y-4 overflow-auto p-4">
       <div className="flex items-center gap-3 text-primary"><Cloud className="h-9 w-9" /><h2 className="text-2xl font-bold">Woordwolk</h2></div>

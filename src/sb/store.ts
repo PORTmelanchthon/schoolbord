@@ -1,8 +1,9 @@
 import { uiZoom, viewW, viewH } from "./uiscale";
 import { create } from "zustand";
 import type { BackgroundSettings, BoardState, Settings, Stroke, Tab, Widget } from "./types";
-import { DOCK_RESERVE, HEADER_H, MOBILE_BP, SAFE_BOTTOM, SIDE_W, arrange, clampWidget, findFreeSpot } from "./geometry";
+import { DOCK_RESERVE, HEADER_H, MOBILE_BP, SAFE_BOTTOM, SIDE_W, arrange, clampWidget, findFreeSpot, zoekPlek } from "./geometry";
 
+import { voegSamen, type Basis } from "./samenvoegen";
 import { DEFAULT_BACKGROUND, validateBackground } from "./background";
 import { findSchool } from "./scholen";
 
@@ -62,6 +63,7 @@ export function validateTab(t: unknown): Tab | null {
     widgets: o.widgets.map(validateWidget).filter((w: Widget | null): w is Widget => !!w),
     strokes,
     background: validateBackground(o.background),
+    namen: typeof o.namen === "string" && o.namen.trim() ? o.namen : undefined,
     arranged: o.arranged === true,
     arrangeVariant: typeof o.arrangeVariant === "number" && o.arrangeVariant >= 0 && o.arrangeVariant < 3 ? Math.floor(o.arrangeVariant) : 0,
     viewport: o.viewport && typeof o.viewport.w === "number" && typeof o.viewport.h === "number" && o.viewport.w > 0 && o.viewport.h > 0 ? { w: o.viewport.w, h: o.viewport.h } : undefined,
@@ -196,15 +198,19 @@ interface Actions {
   importTab: (t: Tab) => void;
   resetBoards: () => void;
   importBackup: (state: BoardState) => void;
-  addWidget: (type: string, size: { w: number; h: number }, data: unknown) => void;
+  addWidget: (type: string, size: { w: number; h: number }, data: unknown, min?: { w: number; h: number }) => void;
   updateWidget: (id: string, patch: Partial<Widget>) => void;
   updateGeometry: (widgets: Widget[]) => void;
   updateData: (id: string, patch: Record<string, unknown>) => void;
+  /** Als updateData, maar ook voor een klas die niet openstaat. */
+  updateDataIn: (tabId: string, id: string, patch: Record<string, unknown>) => void;
   removeWidget: (id: string) => void;
   restoreWidget: (w: Widget) => void;
   bringToFront: (id: string) => void;
   clampAll: () => void;
   arrangeAll: () => void;
+  /** Zet de eigen indeling van vóór Rangschikken terug; later toegevoegde widgets blijven staan. */
+  herstelIndeling: (oud: Tab) => void;
   setStrokes: (strokes: Stroke[]) => void;
 }
 
@@ -259,6 +265,7 @@ export const useBoard = create<Store>((set, get) => ({
       if (!src) return {};
       const copy: Tab = JSON.parse(JSON.stringify(src));
       copy.id = uid();
+      delete copy.namen; // de kopie is meestal voor een andere klas
       copy.naam = `${src.naam} (kopie)`.slice(0, 40);
       copy.widgets.forEach((w) => (w.id = uid()));
       const idx = s.tabs.indexOf(src);
@@ -287,7 +294,7 @@ export const useBoard = create<Store>((set, get) => ({
       const tab = { ...t, id: uid(), widgets: t.widgets.map((w) => ({ ...w, id: uid() })) };
       return { tabs: [...s.tabs, tab], activeTabId: tab.id };
     }),
-  addWidget: (type, size, data) =>
+  addWidget: (type, size, data, min = { w: 220, h: 180 }) =>
     set((s) => {
       const tab = s.tabs.find((t) => t.id === s.activeTabId);
       if (!tab) return {};
@@ -295,28 +302,27 @@ export const useBoard = create<Store>((set, get) => ({
       const z = Math.max(0, ...tab.widgets.map((w) => w.z)) + 1;
       const w = Math.min(size.w, Math.max(1, b.w - 32));
       const h = Math.min(size.h, Math.max(1, b.h - 32));
-      const spot = findFreeSpot(tab.widgets, w, h, b.w, b.h);
+      // Eigen indeling: niets verschuiven. Het nieuwe widget komt op een vrije plek, zo nodig kleiner,
+      // en anders bovenop. Alleen een leeg of gerangschikt bord wordt opnieuw verdeeld.
+      const verdeel = b.mobile || t0(tab);
+      const plek = verdeel ? { ...findFreeSpot(tab.widgets, w, h, b.w, b.h), w, h } : zoekPlek(tab.widgets, { w, h }, min, b.w, b.h);
+      const begin = data && typeof data === "object" && (data as { names?: unknown }).names === "" && tab.namen ? { ...data, names: tab.namen } : data;
       const widget: Widget = clampWidget(
         {
           id: uid(),
           type,
-          ...spot,
-          w,
-          h,
+          ...plek,
           scale: 1,
           z,
           locked: false,
           collapsed: false,
-          data,
+          data: begin,
         },
         b.w,
         b.h,
         b.mobile,
       );
       const all = [...tab.widgets,widget];
-      const collision = tab.widgets.some(o => o.x < widget.x + widget.w && o.x + o.w * o.scale > widget.x && o.y < widget.y + widget.h && o.y + o.h * o.scale > widget.y);
-      // Leeg bord of al gerangschikt: alles opnieuw verdelen, zodat ook één widget het hele bord benut.
-      const verdeel = collision || t0(tab);
       return mapActive(s, (t) => ({ ...t, viewport:{w:b.w,h:b.h}, arranged: verdeel || t.arranged, widgets: verdeel ? arrange(all,b.w,b.h,b.mobile,t.arrangeVariant ?? 0) : all }));
     }),
   // Zelf verschuiven of schalen = eigen indeling: bij een andere schermmaat schaalt die naar verhouding mee
@@ -330,13 +336,22 @@ export const useBoard = create<Store>((set, get) => ({
       return r ? { ...w, x: r.x, y: r.y, w: r.w, h: r.h, scale: 1 } : w;
     }) }));
   }),
-  updateData: (id, patch) =>
-    set((s) => mapWidget(s, id, (w) => ({ ...w, data: { ...w.data, ...patch } }))),
+  updateData: (id, patch) => get().updateDataIn(get().activeTabId, id, patch),
+  updateDataIn: (tabId, id, patch) =>
+    set((s) => ({ tabs: s.tabs.map((t) => t.id !== tabId ? t : {
+      ...t,
+      // De namenlijst hoort bij de klas, zodat die blijft als het widget wordt gesloten.
+      ...(typeof patch["names"] === "string" ? { namen: patch["names"] || undefined } : {}),
+      widgets: t.widgets.map((w) => (w.id === id ? { ...w, data: { ...w.data, ...patch } } : w)),
+    }) })),
   restoreWidget: (w) =>
     set((s) => mapActive(s, (t) => ({ ...t, widgets: t.widgets.some((x) => x.id === w.id) ? t.widgets : [...t.widgets, w] }))),
   removeWidget: (id) =>
-    set((s) => mapActive(s, (t) => {
-      const rest = t.widgets.filter((w) => w.id !== id);
+    set((s) => mapActive(s, (oud) => {
+      const rest = oud.widgets.filter((w) => w.id !== id);
+      // Borden van vóór de klassenlijst: de namen alsnog bij de klas bewaren.
+      const namen = oud.widgets.find((w) => w.id === id)?.data?.names;
+      const t = typeof namen === "string" && namen.trim() && !oud.namen ? { ...oud, namen } : oud;
       if (!t.arranged || !rest.length) return { ...t, widgets: rest };
       // gerangschikt bord: de overgebleven widgets nemen de vrijgekomen ruimte over
       const b = boardSize();
@@ -350,7 +365,7 @@ export const useBoard = create<Store>((set, get) => ({
       if (!cur || cur.z === max) return {};
       return mapWidget(s, id, (w) => ({ ...w, z: max + 1 }));
     }),
-  clampAll: () => set(s => {
+  clampAll: () => stil(() => set(s => {
     const b=boardSize();
     return {tabs:s.tabs.map(t=>{
       if(t.id!==s.activeTabId)return t;
@@ -361,11 +376,22 @@ export const useBoard = create<Store>((set, get) => ({
       else widgets=widgets.map(w=>{const min={w:220,h:180};return clampWidget({...w,scale:1,w:Math.min(b.w-8,Math.max(min.w,w.w*w.scale)),h:w.collapsed?w.h:Math.min(b.h-8,Math.max(min.h,w.h*w.scale))},b.w,b.h,false);});
       return {...t,viewport:{w:b.w,h:b.h},widgets};
     })};
-  }),
+  })),
   arrangeAll: () => {
     const b = boardSize();
+    const oud = get().tabs.find((t) => t.id === get().activeTabId);
+    if (oud && !oud.arranged && !b.mobile && oud.widgets.length) {
+      void import("sonner").then(({ toast }) => toast("Bord gerangschikt", { id: "rangschikken", duration: 8000, action: { label: "Ongedaan maken", onClick: () => get().herstelIndeling(oud) } }));
+    }
     set((s) => ({ ...mapActive(s, (t) => { const v = t.arranged ? ((t.arrangeVariant ?? 0) + 1) % 3 : 0; return { ...t, arranged:true, arrangeVariant: v, viewport:{w:b.w,h:b.h}, widgets: arrange(t.widgets, b.w, b.h, b.mobile, v) }; }), arranging: true }));
     setTimeout(() => get().setUI({ arranging: false }), 260);
+  },
+  herstelIndeling: (oud) => {
+    set((s) => ({ tabs: s.tabs.map((t) => t.id !== oud.id ? t : {
+      ...t, arranged: false, viewport: oud.viewport, arrangeVariant: oud.arrangeVariant,
+      widgets: t.widgets.map((w) => { const v = oud.widgets.find((x) => x.id === w.id); return v ? { ...w, x: v.x, y: v.y, w: v.w, h: v.h, scale: v.scale, collapsed: v.collapsed } : w; }),
+    }) }));
+    get().clampAll();
   },
   setStrokes: (strokes) => set((s) => mapActive(s, (t) => ({ ...t, strokes }))),
 }));
@@ -373,17 +399,76 @@ export const useBoard = create<Store>((set, get) => ({
 export const useActiveTab = () =>
   useBoard((s) => s.tabs.find((t) => t.id === s.activeTabId) ?? s.tabs[0]!);
 
+/* ---------------- Opslaan ----------------
+   Meerdere tabbladen delen dezelfde opslag. Voor het schrijven (en als een ander tabblad schrijft) worden de
+   borden per klas samengevoegd, zodat het laatst gebruikte tabblad niet het werk van een ander overschrijft. */
+const basis: Basis = { tabs: new Map(), settings: null };
+let laatstGezien: string | null = null;
+let isStil = false;
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
-useBoard.subscribe((s, prev) => {
-  if (!s.hydrated) return;
-  if (s.tabs === prev.tabs && s.settings === prev.settings && s.activeTabId === prev.activeTabId) return;
+
+/** Aanpassing die geen werk van de docent is (bv. herschalen naar dit scherm): niet opslaan. */
+function stil(fn: () => void) {
+  const voor = new Map(useBoard.getState().tabs.map((t) => [t.id, t]));
+  isStil = true;
+  try { fn(); } finally { isStil = false; }
+  for (const t of useBoard.getState().tabs) if (basis.tabs.get(t.id) && basis.tabs.get(t.id) === voor.get(t.id)) basis.tabs.set(t.id, t);
+}
+function onthoud(s: { tabs: Tab[]; settings: Settings }) {
+  basis.tabs = new Map(s.tabs.map((t) => [t.id, t]));
+  basis.settings = s.settings;
+}
+
+/** Neemt over wat een ander tabblad heeft opgeslagen; eigen, nog niet opgeslagen wijzigingen blijven staan. */
+function haalBij() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (raw === laatstGezien) return;
+  laatstGezien = raw;
+  if (!raw) return; // opslag gewist: dit venster blijft staan en schrijft bij de volgende wijziging
+  let extern: BoardState | null = null;
+  try { extern = validateState(JSON.parse(raw)); } catch { /* onleesbaar: negeren */ }
+  if (!extern) return;
+  const s = useBoard.getState();
+  const nieuw = voegSamen(s, basis, extern);
+  isStil = true;
+  try { useBoard.setState(nieuw); } finally { isStil = false; }
+  basis.tabs = new Map(extern.tabs.map((t) => [t.id, t]));
+  if (s.settings === basis.settings) basis.settings = nieuw.settings;
+  s.clampAll();
+}
+
+function bewaar() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    try {
-      const data: BoardState = { version: 1, activeTabId: s.activeTabId, settings: s.settings, tabs: s.tabs };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    } catch {
-      import("sonner").then(({ toast }) => toast.error("Opslag vol, verwijder een achtergrond of afbeelding.", { id: "opslag-vol" }));
-    }
-  }, 300);
+  saveTimer = undefined;
+  try {
+    haalBij();
+    const s = useBoard.getState();
+    const data: BoardState = { version: 1, activeTabId: s.activeTabId, settings: s.settings, tabs: s.tabs };
+    const raw = JSON.stringify(data);
+    localStorage.setItem(STORAGE_KEY, raw);
+    laatstGezien = raw;
+    onthoud(s);
+  } catch {
+    void import("sonner").then(({ toast }) => toast.error("Opslag vol, verwijder een achtergrond of afbeelding.", { id: "opslag-vol" }));
+  }
+}
+
+useBoard.subscribe((s, prev) => {
+  if (!s.hydrated || isStil) return;
+  if (s.tabs === prev.tabs && s.settings === prev.settings && s.activeTabId === prev.activeTabId) return;
+  if (!prev.hydrated) { // net geladen
+    try { laatstGezien = localStorage.getItem(STORAGE_KEY); } catch { /* geen opslag */ }
+    onthoud(s);
+    return;
+  }
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(bewaar, 300);
 });
+
+if (typeof window !== "undefined") {
+  // Verversen of sluiten vlak na een wijziging: meteen wegschrijven.
+  const nu = () => { if (saveTimer !== undefined) bewaar(); };
+  window.addEventListener("pagehide", nu);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") nu(); });
+  window.addEventListener("storage", (e) => { if ((e.key === STORAGE_KEY || e.key === null) && useBoard.getState().hydrated) { try { haalBij(); } catch { /* geen opslag */ } } });
+}

@@ -23,6 +23,8 @@ export interface Stroke {
   color: string;
   size: number;
   points: [number, number][];
+  /** Maat van het tekenvlak toen de lijn werd gezet; op een ander scherm schaalt hij mee. */
+  vlak?: [number, number] | undefined;
 }
 
 export interface Tab {
@@ -30,6 +32,8 @@ export interface Tab {
   naam: string;
   widgets: Widget[];
   strokes: Stroke[];
+  /** Namenlijst van deze klas (één naam per regel), blijft bewaard als de Namenkiezer wordt gesloten. */
+  namen?: string | undefined;
   background?: BackgroundSettings | undefined;
   viewport?: { w: number; h: number } | undefined;
   arranged?: boolean | undefined;

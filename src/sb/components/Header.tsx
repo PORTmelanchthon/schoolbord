@@ -131,7 +131,8 @@ export function Header() {
   const exportTab = () => {
     const tab = tabs.find((t) => t.id === activeTabId);
     if (!tab) return;
-    const blob = new Blob([JSON.stringify({ version: 1, app: "schoolbord", tab }, null, 2)], { type: "application/json" });
+    // Een los bord is om te delen: de bewaarde klassenlijst gaat niet mee.
+    const blob = new Blob([JSON.stringify({ version: 1, app: "schoolbord", tab: { ...tab, namen: undefined } }, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     const safe = tab.naam.replace(/[^\w-]+/g, "-").replace(/^-|-$/g, "") || "bord";
     a.href = URL.createObjectURL(blob);
