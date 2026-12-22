@@ -1,7 +1,7 @@
 import { uiZoom, viewW, viewH } from "./uiscale";
 import { create } from "zustand";
 import type { BackgroundSettings, BoardState, Settings, Stroke, Tab, Widget } from "./types";
-import { DOCK_RESERVE, HEADER_H, MOBILE_BP, SAFE_BOTTOM, SIDE_W, arrange, clampWidget, findFreeSpot, zoekPlek } from "./geometry";
+import { DOCK_RESERVE, HEADER_H, MOBILE_BP, SAFE_BOTTOM, SIDE_W, INDELINGEN, arrange, clampWidget, findFreeSpot, zoekPlek } from "./geometry";
 
 import { voegSamen, type Basis } from "./samenvoegen";
 import { DEFAULT_BACKGROUND, validateBackground } from "./background";
@@ -65,7 +65,8 @@ export function validateTab(t: unknown): Tab | null {
     background: validateBackground(o.background),
     namen: typeof o.namen === "string" && o.namen.trim() ? o.namen : undefined,
     arranged: o.arranged === true,
-    arrangeVariant: typeof o.arrangeVariant === "number" && o.arrangeVariant >= 0 && o.arrangeVariant < 3 ? Math.floor(o.arrangeVariant) : 0,
+    arrangeVariant: typeof o.arrangeVariant === "number" && o.arrangeVariant >= 0 && o.arrangeVariant < INDELINGEN.length ? Math.floor(o.arrangeVariant) : 0,
+    arrangeDraai: Number.isInteger(o.arrangeDraai) && o.arrangeDraai > 0 ? o.arrangeDraai : undefined,
     viewport: o.viewport && typeof o.viewport.w === "number" && typeof o.viewport.h === "number" && o.viewport.w > 0 && o.viewport.h > 0 ? { w: o.viewport.w, h: o.viewport.h } : undefined,
   };
 }
@@ -208,8 +209,9 @@ interface Actions {
   restoreWidget: (w: Widget) => void;
   bringToFront: (id: string) => void;
   clampAll: () => void;
-  arrangeAll: () => void;
-  /** Zet de eigen indeling van vóór Rangschikken terug; later toegevoegde widgets blijven staan. */
+  /** Verdeelt het bord; zonder keuze in de indeling die deze klas het laatst had. */
+  arrangeAll: (variant?: number, draai?: number) => void;
+  /** Zet de indeling van vóór Rangschikken terug; later toegevoegde widgets blijven staan. */
   herstelIndeling: (oud: Tab) => void;
   setStrokes: (strokes: Stroke[]) => void;
 }
@@ -323,7 +325,7 @@ export const useBoard = create<Store>((set, get) => ({
         b.mobile,
       );
       const all = [...tab.widgets,widget];
-      return mapActive(s, (t) => ({ ...t, viewport:{w:b.w,h:b.h}, arranged: verdeel || t.arranged, widgets: verdeel ? arrange(all,b.w,b.h,b.mobile,t.arrangeVariant ?? 0) : all }));
+      return mapActive(s, (t) => ({ ...t, viewport:{w:b.w,h:b.h}, arranged: verdeel || t.arranged, widgets: verdeel ? arrange(all,b.w,b.h,b.mobile,t.arrangeVariant ?? 0, t.arrangeDraai) : all }));
     }),
   // Zelf verschuiven of schalen = eigen indeling: bij een andere schermmaat schaalt die naar verhouding mee
   // in plaats van opnieuw gerangschikt te worden.
@@ -355,7 +357,7 @@ export const useBoard = create<Store>((set, get) => ({
       if (!t.arranged || !rest.length) return { ...t, widgets: rest };
       // gerangschikt bord: de overgebleven widgets nemen de vrijgekomen ruimte over
       const b = boardSize();
-      return { ...t, viewport: { w: b.w, h: b.h }, widgets: arrange(rest, b.w, b.h, b.mobile, t.arrangeVariant ?? 0) };
+      return { ...t, viewport: { w: b.w, h: b.h }, widgets: arrange(rest, b.w, b.h, b.mobile, t.arrangeVariant ?? 0, t.arrangeDraai) };
     })),
   bringToFront: (id) =>
     set((s) => {
@@ -371,24 +373,23 @@ export const useBoard = create<Store>((set, get) => ({
       if(t.id!==s.activeTabId)return t;
       const old=t.viewport;
       let widgets=t.widgets.map(w=>old?{...w,x:w.x*b.w/old.w,y:w.y*b.h/old.h,w:w.w*b.w/old.w,h:w.h*b.h/old.h}:w);
-      if(b.mobile || t.arranged) widgets=arrange(widgets,b.w,b.h,b.mobile,t.arrangeVariant ?? 0);
+      if(b.mobile || t.arranged) widgets=arrange(widgets,b.w,b.h,b.mobile,t.arrangeVariant ?? 0, t.arrangeDraai);
       // Het bord scrolt nooit: elk widget past binnen breedte én hoogte van het bord.
       else widgets=widgets.map(w=>{const min={w:220,h:180};return clampWidget({...w,scale:1,w:Math.min(b.w-8,Math.max(min.w,w.w*w.scale)),h:w.collapsed?w.h:Math.min(b.h-8,Math.max(min.h,w.h*w.scale))},b.w,b.h,false);});
       return {...t,viewport:{w:b.w,h:b.h},widgets};
     })};
   })),
-  arrangeAll: () => {
+  arrangeAll: (variant, draai) => {
     const b = boardSize();
-    const oud = get().tabs.find((t) => t.id === get().activeTabId);
-    if (oud && !oud.arranged && !b.mobile && oud.widgets.length) {
-      void import("sonner").then(({ toast }) => toast("Bord gerangschikt", { id: "rangschikken", duration: 8000, action: { label: "Ongedaan maken", onClick: () => get().herstelIndeling(oud) } }));
-    }
-    set((s) => ({ ...mapActive(s, (t) => { const v = t.arranged ? ((t.arrangeVariant ?? 0) + 1) % 3 : 0; return { ...t, arranged:true, arrangeVariant: v, viewport:{w:b.w,h:b.h}, widgets: arrange(t.widgets, b.w, b.h, b.mobile, v) }; }), arranging: true }));
+    set((s) => ({ ...mapActive(s, (t) => {
+      const v = variant ?? t.arrangeVariant ?? 0, d = draai ?? t.arrangeDraai ?? 0;
+      return { ...t, arranged: true, arrangeVariant: v, arrangeDraai: d || undefined, viewport: { w: b.w, h: b.h }, widgets: arrange(t.widgets, b.w, b.h, b.mobile, v, d) };
+    }), arranging: true }));
     setTimeout(() => get().setUI({ arranging: false }), 260);
   },
   herstelIndeling: (oud) => {
     set((s) => ({ tabs: s.tabs.map((t) => t.id !== oud.id ? t : {
-      ...t, arranged: false, viewport: oud.viewport, arrangeVariant: oud.arrangeVariant,
+      ...t, arranged: oud.arranged, viewport: oud.viewport, arrangeVariant: oud.arrangeVariant, arrangeDraai: oud.arrangeDraai,
       widgets: t.widgets.map((w) => { const v = oud.widgets.find((x) => x.id === w.id); return v ? { ...w, x: v.x, y: v.y, w: v.w, h: v.h, scale: v.scale, collapsed: v.collapsed } : w; }),
     }) }));
     get().clampAll();

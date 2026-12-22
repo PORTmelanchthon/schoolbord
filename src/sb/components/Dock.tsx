@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, LayoutGrid, WandSparkles, PenTool, Plus, Search, GripVertical, GripHorizontal, X } from "lucide-react";
 import { BALK_KEY, useActiveTab, useBoard } from "../store";
@@ -7,16 +7,21 @@ import { uiZoom, viewH, viewW } from "../uiscale";
 import { CATEGORIEEN, WIDGET_LIST, type Categorie } from "../registry";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { Indelingen, startRangschikken } from "./Indelingen";
+import type { Tab } from "../types";
 import { useFloatingPosition } from "./useFloatingPosition";
 
 export function Dock() {
   const tab = useActiveTab();
   const drawing = useBoard((s) => s.drawing);
   const collapsed = useBoard((s) => s.dockCollapsed);
-  const { setUI, addWidget, arrangeAll } = useBoard.getState();
+  const { setUI, addWidget } = useBoard.getState();
   const [menu, setMenu] = useState(false);
   const [cat, setCat] = useState<Categorie | "alles">("alles");
   const [zoek, setZoek] = useState("");
+  // Zolang de keuzebalk open is: het bord van vóór Rangschikken.
+  const [indeling, setIndeling] = useState<Tab | null>(null);
+  const sluitIndeling = useCallback(() => setIndeling(null), []);
   const floating = useFloatingPosition();
   const tekenPos = useFloatingPosition();
   const menuPlek = useBoard((s) => s.settings.menuPlek ?? "zwevend");
@@ -70,7 +75,8 @@ export function Dock() {
     </div>
   );
   const tekenen = () => { setMenu(false); setUI({ drawing: true }); };
-  const rangschikken = () => { setMenu(false); arrangeAll(); };
+  const rangschikken = () => { setMenu(false); setIndeling(startRangschikken()); };
+  const kiezer = indeling && !smal && !drawing && <Indelingen oud={indeling} onClose={sluitIndeling} />;
 
   const picker = menu && createPortal(
         <WidgetPicker menuRef={menuRef} onClose={() => setMenu(false)}>{pickerInhoud()}</WidgetPicker>, document.body);
@@ -78,12 +84,13 @@ export function Dock() {
   if (zweef) {
     return (
       <>
-        {!drawing && <Zweefbalk menuOpen={menu} sluitMenu={() => setMenu(false)} btnRef={btnRef} badge={tab.widgets.length} keuzes={[
+        {!drawing && !indeling && <Zweefbalk menuOpen={menu} sluitMenu={() => setMenu(false)} btnRef={btnRef} badge={tab.widgets.length} keuzes={[
             { label: "Tekenen", icon: PenTool, onClick: tekenen },
             { label: "Widgets", icon: LayoutGrid, onClick: () => setMenu(true) },
             { label: "Rangschikken", icon: WandSparkles, onClick: rangschikken },
           ]} />}
         {tekenbalk}
+        {kiezer}
         {picker}
       </>
     );
@@ -163,12 +170,13 @@ export function Dock() {
           style={{ top: HEADER_H + 4 }}>
           <DockBtn ref={btnRef} active={menu} onClick={() => setMenu((m) => !m)} icon={LayoutGrid} label="Widgets" badge={tab.widgets.length} />
           <DockBtn onClick={tekenen} icon={PenTool} label="Tekenen" />
-          <DockBtn onClick={arrangeAll} icon={WandSparkles} label="Rangschikken" />
+          <DockBtn onClick={rangschikken} icon={WandSparkles} label="Rangschikken" />
           <Button variant="ghost" onClick={() => { setMenu(false); setUI({ dockCollapsed: true, drawing: false }); }} aria-label="Menubalk inklappen" title="Menubalk inklappen" className="h-11 w-full rounded-xl text-muted-foreground hover:bg-muted">
             <Inklap className="h-5 w-5" />
           </Button>
         </nav>
         {tekenbalk}
+        {kiezer}
         {picker}
       </>
     );
@@ -176,19 +184,21 @@ export function Dock() {
 
   return (
     <>
-      <div ref={floating.ref} className={cn("sb-dock fixed left-1/2 z-[60] -translate-x-1/2 rounded-2xl border bg-card/95 shadow-[var(--sb-shadow)] backdrop-blur-xl", drawing && "hidden")}
+      <div ref={floating.ref} className={cn("sb-dock fixed left-1/2 z-[60] -translate-x-1/2 rounded-2xl border bg-card/95 shadow-[var(--sb-shadow)] backdrop-blur-xl", (drawing || (indeling && !smal)) && "hidden")}
         style={{ bottom: "calc(env(safe-area-inset-bottom) + 12px)", ...floating.style }}>
       <nav className="flex items-center justify-center gap-1 p-1.5">
         <Button variant="ghost" size="icon" aria-label="Menubalk verplaatsen" title="Menubalk verplaatsen" className="h-12 w-11 shrink-0 touch-none cursor-grab text-muted-foreground" {...floating.handle}><GripVertical className="h-5 w-5" /></Button>
         <DockBtn ref={btnRef} active={menu} onClick={() => setMenu((m) => !m)} icon={LayoutGrid} label="Widgets" badge={tab.widgets.length} />
         <DockBtn onClick={tekenen} icon={PenTool} label="Tekenen" />
-        <DockBtn onClick={arrangeAll} icon={WandSparkles} label="Rangschikken" />
+        {/* Telefoon: daar staat altijd één widget in beeld, dus valt er niets te rangschikken. */}
+        {!smal && <DockBtn onClick={rangschikken} icon={WandSparkles} label="Rangschikken" />}
         <Button variant="ghost" onClick={() => { setMenu(false); setUI({ dockCollapsed: true, drawing: false }); }} aria-label="Dock inklappen" className="flex h-12 w-9 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted">
           <ChevronDown className="h-5 w-5" />
         </Button>
       </nav>
       </div>
       {tekenbalk}
+      {kiezer}
       {picker}
     </>
   );
