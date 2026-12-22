@@ -26,8 +26,8 @@ export function Geluiden({ data, update }: WidgetProps) {
           <Volume2 className="h-5 w-5 shrink-0" />
           <input type="range" min={0} max={1} step={0.05} value={vol} onChange={(e) => update({ volume: Number(e.target.value) })} aria-label="Volume" />
         </label>
-        <button onClick={stopAll} className="rounded-xl bg-destructive px-3 py-2 text-sm font-semibold text-destructive-foreground active:scale-95">
-          <Square className="mr-1 inline h-3.5 w-3.5" />Stop
+        <button onClick={stopAll} aria-label="Alle geluiden stoppen" className="gl-stop rounded-xl bg-destructive px-3 py-2 text-sm font-semibold text-destructive-foreground active:scale-95">
+          <Square className="inline h-4 w-4" /><span>Stop</span>
         </button>
       </div>
       <div ref={ref} className="gl-raster" style={{ gridTemplateColumns: `repeat(${kolommen}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rijen}, minmax(0, 1fr))` }}>

@@ -94,7 +94,7 @@ const defs: WidgetDef[] = [
     defaults: () => ({ running: false, startAt: 0, elapsed: 0, laps: [], analoog: false }) },
   { type: "dobbelstenen", categorie: "games", naam: "Dobbelstenen", icoon: Dices, kleur: "#7C5CFF", size: { w: 420, h: 360 }, min: { w: 240, h: 220 }, component: Dobbelstenen, settings: DobbelSettings,
     defaults: () => ({ count: 1, mode: "ogen", values: ["6"] }) },
-  { type: "namen", bewerkbaar: true, categorie: "klas", naam: "Namenkiezer", icoon: Users, kleur: "#EE257D", size: { w: 520, h: 440 }, min: { w: 300, h: 300 }, component: Leerlingen,
+  { type: "namen", bewerkbaar: true, categorie: "klas", naam: "Namenkiezer", icoon: Users, kleur: "#EE257D", size: { w: 600, h: 480 }, min: { w: 300, h: 300 }, component: Leerlingen,
     defaults: () => ({ names: "", skip: true, drawn: [], current: null }) },
   { type: "calculator", categorie: "hulp", naam: "Rekenmachine", icoon: CalcIcon, kleur: "#475569", size: { w: 340, h: 500 }, min: { w: 260, h: 360 }, component: Rekenmachine,
     defaults: () => ({ sci: false, deg: true }) },

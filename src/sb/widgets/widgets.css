@@ -63,6 +63,7 @@
 .ds-totaal { font-size: clamp(18px, min(7cqw, 12cqh), 48px); line-height: 1; white-space: nowrap; }
 .sb-widget-body.sb-widget-body .ds-gooi { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 clamp(12px, 5cqw, 28px); border-radius: 14px; font-weight: 700; font-size: 16px; background: var(--primary); color: var(--primary-foreground); }
 @container sbw (max-width: 330px) { .ds-gooi span { display: none; } }
+@container sbw (max-width: 440px) { .gm-balk .ds-gooi span { display: none; } }
 
 /* ---------- Namenkiezer ---------- */
 .nk { height: 100%; display: flex; flex-direction: column; gap: clamp(6px, 2cqh, 14px); padding: clamp(8px, 2cqmin, 16px); }
@@ -89,23 +90,29 @@
 
 /* ---------- Groepjes ---------- */
 .gm-vlak { flex: 1; min-height: 0; container-type: size; }
-.gm-raster { height: 100%; display: grid; }
-.gm-groep { margin: .2em; min-width: 0; min-height: 0; overflow: hidden; border-radius: .6em; background: color-mix(in oklab, var(--groep) 10%, var(--card)); line-height: 1.3; }
-.gm-groep h3 { padding: .1em .6em; font-weight: 700; color: white; background: color-mix(in oklab, var(--groep) 80%, black); }
-.gm-groep ul { padding: .1em .6em; font-weight: 500; white-space: nowrap; }
+.gm-blad { height: 100%; display: flex; gap: 6px; }
+.gm-raster { flex: 1; min-width: 0; height: 100%; display: grid; }
+.sb-widget-body.sb-widget-body .gm-verder { flex-shrink: 0; width: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 14px; background: var(--muted); font-size: 14px; font-weight: 600; }
+.gm-groep { margin: .15em; min-width: 0; min-height: 0; overflow: hidden; border-radius: .6em; background: color-mix(in oklab, var(--groep) 10%, var(--card)); line-height: 1.25; }
+.gm-groep h3 { padding: 0 .6em; font-weight: 700; color: white; background: color-mix(in oklab, var(--groep) 80%, black); }
+.gm-groep ul { padding: 0 .6em; font-weight: 500; }
+.gm-groep li { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
 .gm-balk { flex-shrink: 0; display: flex; align-items: center; gap: 6px; }
-.sb-widget-body.sb-widget-body .gm-balk select { min-width: 0; flex: 0 1 150px; height: 44px; padding: 0 6px; border-radius: 12px; background: var(--muted); font-weight: 600; font-size: 14px; }
+.sb-widget-body.sb-widget-body .gm-balk select { flex: 0 0 auto; height: 44px; padding: 0 6px; border-radius: 12px; background: var(--muted); font-weight: 600; font-size: 14px; }
 .gm-balk .ds-aantal { flex-shrink: 0; }
+@container sbw (max-width: 340px) { .sb-widget-body.sb-widget-body .gm-balk select { flex: 1 1 0; min-width: 0; } }
 
 /* ---------- Geluiden ---------- */
 .gl-raster { flex: 1; min-height: 0; display: grid; gap: clamp(4px, 1.2cqmin, 12px); }
-.sb-widget-body.sb-widget-body .gl-knop { container-type: size; position: relative; min-height: 0; min-width: 0; overflow: hidden; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3cqh; transition: transform .1s; }
+.sb-widget-body.sb-widget-body .gl-knop { container-type: size; position: relative; min-height: 0; min-width: 0; overflow: hidden; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2cqh; transition: transform .1s; }
 .gl-knop:active { transform: scale(.95); }
-.gl-beeld { font-size: min(46cqh, 40cqw); line-height: 1.05; transition: transform .15s; }
+.gl-beeld { font-size: min(40cqh, 40cqw); line-height: 1.05; transition: transform .15s; }
 .gl-knop:hover .gl-beeld { transform: scale(1.1); }
-.gl-naam { max-width: 100%; padding: 0 2cqw; font-weight: 600; line-height: 1.1; font-size: clamp(9px, min(17cqh, 13cqw), 30px); }
+.gl-naam { max-width: 100%; padding: 0 2cqw; font-weight: 600; line-height: 1; font-size: clamp(11px, min(17cqh, 13cqw), 30px); }
 .gl-boven { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.gl-stop { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; }
+@container sbw (min-width: 370px) and (max-width: 520px) { .gl-boven { flex-wrap: nowrap; } .sb-widget-body.sb-widget-body .gl-boven > button { padding-inline: 7px; } .gl-stop span { display: none; } }
 .gl-volume { flex: 1 1 84px; min-width: 0; display: flex; align-items: center; gap: 8px; }
 .gl-volume input { flex: 1; width: 0; min-width: 50px; accent-color: var(--primary); }
 

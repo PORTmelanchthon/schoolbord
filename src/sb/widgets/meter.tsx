@@ -51,7 +51,7 @@ export function Geluidsmeter({ data, update }: WidgetProps) {
   const over = on && level > grens;
   useEffect(() => { if (over) setTeHard((n) => n + 1); }, [over]);
   const bijna = on && !over && level > grens * 0.75;
-  const gezicht = !on ? "🎤" : over ? "😱" : bijna ? "😐" : "😊";
+  const gezicht = over ? "😱" : bijna ? "😐" : "😊";
   const boog = (van: number, tot: number, kleur: string) => <path d={boogPad(van, tot)} fill="none" stroke={kleur} strokeWidth="15" />;
   const [gx, gy] = punt(grens, 93), [hx, hy] = punt(grens, 63);
 
@@ -66,8 +66,8 @@ export function Geluidsmeter({ data, update }: WidgetProps) {
           </g>
           <line x1={hx} y1={hy} x2={gx} y2={gy} stroke="var(--foreground)" strokeWidth="2.5" strokeLinecap="round" />
           <g className="gx-naald" style={{ transform: `rotate(${level * 1.8 - 90}deg)` }}><path d="M100 24 L103.5 60 L96.5 60 Z" fill="var(--foreground)" /></g>
-          <text x="100" y="95" textAnchor="middle" fontSize={on ? 42 : 30}>{gezicht}</text>
-          <text x="100" y="115" textAnchor="middle" fontSize="13" fontWeight="700" fill="currentColor">{!on ? "Meter staat uit" : over ? "Te luid!" : bijna ? "Bijna te luid" : "Goed zo"}</text>
+          {on ? <text x="100" y="95" textAnchor="middle" fontSize="42">{gezicht}</text> : <Mic x="82" y="58" width="36" height="36" color="var(--muted-foreground)" />}
+          <text x="100" y="114" textAnchor="middle" fontSize="12" fontWeight="700" fill="currentColor">{!on ? "Meter staat uit" : over ? "Te luid!" : bijna ? "Bijna te luid" : "Goed zo"}</text>
         </svg>
       </div>
       {fout && <p className="text-sm font-medium text-destructive">{fout}</p>}

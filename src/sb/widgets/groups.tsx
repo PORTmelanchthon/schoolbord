@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { Check, Minus, Plus, Shuffle } from "lucide-react";
+import { Check, ChevronRight, Minus, Plus, Shuffle } from "lucide-react";
 import { useInstellen } from "../instellen";
 import type { WidgetProps } from "../registry";
 import { randInt } from "../hooks";
-import { usePassend } from "../passend";
+import { leesbareBladen, useMaat } from "../passend";
 import { cn } from "@/lib/utils";
 
 const COLORS = ["#00447C", "#EE257D", "#F08A24", "#22A06B", "#7C5CFF", "#0EA5A4", "#E5484D", "#E5B800"];
@@ -22,11 +22,14 @@ export function Groepjesmaker({ data, update }: WidgetProps) {
   const [edit, setEdit] = useInstellen(!String(data.names ?? "").trim());
   const all: string[] = String(data.names ?? "").split(/[\r\n\t;]+/).map((n) => n.trim()).filter(Boolean);
   const groups: string[][] = Array.isArray(data.groups) ? data.groups : [];
-  const langste = Math.max(6, ...groups.flat().map((n) => n.length));
+  // Eén groep in em. Een enkele heel lange naam wordt afgekapt in plaats van dat alle namen klein worden.
+  const langste = Math.min(16, Math.max(6, ...groups.flat().map((n) => n.length)));
   const grootste = Math.max(1, ...groups.map((g) => g.length));
-  // Eén groep is ongeveer (letters × 0,6 + marge) em breed en (namen + kop) × 1,3 em hoog.
-  const vakB = langste * 0.56 + 1.6, vakH = (grootste + 1.7) * 1.3;
-  const { ref, kolommen, rijen } = usePassend(groups.length, vakB / vakH);
+  const { ref, maat } = useMaat();
+  const ruim = leesbareBladen(groups.length, maat, langste * 0.58 + 1.7, (grootste + 1.35) * 1.25);
+  const bladen = Math.max(1, Math.ceil(groups.length / ruim.per));
+  const [blad, setBlad] = useState(0);
+  const nu = Math.min(blad, bladen - 1);
   const btn = "rounded-lg px-3 py-2 text-sm font-semibold transition active:scale-95 bg-muted hover:bg-muted/70";
 
   if (edit) {
@@ -51,20 +54,20 @@ export function Groepjesmaker({ data, update }: WidgetProps) {
           <span>{data.n}</span>
           <button type="button" aria-label="Meer" disabled={data.n >= 12} onClick={() => update({ n: data.n + 1 })}><Plus className="h-5 w-5" /></button>
         </div>
-        <button type="button" className="ds-gooi ml-auto" aria-label="Maak groepjes" disabled={!all.length} onClick={() => update({ groups: makeGroups(all, data.mode, data.n) })}><Shuffle className="h-5 w-5 shrink-0" /><span>Maak groepjes</span></button>
+        <button type="button" className="ds-gooi ml-auto" aria-label="Maak groepjes" disabled={!all.length} onClick={() => { update({ groups: makeGroups(all, data.mode, data.n) }); setBlad(0); }}><Shuffle className="h-5 w-5 shrink-0" /><span>Maak groepjes</span></button>
       </div>
       <div className="gm-vlak">
         {groups.length === 0 ? <p className="py-6 text-center text-muted-foreground">{all.length} namen. Kies een grootte en tik op Maak groepjes.</p> : (
-          <div ref={ref} className="gm-raster" style={{
-            gridTemplateColumns: `repeat(${kolommen}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rijen}, minmax(0, 1fr))`,
-            fontSize: `min(${96 / kolommen / vakB}cqw, ${94 / rijen / vakH}cqh, 40px)`,
-          }}>
-            {groups.map((g, i) => (
-              <div key={i} className="gm-groep sb-pop" style={{ animationDelay: `${i * 60}ms`, "--groep": COLORS[i % COLORS.length] } as React.CSSProperties}>
-                <h3>Groep {i + 1}</h3>
-                <ul>{g.map((n, j) => <li key={j}>{n}</li>)}</ul>
-              </div>
-            ))}
+          <div className="gm-blad">
+            <div ref={ref} className="gm-raster" style={{ gridTemplateColumns: `repeat(${ruim.kolommen}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${ruim.rijen}, minmax(0, 1fr))`, fontSize: ruim.letter }}>
+              {groups.map((g, i) => ({ g, i })).slice(nu * ruim.per, (nu + 1) * ruim.per).map(({ g, i }) => (
+                <div key={i} className="gm-groep sb-pop" style={{ animationDelay: `${(i % ruim.per) * 60}ms`, "--groep": COLORS[i % COLORS.length] } as React.CSSProperties}>
+                  <h3>Groep {i + 1}</h3>
+                  <ul>{g.map((n, j) => <li key={j} title={n}>{n}</li>)}</ul>
+                </div>
+              ))}
+            </div>
+            {bladen > 1 && <button type="button" className="gm-verder" aria-label="Volgende groepjes" title="Volgende groepjes. Maak het venster groter om alles tegelijk te zien." onClick={() => setBlad((nu + 1) % bladen)}><ChevronRight /><span>{nu + 1}/{bladen}</span></button>}
           </div>
         )}
       </div>

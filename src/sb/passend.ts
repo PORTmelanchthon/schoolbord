@@ -27,6 +27,32 @@ export function usePassend(n: number, vak: number) {
   return { ref, kolommen, rijen: Math.ceil(Math.max(1, n) / kolommen) };
 }
 
+/** Verdeling met een ondergrens voor de letters: past niet alles leesbaar, dan minder vakken per blad.
+ *  b en h zijn de maten van één vak in em. */
+export function leesbareBladen(n: number, vlak: { w: number; h: number }, b: number, h: number, minimum = 16, maximum = 40) {
+  for (let per = Math.max(1, n); per >= 1; per--) {
+    const kolommen = besteKolommen(per, vlak.w / Math.max(1, vlak.h), b / h), rijen = Math.ceil(per / kolommen);
+    const letter = Math.min(maximum, vlak.w / kolommen / b, vlak.h / rijen / h);
+    if (letter >= minimum || per === 1) return { per, kolommen, rijen, letter: Math.max(11, Math.floor(letter * 10) / 10) };
+  }
+  return { per: 1, kolommen: 1, rijen: 1, letter: minimum };
+}
+
+/** Maat van een vlak in CSS-pixels. */
+export function useMaat() {
+  const [maat, setMaat] = useState({ w: 480, h: 300 });
+  const kijker = useRef<ResizeObserver | null>(null);
+  const ref = useCallback((el: HTMLElement | null) => {
+    kijker.current?.disconnect();
+    if (!el) return;
+    const meet = () => { if (el.clientHeight > 0) setMaat({ w: el.clientWidth, h: el.clientHeight }); };
+    meet();
+    kijker.current = new ResizeObserver(meet);
+    kijker.current.observe(el);
+  }, []);
+  return { ref, maat };
+}
+
 /** Scrolt er iets verticaal in dit vlak (tekstvakken niet meegerekend)? */
 const looptOver = (el: HTMLElement) => {
   if (el.scrollHeight > el.clientHeight + 2) return true;
