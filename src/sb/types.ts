@@ -38,6 +38,8 @@ export interface Tab {
   viewport?: { w: number; h: number } | undefined;
   arranged?: boolean | undefined;
   arrangeVariant?: number | undefined;
+  /** Hoeveel plekken de widgets binnen de gekozen indeling zijn doorgeschoven. */
+  arrangeDraai?: number | undefined;
 }
 
 export interface BackgroundSettings {

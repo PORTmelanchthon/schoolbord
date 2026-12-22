@@ -39,7 +39,7 @@ export function clampWidget(w: Widget, bw: number, bh: number, mobile = false): 
 }
 
 /** Rangschikken: vergrendelde widgets blijven staan, de rest wordt rij voor rij geplaatst. */
-export function arrange(widgets: Widget[], bw: number, bh: number, mobile: boolean, variant = 0): Widget[] {
+export function arrange(widgets: Widget[], bw: number, bh: number, mobile: boolean, variant = 0, draai = 0): Widget[] {
   const locked = widgets.filter((w) => w.locked);
   const free = widgets.filter((w) => !w.locked);
   const lockedRects = locked.map(rectOf);
@@ -65,7 +65,7 @@ export function arrange(widgets: Widget[], bw: number, bh: number, mobile: boole
 
   // Alle vrije widgets krijgen een gelijkwaardig deel, ook het gecombineerde stoplicht.
   if (!locked.length && free.length > 0) {
-    const tiles = smartRects(free.map((w) => w.type), bw, bh, variant);
+    const tiles = tegelsVoor(free, bw, bh, variant, draai);
     const placed = new Map(free.map((w, i) => {
       const r = tiles[i] ?? rectOf(w);
       return [w.id, { ...w, x: r.x, y: r.y, w: r.w, h: r.h, scale: 1, collapsed: false }] as const;
@@ -83,7 +83,7 @@ export function arrange(widgets: Widget[], bw: number, bh: number, mobile: boole
     ].filter((z) => z.w >= 300 && z.h >= 200).sort((a, b) => b.w * b.h - a.w * a.h);
     const z = zones[0];
     if (z) {
-      const tiles = smartRects(free.map((w) => w.type), z.w, z.h, variant);
+      const tiles = tegelsVoor(free, z.w, z.h, variant, draai);
       const placed = new Map(free.map((w, i) => {
         const r = tiles[i] ?? rectOf(w);
         return [w.id, { ...w, x: z.x + r.x, y: z.y + r.y, w: r.w, h: r.h, scale: 1, collapsed: false }] as const;
@@ -219,11 +219,79 @@ function fitGrid(n: number, x0: number, bw: number, bh: number, cols: number): R
   });
 }
 
-export const ARRANGE_VARIANTS = 3;
+/** De indelingen waaruit de docent kiest; het nummer (plek in de lijst) wordt bij de klas bewaard. */
+export const INDELINGEN = ["Automatisch", "Gespiegeld", "Even groot", "Naast elkaar", "Onder elkaar", "Groot links", "Groot boven"] as const;
+
+/** Tegels in de volgorde van `free`. `draai` schuift de widgets een aantal plekken door binnen dezelfde indeling. */
+function tegelsVoor(free: Widget[], bw: number, bh: number, variant: number, draai: number): Rect[] {
+  const n = free.length;
+  let volgorde = free.map((_, i) => i);
+  // Eén groot vak: dat is eerst voor een inhoudswidget, en na wisselen voor het volgende.
+  const eerste = variant >= 5 ? Math.max(0, free.findIndex((w) => GROTE_WIDGETS.has(w.type))) : 0;
+  volgorde = volgorde.map((_, i) => (i + eerste + draai) % n);
+  const tiles = smartRects(volgorde.map((i) => free[i]!.type), bw, bh, variant);
+  const uit: Rect[] = new Array(n);
+  volgorde.forEach((i, plek) => { uit[i] = tiles[plek]!; });
+  return uit;
+}
+
+/** Herkent twee gelijke indelingen, ongeacht welk widget waar staat (`vorm`) of juist wel (`plekken`). */
+const sleutel = (w: Widget) => [w.x, w.y, w.w, w.h].map((v) => Math.round(v / 6)).join(",");
+const vorm = (ws: Widget[]) => ws.map(sleutel).sort().join("|");
+const plekken = (ws: Widget[]) => ws.map(sleutel).join("|");
+
+/** Alle indelingen die op dit bord passen en echt van elkaar verschillen. */
+export function mogelijkeIndelingen(widgets: Widget[], bw: number, bh: number, draai = 0) {
+  const gezien = new Set<string>();
+  return INDELINGEN.flatMap((naam, variant) => {
+    const uit = arrange(widgets, bw, bh, false, variant, draai), v = vorm(uit);
+    if (gezien.has(v)) return [];
+    gezien.add(v);
+    return [{ naam, variant, vorm: v, widgets: uit }];
+  });
+}
+
+/** Volgende stand waarin minstens één widget van plek wisselt; null als wisselen niets verandert. */
+export function volgendeDraai(widgets: Widget[], bw: number, bh: number, variant: number, draai: number): number | null {
+  const n = widgets.filter((w) => !w.locked).length;
+  const nu = plekken(arrange(widgets, bw, bh, false, variant, draai));
+  for (let d = 1; d < n; d++) if (plekken(arrange(widgets, bw, bh, false, variant, (draai + d) % n)) !== nu) return (draai + d) % n;
+  return null;
+}
+
+/** Naast elkaar, onder elkaar, of één groot met de rest ernaast of eronder; null als een vak te klein wordt. */
+function vasteVorm(n: number, bw: number, bh: number, variant: number): Rect[] | null {
+  const G = ARRANGE_GAP, minW = 280, minH = 180;
+  const vak = (x: number, y: number, w: number, h: number): Rect => ({ x: Math.floor(x), y: Math.floor(y), w: Math.floor(w), h: Math.floor(h) });
+  const raster = (aantal: number, x0: number, y0: number, w: number, h: number, cols: number) => {
+    const rows = Math.ceil(aantal / cols), ch = (h - G * (rows - 1)) / rows;
+    return Array.from({ length: aantal }, (_, i) => {
+      const r = Math.floor(i / cols), inRij = r === rows - 1 ? aantal - r * cols : cols, cw = (w - G * (inRij - 1)) / inRij;
+      return vak(x0 + (i % cols) * (cw + G), y0 + r * (ch + G), cw, ch);
+    });
+  };
+  const w = bw - 2 * G, h = bh - 2 * G, rest = n - 1;
+  let uit: Rect[];
+  if (variant === 3) uit = raster(n, G, G, w, h, n);
+  else if (variant === 4) uit = raster(n, G, G, w, h, 1);
+  else if (n < 2) return null;
+  else if (variant === 5) {
+    const cols = (h - G * (rest - 1)) / rest >= minH ? 1 : 2;
+    const zij = Math.max(cols * minW + (cols - 1) * G, w * (cols === 1 ? 0.32 : 0.42));
+    uit = [vak(G, G, w - zij - G, h), ...raster(rest, G + w - zij, G, zij, h, cols)];
+  } else {
+    const onder = Math.max(minH, h * 0.36);
+    uit = [vak(G, G, w, h - onder - G), ...raster(rest, G, G + h - onder, w, onder, rest)];
+  }
+  const groot = uit[0]!;
+  if (variant >= 5 && (groot.w < 400 || groot.h < 240)) return null;
+  return uit.every((r) => r.w >= minW - 1 && r.h >= minH - 1) ? uit : null;
+}
 
 /** Slim: 1 groot = 50/25/25, 2 groot = 40/40/20, tools in max 2 kolommen. Variant 1 = gespiegeld, 2 = gelijk raster. */
 export function smartRects(types: string[], bw: number, bh: number, variant = 0): Rect[] {
   const n = types.length;
+  if (variant >= 3) return vasteVorm(n, bw, bh, variant) ?? smartRects(types, bw, bh, 0);
   const groot = types.map((t, i) => [t, i] as const).filter(([t]) => GROTE_WIDGETS.has(t)).map(([, i]) => i);
   const klein = types.map((_, i) => i).filter((i) => !groot.includes(i));
   const gridCols = Math.max(1, Math.min(n <= 4 ? Math.min(n, n === 4 ? 2 : n) : Math.ceil(Math.sqrt(n * bw / bh)), Math.floor((bw - ARRANGE_GAP) / (340 + ARRANGE_GAP)))); // minstens ~340 px per kolom: smaller wordt onleesbaar
