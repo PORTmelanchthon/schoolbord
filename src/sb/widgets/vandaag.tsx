@@ -39,13 +39,13 @@ export function Vandaag({ data, update }: WidgetProps) {
   const field = "w-full rounded-lg border border-input bg-background px-3 py-2 text-lg outline-none focus:ring-2 focus:ring-ring";
 
   return (
-    <div className="sb-today flex h-full min-h-0 flex-col">
+    <div className={cn("sb-today flex h-full min-h-0 flex-col", !editing && "vd-lezen")}>
       <div className="flex shrink-0 items-center gap-2 border-b px-4 py-2">
-        <p className="sb-today-date min-w-0 flex-1 font-bold capitalize text-primary">{datum}</p>
+        <p className="sb-today-date min-w-0 flex-1 font-bold text-primary first-letter:uppercase">{datum}</p>
         {editing && <Button className="h-11" onClick={() => setEditing(false)}><Check />Klaar</Button>}
       </div>
       <div ref={boxRef} className="sb-selectable min-h-0 flex-1 overflow-auto p-2">
-        <div ref={innerRef} className="flex flex-col gap-2">
+        <div ref={innerRef} className="vd-kaarten flex flex-col gap-2">
         <section className="sb-today-card rounded-2xl bg-primary p-4 text-primary-foreground">
           <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold uppercase opacity-80"><Target className="h-5 w-5" />Lesstof</h2>
           {editing ? <input aria-label="Lesstof" placeholder="Bijv. Hoofdstuk 3 · Paragraaf 2" value={data.lesdoel ?? ""} onChange={(e) => update({ lesdoel: e.target.value.replace(/[\r\n]/g, " ") })} className={cn(field, "text-foreground")} />

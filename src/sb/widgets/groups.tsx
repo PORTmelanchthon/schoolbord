@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Check, Pencil, Shuffle } from "lucide-react";
+import { Check, Minus, Plus, Shuffle } from "lucide-react";
 import { useInstellen } from "../instellen";
 import type { WidgetProps } from "../registry";
 import { randInt } from "../hooks";
+import { usePassend } from "../passend";
 import { cn } from "@/lib/utils";
 
 const COLORS = ["#00447C", "#EE257D", "#F08A24", "#22A06B", "#7C5CFF", "#0EA5A4", "#E5484D", "#E5B800"];
@@ -21,6 +22,11 @@ export function Groepjesmaker({ data, update }: WidgetProps) {
   const [edit, setEdit] = useInstellen(!String(data.names ?? "").trim());
   const all: string[] = String(data.names ?? "").split(/[\r\n\t;]+/).map((n) => n.trim()).filter(Boolean);
   const groups: string[][] = Array.isArray(data.groups) ? data.groups : [];
+  const langste = Math.max(6, ...groups.flat().map((n) => n.length));
+  const grootste = Math.max(1, ...groups.map((g) => g.length));
+  // Eén groep is ongeveer (letters × 0,6 + marge) em breed en (namen + kop) × 1,3 em hoog.
+  const vakB = langste * 0.56 + 1.6, vakH = (grootste + 1.7) * 1.3;
+  const { ref, kolommen, rijen } = usePassend(groups.length, vakB / vakH);
   const btn = "rounded-lg px-3 py-2 text-sm font-semibold transition active:scale-95 bg-muted hover:bg-muted/70";
 
   if (edit) {
@@ -35,29 +41,32 @@ export function Groepjesmaker({ data, update }: WidgetProps) {
   }
   return (
     <div className="flex h-full flex-col gap-2 p-3">
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <select className="rounded-md border bg-background px-2 py-1.5" value={data.mode} onChange={(e) => update({ mode: e.target.value })}>
+      <div className="gm-balk">
+        <select aria-label="Verdelen op" value={data.mode} onChange={(e) => update({ mode: e.target.value })}>
           <option value="grootte">Per groep</option>
           <option value="aantal">Aantal groepen</option>
         </select>
-        <div className="flex gap-1">
-          {[2, 3, 4, 5, 6].map((n) => (
-            <button key={n} onClick={() => update({ n })} className={cn("h-8 w-8 rounded-md font-bold", data.n === n ? "bg-primary text-primary-foreground" : "bg-muted")}>{n}</button>
-          ))}
+        <div className="ds-aantal">
+          <button type="button" aria-label="Minder" disabled={data.n <= 2} onClick={() => update({ n: data.n - 1 })}><Minus className="h-5 w-5" /></button>
+          <span>{data.n}</span>
+          <button type="button" aria-label="Meer" disabled={data.n >= 12} onClick={() => update({ n: data.n + 1 })}><Plus className="h-5 w-5" /></button>
         </div>
-        <button className={cn(btn, "ml-auto bg-accent text-accent-foreground hover:bg-accent/90")} disabled={!all.length}
-          onClick={() => update({ groups: makeGroups(all, data.mode, data.n) })}><Shuffle className="mr-1 inline h-4 w-4" />Maak groepjes</button>
+        <button type="button" className="ds-gooi ml-auto" aria-label="Maak groepjes" disabled={!all.length} onClick={() => update({ groups: makeGroups(all, data.mode, data.n) })}><Shuffle className="h-5 w-5 shrink-0" /><span>Maak groepjes</span></button>
       </div>
-      <div className="grid min-h-0 flex-1 auto-rows-min gap-2 overflow-auto" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))" }}>
-        {groups.length === 0 && <p className="col-span-full py-6 text-center text-muted-foreground">{all.length} namen — kies een grootte en tik op Maak groepjes.</p>}
-        {groups.map((g, i) => (
-          <div key={i} className="sb-pop overflow-hidden rounded-xl border bg-card shadow-sm" style={{ animationDelay: `${i * 60}ms`, borderColor: COLORS[i % COLORS.length] }}>
-            <div className="px-3 py-1.5 text-sm font-bold text-primary-foreground" style={{ background: COLORS[i % COLORS.length] }}>Groep {i + 1}</div>
-            <ul className="space-y-0.5 px-3 py-2 text-[clamp(0.9rem,3.5cqw,2.4rem)] font-medium">
-              {g.map((n) => <li key={n}>{n}</li>)}
-            </ul>
+      <div className="gm-vlak">
+        {groups.length === 0 ? <p className="py-6 text-center text-muted-foreground">{all.length} namen. Kies een grootte en tik op Maak groepjes.</p> : (
+          <div ref={ref} className="gm-raster" style={{
+            gridTemplateColumns: `repeat(${kolommen}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rijen}, minmax(0, 1fr))`,
+            fontSize: `min(${96 / kolommen / vakB}cqw, ${94 / rijen / vakH}cqh, 40px)`,
+          }}>
+            {groups.map((g, i) => (
+              <div key={i} className="gm-groep sb-pop" style={{ animationDelay: `${i * 60}ms`, "--groep": COLORS[i % COLORS.length] } as React.CSSProperties}>
+                <h3>Groep {i + 1}</h3>
+                <ul>{g.map((n, j) => <li key={j}>{n}</li>)}</ul>
+              </div>
+            ))}
           </div>
-        ))}
+        )}
       </div>
     </div>
   );

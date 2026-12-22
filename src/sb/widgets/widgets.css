@@ -1,0 +1,200 @@
+/* Widgets die altijd in hun venster passen: maten in cqw/cqh van het widgetvlak, nergens scrollen.
+   De selectors beginnen met .sb-widget-body.sb-widget-body, zodat ze winnen van de algemene knopregels in styles.css. */
+
+.sb-widget-body:has(> :is(.rk, .ds)), .sb-widget-body:has(:is(.nk, .gm-vlak, .gl-raster, .kr-raster, .sc-raster, .gx)) { overflow: hidden; scrollbar-gutter: auto; }
+
+.sb-widget-body { container-name: sbw; }
+
+/* ---------- Rekenmachine ---------- */
+.sb-widget-body .rk { height: 100%; display: grid; gap: clamp(6px, 1.6cqmin, 16px); padding: clamp(8px, 2.4cqmin, 24px); outline: none; grid-template-rows: minmax(72px, 1.25fr) minmax(0, 4.2fr); grid-template-columns: minmax(0, 1fr); }
+.rk-scherm { position: relative; min-width: 0; min-height: 0; overflow: hidden; border-radius: clamp(12px, 3cqmin, 28px); background: linear-gradient(155deg, var(--primary), color-mix(in oklab, var(--primary) 72%, black)); color: var(--primary-foreground); display: flex; flex-direction: column; container-type: size; }
+.rk-keuze { position: absolute; left: 6px; top: 6px; z-index: 2; display: flex; gap: 4px; }
+.sb-widget-body.sb-widget-body .rk-keuze button { min-width: 44px; padding: 0 10px; border-radius: 12px; font-size: 14px; font-weight: 600; background: oklch(1 0 0 / .12); }
+.sb-widget-body.sb-widget-body .rk-keuze button[aria-pressed=true] { background: oklch(1 0 0 / .92); color: var(--foreground); }
+.rk-eerder { display: none; }
+.rk-uitkomst { margin-top: auto; padding: 0 5cqw min(5cqh, 14px); text-align: right; font-variant-numeric: tabular-nums; }
+.rk-som { height: 1.4em; font-size: clamp(13px, min(15cqh, 6cqw), 30px); opacity: .75; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding-left: 60px; }
+.rk-getal { overflow: hidden; white-space: nowrap; direction: rtl; text-overflow: ellipsis; font-weight: 600; line-height: 1.12; font-size: max(20px, min(52cqh, 26cqw, calc(136cqw / var(--len)))); }
+.rk-toetsen { min-height: 0; display: grid; gap: inherit; grid-auto-rows: minmax(0, 1fr); grid-auto-columns: minmax(0, 1fr);
+  grid-template-areas: "wis teken procent deel" "n7 n8 n9 keer" "n4 n5 n6 min" "n1 n2 n3 plus" "n0 komma terug is"; }
+.rk-sci .rk-toetsen { grid-template-areas: "f1 f2 f3 f4" "f5 f6 f7 f8" "wis teken procent deel" "n7 n8 n9 keer" "n4 n5 n6 min" "n1 n2 n3 plus" "n0 komma terug is"; }
+.sb-widget-body.sb-widget-body .rk-toets.rk-toets { min-height: 0; min-width: 0; display: flex; align-items: center; justify-content: center; border-radius: clamp(10px, 3cqmin, 28px); font-weight: 600; font-size: clamp(16px, min(6.4cqw, 5.2cqh), 60px); line-height: 1; transition: transform .08s, filter .15s; background: var(--muted); color: var(--foreground); }
+.rk-toets svg { width: 1.2em; height: 1.2em; }
+.rk-toets:hover { filter: brightness(.96); }
+.rk-toets:active { transform: scale(.94); }
+.sb-widget-body.sb-widget-body .rk-toets.rk-hulp { background: transparent; box-shadow: inset 0 0 0 1.5px var(--border); font-size: clamp(14px, min(5cqw, 4cqh), 44px); }
+.sb-widget-body.sb-widget-body .rk-toets.rk-wis { background: color-mix(in oklab, var(--destructive) 14%, var(--card)); color: color-mix(in oklab, var(--destructive) 85%, black); }
+.sb-widget-body.sb-widget-body .rk-toets.rk-reken { background: color-mix(in oklab, var(--primary) 18%, var(--card)); color: var(--primary); }
+.sb-widget-body.sb-widget-body .rk-toets.rk-is { background: var(--primary); color: var(--primary-foreground); }
+/* Breed vlak: scherm met eerdere sommen links, toetsen rechts in vier rijen. */
+@container sbw (min-aspect-ratio: 7/5) or ((max-height: 260px) and (min-aspect-ratio: 1/1)) {
+  .sb-widget-body .rk { grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); }
+  .sb-widget-body .rk.rk-sci { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+  .rk-toetsen { grid-template-areas: "n7 n8 n9 deel wis" "n4 n5 n6 keer terug" "n1 n2 n3 min teken" "n0 komma procent plus is"; }
+  .rk-sci .rk-toetsen { grid-template-areas: "f1 f2 n7 n8 n9 deel wis" "f3 f4 n4 n5 n6 keer terug" "f5 f6 n1 n2 n3 min teken" "f7 f8 n0 komma procent plus is"; }
+  .sb-widget-body.sb-widget-body .rk-toets.rk-toets { font-size: clamp(16px, min(4cqw, 8cqh), 64px); }
+  .sb-widget-body.sb-widget-body .rk-toets.rk-hulp { font-size: clamp(14px, min(3cqw, 6cqh), 48px); }
+  .rk-getal { font-size: max(20px, min(26cqh, 24cqw, calc(136cqw / var(--len)))); }
+  .rk-som { font-size: clamp(14px, min(8cqh, 6cqw), 34px); padding-left: 0; }
+  .rk-eerder { display: flex; flex-direction: column-reverse; justify-content: flex-start; flex: 1; min-height: 0; overflow: hidden; margin-top: 56px; padding: 0 3cqw; }
+  .rk-eerder li { flex-shrink: 0; }
+  .sb-widget-body.sb-widget-body .rk-eerder button { width: 100%; padding: 0 2cqw; text-align: right; font-size: clamp(14px, min(5cqh, 5cqw), 28px); opacity: .8; border-radius: 10px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .rk-eerder button:hover { background: oklch(1 0 0 / .1); }
+}
+/* Laag scherm: geen ruimte voor eerdere sommen. */
+@container sbw (max-height: 239px) { .rk-scherm .rk-eerder { display: none; } }
+
+/* ---------- Dobbelstenen ---------- */
+.ds { height: 100%; display: flex; flex-direction: column; gap: 8px; padding: 8px; }
+.sb-widget-body.sb-widget-body .ds-mat { flex: 1; min-height: 0; width: 100%; border-radius: 16px; container-type: size; cursor: pointer; overflow: hidden; background: radial-gradient(120% 100% at 50% 0%, color-mix(in oklab, var(--primary) 82%, white), var(--primary) 60%, color-mix(in oklab, var(--primary) 78%, black)); }
+.ds-stenen { width: 100%; height: 100%; display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: center; }
+.ds-vak { --steen: calc(var(--cel) * .56); position: relative; width: var(--cel); height: var(--cel); display: flex; align-items: center; justify-content: center; perspective: calc(var(--steen) * 5); }
+.ds-schaduw { position: absolute; width: calc(var(--steen) * 1.15); height: calc(var(--steen) * .3); top: calc(50% + var(--steen) * .5); border-radius: 50%; background: radial-gradient(closest-side, oklch(0 0 0 / .45), transparent); }
+.ds-kijk { width: var(--steen); height: var(--steen); transform-style: preserve-3d; transform: rotateX(-20deg) rotateY(-22deg); }
+.ds-kubus { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 1.1s cubic-bezier(.2, .75, .25, 1.04); }
+.ds-vlak { position: absolute; inset: 0; border-radius: 7%; backface-visibility: hidden; display: flex; align-items: center; justify-content: center; background: linear-gradient(145deg, oklch(1 0 0), oklch(.93 .008 255)); box-shadow: inset 0 0 calc(var(--steen) * .06) oklch(.6 .02 255 / .5); color: oklch(.24 .05 255); font-weight: 700; font-size: calc(var(--steen) * .56); line-height: 1; }
+.ds-vlak svg { width: 100%; height: 100%; fill: currentColor; }
+.ds-balk { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ds-aantal { display: flex; align-items: center; border-radius: 14px; background: var(--muted); font-weight: 700; font-size: 18px; }
+.ds-aantal span { min-width: 1.2em; text-align: center; }
+.sb-widget-body.sb-widget-body .ds-aantal button { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 14px; }
+.ds-balk button:disabled { opacity: .4; }
+.ds-balk svg { width: 20px; height: 20px; flex-shrink: 0; }
+.ds-totaal { font-size: clamp(18px, min(7cqw, 12cqh), 48px); line-height: 1; white-space: nowrap; }
+.sb-widget-body.sb-widget-body .ds-gooi { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 clamp(12px, 5cqw, 28px); border-radius: 14px; font-weight: 700; font-size: 16px; background: var(--primary); color: var(--primary-foreground); }
+@container sbw (max-width: 330px) { .ds-gooi span { display: none; } }
+
+/* ---------- Namenkiezer ---------- */
+.nk { height: 100%; display: flex; flex-direction: column; gap: clamp(6px, 2cqh, 14px); padding: clamp(8px, 2cqmin, 16px); }
+.nk-podium { position: relative; flex: 1; min-height: 0; overflow: hidden; border-radius: clamp(14px, 4cqmin, 32px); container-type: size; color: var(--primary-foreground); background: radial-gradient(90% 130% at 50% 0%, color-mix(in oklab, var(--primary) 70%, white), var(--primary) 55%, color-mix(in oklab, var(--primary) 70%, black)); }
+.nk-regel { height: 100cqh; display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 4cqw; }
+.nk-naam { font-weight: 700; line-height: 1.1; white-space: nowrap; font-size: max(16px, min(46cqh, calc(150cqw / var(--len)))); }
+.nk-gekozen .nk-naam { animation: sb-pop .5s cubic-bezier(.2, .9, .3, 1.3); }
+.nk-rol { animation: nk-rol 1.6s cubic-bezier(.12, .7, .15, 1) forwards; }
+@keyframes nk-rol { to { transform: translateY(calc(var(--n) * -100cqh)); } }
+.nk-snippers { position: absolute; left: 50%; top: 50%; pointer-events: none; }
+.nk-snippers i { position: absolute; width: 10px; height: 6px; border-radius: 2px; background: var(--warning); opacity: 0; animation: nk-snipper .9s ease-out; }
+.nk-snippers i:nth-child(3n) { background: var(--accent); } .nk-snippers i:nth-child(3n+1) { background: oklch(1 0 0 / .9); }
+@keyframes nk-snipper { from { opacity: 1; transform: rotate(var(--h)) translateX(0); } 60% { opacity: 1; } to { opacity: 0; transform: rotate(var(--h)) translateX(calc(var(--d) * 1.7)) rotate(200deg); } }
+.sb-widget-body.sb-widget-body .nk-melding { flex-shrink: 0; min-height: 44px; border-radius: 12px; padding: 0 12px; background: var(--muted); font-weight: 600; }
+.nk-stand { flex-shrink: 0; display: flex; align-items: center; gap: 12px; font-size: clamp(14px, 2.4cqw, 22px); color: var(--muted-foreground); white-space: nowrap; }
+.nk-meter { flex: 1; height: 8px; border-radius: 9px; background: var(--muted); overflow: hidden; }
+.nk-meter i { display: block; height: 100%; border-radius: 9px; background: var(--primary); transition: width .4s; }
+.nk-knoppen { flex-shrink: 0; display: flex; gap: 8px; }
+.sb-widget-body.sb-widget-body .nk-knoppen button { height: clamp(44px, 12cqh, 80px); border-radius: 16px; display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 700; font-size: clamp(16px, min(4cqw, 5cqh), 30px); }
+.nk-knoppen button:disabled { opacity: .5; }
+.nk-knoppen svg { width: 1.2em; height: 1.2em; }
+.nk-kies { flex: 1; background: var(--primary); color: var(--primary-foreground); }
+.sb-widget-body.sb-widget-body .nk-knoppen .nk-opnieuw { width: clamp(44px, 12cqh, 80px); background: var(--muted); }
+
+/* ---------- Groepjes ---------- */
+.gm-vlak { flex: 1; min-height: 0; container-type: size; }
+.gm-raster { height: 100%; display: grid; }
+.gm-groep { margin: .2em; min-width: 0; min-height: 0; overflow: hidden; border-radius: .6em; background: color-mix(in oklab, var(--groep) 10%, var(--card)); line-height: 1.3; }
+.gm-groep h3 { padding: .1em .6em; font-weight: 700; color: white; background: color-mix(in oklab, var(--groep) 80%, black); }
+.gm-groep ul { padding: .1em .6em; font-weight: 500; white-space: nowrap; }
+
+.gm-balk { flex-shrink: 0; display: flex; align-items: center; gap: 6px; }
+.sb-widget-body.sb-widget-body .gm-balk select { min-width: 0; flex: 0 1 150px; height: 44px; padding: 0 6px; border-radius: 12px; background: var(--muted); font-weight: 600; font-size: 14px; }
+.gm-balk .ds-aantal { flex-shrink: 0; }
+
+/* ---------- Geluiden ---------- */
+.gl-raster { flex: 1; min-height: 0; display: grid; gap: clamp(4px, 1.2cqmin, 12px); }
+.sb-widget-body.sb-widget-body .gl-knop { container-type: size; position: relative; min-height: 0; min-width: 0; overflow: hidden; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3cqh; transition: transform .1s; }
+.gl-knop:active { transform: scale(.95); }
+.gl-beeld { font-size: min(46cqh, 40cqw); line-height: 1.05; transition: transform .15s; }
+.gl-knop:hover .gl-beeld { transform: scale(1.1); }
+.gl-naam { max-width: 100%; padding: 0 2cqw; font-weight: 600; line-height: 1.1; font-size: clamp(9px, min(17cqh, 13cqw), 30px); }
+.gl-boven { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.gl-volume { flex: 1 1 84px; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.gl-volume input { flex: 1; width: 0; min-width: 50px; accent-color: var(--primary); }
+
+/* ---------- Klasregels ---------- */
+.kr-raster { flex: 1; min-height: 0; display: grid; gap: clamp(6px, 1.6cqmin, 14px); padding: clamp(8px, 2cqmin, 16px); }
+.sb-widget-body.sb-widget-body .kr-regel.kr-regel { --toon: var(--rule-negative); container-type: size; width: 100%; height: 100%; min-height: 0; padding: 0; overflow: hidden; border-radius: 18px; background: color-mix(in oklab, var(--toon) 9%, var(--card)); color: var(--toon); }
+.sb-widget-body.sb-widget-body .kr-regel.kr-mag { --toon: var(--rule-positive); background: color-mix(in oklab, var(--toon) 13%, var(--card)); }
+.kr-binnen { width: 100%; height: 100%; display: flex; align-items: center; gap: 4cqw; padding: 0 4cqw; }
+.kr-beeld { position: relative; flex-shrink: 0; width: min(62cqh, 24cqw); height: min(62cqh, 24cqw); display: flex; align-items: center; justify-content: center; border-radius: 28%; background: var(--toon); color: white; }
+.sb-widget-body.sb-widget-body .kr-regel .kr-beeld svg { width: 62%; height: 62%; }
+.kr-beeld i { position: absolute; width: 84%; height: 7%; border-radius: 9px; background: white; box-shadow: 0 0 0 2px var(--toon); transform: rotate(-45deg); }
+.kr-tekst { flex: 1; min-width: 0; text-align: left; line-height: 1.15; }
+.kr-tekst b { display: block; font-size: clamp(16px, min(28cqh, 9cqw), 56px); }
+.kr-tekst > span { display: block; font-weight: 500; font-size: clamp(14px, min(19cqh, 6.4cqw), 38px); }
+.kr-stand { flex-shrink: 0; width: min(34cqh, 12cqw); height: min(34cqh, 12cqw); display: flex; align-items: center; justify-content: center; }
+.sb-widget-body.sb-widget-body .kr-regel .kr-stand svg { width: 100%; height: 100%; stroke-width: 3; }
+
+/* ---------- Scorebord ---------- */
+.sc-balk { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 8px; }
+.sc-teams { display: flex; align-items: center; color: var(--muted-foreground); font-size: 14px; }
+.sb-widget-body.sb-widget-body .sc-teams button { width: 44px; height: 44px; border-radius: 12px; font-size: 16px; font-weight: 600; }
+.sb-widget-body.sb-widget-body .sc-teams button[aria-pressed=true] { background: var(--muted); color: var(--foreground); }
+.sc-teams span { margin-left: 6px; }
+.sc-raster { flex: 1; min-height: 0; display: grid; gap: clamp(4px, 1.2cqmin, 12px); padding: 6px 8px 8px; }
+.sc-team { --toon: var(--primary); container-type: size; min-width: 0; min-height: 0; overflow: hidden; border-radius: 18px; color: white; background: linear-gradient(165deg, var(--toon), color-mix(in oklab, var(--toon) 78%, black)); }
+.sc-kleur-1 { --toon: color-mix(in oklab, var(--accent) 80%, black); }
+.sc-kleur-2 { --toon: var(--score-cyan); }
+.sc-kleur-3 { --toon: var(--score-violet); }
+.sc-binnen { height: 100%; display: grid; justify-items: center; align-items: center; padding: 4cqh 4cqw; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
+.sc-naam { width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.sc-naam svg { flex-shrink: 0; width: 1.6em; height: 1.6em; color: oklch(.87 .16 90); }
+.sb-widget-body.sb-widget-body .sc-naam input { min-width: 0; width: 100%; background: transparent; text-align: center; font-weight: 600; outline: none; border-radius: 8px; font-size: clamp(16px, min(9cqw, 9cqh), 44px); }
+.sc-naam input:focus { background: oklch(1 0 0 / .16); }
+.sc-getal { font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; font-size: min(48cqh, calc(120cqw / var(--len))); animation: sb-pop .3s ease-out; }
+.sc-knoppen { display: flex; justify-content: center; gap: 6px; width: 100%; }
+.sb-widget-body.sb-widget-body .sc-knoppen button { flex: 0 1 clamp(44px, 20cqw, 110px); min-width: 0; height: clamp(44px, 15cqh, 90px); display: flex; align-items: center; justify-content: center; border-radius: 14px; background: oklch(1 0 0 / .17); font-weight: 700; font-size: clamp(16px, min(6cqw, 7cqh), 34px); transition: transform .08s; }
+.sb-widget-body.sb-widget-body .sc-knoppen .sc-plus { background: white; color: var(--toon); }
+.sc-knoppen button:active { transform: scale(.93); }
+.sc-knoppen button:disabled { opacity: .4; }
+.sc-knoppen svg { width: 1.4em; height: 1.4em; }
+@container (max-width: 219px) { .sb-widget-body.sb-widget-body .sc-knoppen .sc-meer { display: none; } }
+/* Laag teamvak: getal naast de knoppen. */
+@container (max-height: 159px) {
+  .sc-binnen { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr); padding: 2px 8px 6px; column-gap: 6px; }
+  .sc-naam { grid-column: 1 / -1; } .sc-knoppen { width: auto; }
+  .sb-widget-body.sb-widget-body .sc-knoppen .sc-meer { display: none; }
+  .sb-widget-body.sb-widget-body .sc-knoppen button { flex: 0 0 44px; }
+  .sc-getal { font-size: min(56cqh, calc(65cqw / var(--len))); }
+}
+.sb-score-winner { max-width: 100%; font-size: clamp(24px, 8cqmin, 70px); overflow-wrap: anywhere; }
+
+/* ---------- Geluidsmeter ---------- */
+.gx { height: 100%; display: flex; flex-direction: column; gap: 8px; padding: 12px; transition: background .2s; }
+.gx-luid { background: color-mix(in oklab, var(--traffic-red) 16%, var(--card)); color: color-mix(in oklab, var(--traffic-red) 75%, black); }
+.gx-meter { flex: 1; min-height: 0; }
+.gx-meter svg { width: 100%; height: 100%; }
+.gx-naald { transform-origin: 100px 98px; transition: transform .1s linear; }
+
+/* ---------- NaSk-menu ---------- */
+.sb-widget-body.sb-widget-body .nsk-knop { height: 56px; }
+@container sbw ((max-height: 330px) and (min-width: 420px)) or ((max-height: 380px) and (max-width: 419px)) {
+  .nsk-menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 6px; padding: 8px; }
+  .nsk-menu section, .nsk-menu section > div { display: contents; }
+  .nsk-menu h3 { display: none; }
+  .sb-widget-body.sb-widget-body .nsk-knop { height: 100%; padding: 4px 6px; }
+  .nsk-knop > span:first-child { display: none; }
+  .nsk-knop .truncate { white-space: normal; line-height: 1.15; }
+  .sb-widget-body .nsk-knop .truncate.text-sm { font-size: 13px; }
+}
+
+/* ---------- Laag, breed venster (bv. zes widgets op een laptop): naast elkaar in plaats van onder elkaar ---------- */
+@container sbw (max-height: 330px) and (min-width: 420px) {
+  .vd-lezen > :first-child { display: none; }
+  .vd-lezen .vd-kaarten { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+  .vd-lezen .sb-today-card { padding: 6px 12px; }
+  .vd-lezen .sb-today-card:first-child { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; }
+  .vd-lezen .sb-today-card h2 { margin: 0; }
+  .vd-lezen .sb-today-list button { min-height: 40px; }
+  .lp-lezen { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); padding: 0; }
+  .lp-lezen .sb-lesson-now { display: flex; flex-direction: column; justify-content: center; padding: 8px; }
+  .lp-lezen .sb-lesson-row { padding-block: 5px; }
+  .nws > div { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .nws form > label { display: none; }
+  .nws .sb-tegel { padding: 6px; }
+  .nws .sb-tegel .font-semibold { font-size: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-kubus { transition: none; }
+  .nk-rol { animation-duration: .01s; }
+  .nk-gekozen .nk-naam, .sc-getal, .nk-snippers i { animation: none; }
+}

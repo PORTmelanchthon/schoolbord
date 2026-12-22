@@ -3,6 +3,10 @@ import { Mic, MicOff } from "lucide-react";
 import type { WidgetProps } from "../registry";
 import { cn } from "@/lib/utils";
 
+/** Punt op de boog: 0 = links, 100 = rechts. */
+const punt = (p: number, r = 78): [number, number] => { const a = Math.PI * (1 - p / 100); return [100 + r * Math.cos(a), 98 - r * Math.sin(a)]; };
+const boogPad = (van: number, tot: number) => { const [a, b] = punt(van), [c, d] = punt(tot); return `M${a} ${b} A78 78 0 0 1 ${c} ${d}`; };
+
 /** Geluidsmeter: microfoon wordt alleen lokaal gemeten, er wordt niets opgenomen of verstuurd. */
 export function Geluidsmeter({ data, update }: WidgetProps) {
   const grens: number = typeof data.grens === "number" ? data.grens : 60;
@@ -46,21 +50,25 @@ export function Geluidsmeter({ data, update }: WidgetProps) {
 
   const over = on && level > grens;
   useEffect(() => { if (over) setTeHard((n) => n + 1); }, [over]);
-  const kleur = level > grens ? "bg-destructive" : level > grens * 0.75 ? "bg-[var(--sb-warn,#F08A24)]" : "bg-[var(--sb-ok,#22A06B)]";
-  const gezicht = !on ? "🎤" : level > grens ? "😱" : level > grens * 0.75 ? "😐" : "😊";
+  const bijna = on && !over && level > grens * 0.75;
+  const gezicht = !on ? "🎤" : over ? "😱" : bijna ? "😐" : "😊";
+  const boog = (van: number, tot: number, kleur: string) => <path d={boogPad(van, tot)} fill="none" stroke={kleur} strokeWidth="15" />;
+  const [gx, gy] = punt(grens, 93), [hx, hy] = punt(grens, 63);
 
   return (
-    <div className={cn("flex h-full flex-col gap-3 p-3 transition-colors", over && "bg-destructive/15")}>
-      <div className="flex flex-1 items-center gap-4">
-        <div className="relative h-full min-h-24 w-10 overflow-hidden rounded-full bg-muted">
-          <div className={cn("absolute inset-x-0 bottom-0 transition-[height] duration-100", kleur)} style={{ height: `${level}%` }} />
-          <div className="absolute inset-x-0 border-t-2 border-dashed border-foreground" style={{ bottom: `${grens}%` }} />
-        </div>
-        <div className="flex flex-1 flex-col items-center justify-center text-center">
-          <span className="text-[clamp(3rem,min(18cqw,25cqh),12rem)] leading-none">{gezicht}</span>
-          <span className="mt-2 text-lg font-bold text-foreground">{!on ? "Meter staat uit" : over ? "Te luid!" : "Goed zo"}</span>
-          {on && <span className="text-sm text-muted-foreground">{teHard}× te luid</span>}
-        </div>
+    <div className={cn("gx", over && "gx-luid")}>
+      <div className="gx-meter">
+        <svg viewBox="0 0 200 118" role="img" aria-label={on ? `Geluid ${Math.round(level)} van 100, grens ${grens}` : "Meter staat uit"}>
+          <g opacity={on ? 1 : 0.45}>
+            {boog(0, grens * 0.75, "var(--traffic-green)")}
+            {boog(grens * 0.75, grens, "var(--traffic-amber)")}
+            {boog(grens, 100, "var(--traffic-red)")}
+          </g>
+          <line x1={hx} y1={hy} x2={gx} y2={gy} stroke="var(--foreground)" strokeWidth="2.5" strokeLinecap="round" />
+          <g className="gx-naald" style={{ transform: `rotate(${level * 1.8 - 90}deg)` }}><path d="M100 24 L103.5 60 L96.5 60 Z" fill="var(--foreground)" /></g>
+          <text x="100" y="95" textAnchor="middle" fontSize={on ? 42 : 30}>{gezicht}</text>
+          <text x="100" y="115" textAnchor="middle" fontSize="13" fontWeight="700" fill="currentColor">{!on ? "Meter staat uit" : over ? "Te luid!" : bijna ? "Bijna te luid" : "Goed zo"}</text>
+        </svg>
       </div>
       {fout && <p className="text-sm font-medium text-destructive">{fout}</p>}
       <label className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -71,7 +79,7 @@ export function Geluidsmeter({ data, update }: WidgetProps) {
         <button onClick={on ? uit : start} className={cn("flex-1 rounded-lg px-3 py-2 text-sm font-semibold active:scale-95", on ? "bg-muted" : "bg-primary text-primary-foreground")}>
           {on ? <><MicOff className="mr-1 inline h-4 w-4" />Stoppen</> : <><Mic className="mr-1 inline h-4 w-4" />Start meten</>}
         </button>
-        {on && <button onClick={() => setTeHard(0)} className="rounded-lg bg-muted px-3 py-2 text-sm font-semibold">Teller op 0</button>}
+        {on && <button onClick={() => setTeHard(0)} className="rounded-lg bg-muted px-3 py-2 text-sm font-semibold">{teHard}× te luid, wissen</button>}
       </div>
     </div>
   );

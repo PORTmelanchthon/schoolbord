@@ -31,7 +31,7 @@ function Proeven({ vak }: { vak: Vak }) {
     );
   }
   return (
-    <div className="h-full overflow-y-auto p-3">
+    <div className="nsk-menu h-full overflow-y-auto p-3">
       {ONDERWERPEN[vak].map((o) => {
         const Icon = ICONEN[o.id];
         return (
@@ -40,7 +40,7 @@ function Proeven({ vak }: { vak: Vak }) {
             <div className="grid grid-cols-2 gap-1.5 @[520px]:grid-cols-3">
               {PROEVEN[vak].filter((p) => p.onderwerp === o.id).map((p) => (
                 <Button key={p.id} variant="ghost" onClick={() => { setKeuze(p); setLaden(true); }}
-                  className="!h-[56px] w-full justify-start gap-2 rounded-xl border bg-card p-2 text-left hover:border-primary">
+                  className="nsk-knop w-full justify-start gap-2 rounded-xl border bg-card p-2 text-left hover:border-primary">
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Icon className="h-4 w-4" /></span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold">{p.naam}</span>
