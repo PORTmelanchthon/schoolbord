@@ -16,8 +16,7 @@ export function startRangschikken(): Tab | null {
   if (!oud) return null;
   if (!oud.widgets.length) { toast("Zet eerst widgets op het bord", { id: "rangschikken" }); return null; }
   s.arrangeAll();
-  const b = boardSize();
-  if (mogelijkeIndelingen(oud.widgets, b.w, b.h).length > 1) return oud;
+  if (oud.widgets.filter((w) => !w.locked).length > 1) return oud;
   if (!oud.arranged) ongedaan(oud);
   return null;
 }
@@ -73,6 +72,7 @@ export function Indelingen({ oud, onClose }: { oud: Tab; onClose: () => void }) 
           </button>
         );
       })}
+      {opties.length === 1 && <p className="flex w-36 items-center px-2 text-[13px] leading-snug text-muted-foreground">Met deze widgets past er maar één indeling.</p>}
       <span aria-hidden className="mx-1 my-2 w-px shrink-0 bg-border" />
       <button type="button" className={knop} disabled={wissel === null} title="Widgets van plek laten wisselen" onClick={() => wissel !== null && arrangeAll(variant, wissel)}><ArrowLeftRight className="h-5 w-5" />Wisselen</button>
       <button type="button" className={knop} title="Terug naar hoe het bord stond" onClick={() => { herstelIndeling(oud); onClose(); }}><Undo2 className="h-5 w-5" />Terug</button>

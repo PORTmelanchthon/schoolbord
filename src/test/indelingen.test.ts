@@ -31,6 +31,23 @@ describe("Kiezen uit indelingen", () => {
     const ws = maak(["timer", "score", "vandaag"]); ws[0] = { ...ws[0]!, locked: true, x: 10, y: 10 };
     for (const o of mogelijkeIndelingen(ws, 1900, 940)) expect(o.widgets[0]).toEqual(ws[0]);
   });
+  it("gebruikt de ruimte aan beide kanten van een vergrendeld widget en geeft keuze", () => {
+    const ws = maak(["timer", "score", "stoplicht", "klok"]); ws[0] = { ...ws[0]!, locked: true, x: 560, y: 150, w: 400, h: 300 };
+    const opties = mogelijkeIndelingen(ws, 1536, 606);
+    expect(opties.length).toBeGreaterThan(1);
+    const vrij = opties[0]!.widgets.slice(1);
+    expect(vrij.some((w) => w.x < 560) && vrij.some((w) => w.x > 900)).toBe(true);
+    for (const o of opties) o.widgets.forEach((a, i) => o.widgets.slice(i + 1).forEach((c) => expect(intersects(rectOf(a), rectOf(c), 0)).toBe(false)));
+  });
+  it("laat geen widget onder het bord uitsteken op FHD 150% met 6 widgets", () => {
+    for (const o of mogelijkeIndelingen(maak(["vandaag", "timer", "score", "stoplicht", "klok", "regels"]), 1280, 496)) for (const w of o.widgets) expect(w.y + w.h).toBeLessThanOrEqual(496);
+  });
+  it("maakt vakken niet lager dan Automatisch of 280 px", () => {
+    for (const h of [500, 606, 940]) for (let n = 2; n <= 6; n++) {
+      const opties = mogelijkeIndelingen(maak(Array(n).fill("timer")), 1280, h), laagste = (ws: Widget[]) => Math.min(...ws.map((w) => w.h));
+      for (const o of opties) expect(laagste(o.widgets)).toBeGreaterThanOrEqual(Math.min(280, laagste(opties[0]!.widgets)) - 1);
+    }
+  });
   it("bewaart de keuze en vangt onzin op", () => {
     const tab = { id: "a", naam: "2B", strokes: [], widgets: [] };
     expect(validateTab({ ...tab, arrangeVariant: 6, arrangeDraai: 2 })).toMatchObject({ arrangeVariant: 6, arrangeDraai: 2 });
