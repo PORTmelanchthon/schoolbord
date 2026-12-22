@@ -92,7 +92,12 @@
 .gm-vlak { flex: 1; min-height: 0; container-type: size; }
 .gm-blad { height: 100%; display: flex; gap: 6px; }
 .gm-raster { flex: 1; min-width: 0; height: 100%; display: grid; }
-.sb-widget-body.sb-widget-body .gm-verder { flex-shrink: 0; width: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 14px; background: var(--muted); font-size: 14px; font-weight: 600; }
+.gm-zij { flex-shrink: 0; width: 44px; display: flex; flex-direction: column; gap: 6px; }
+.sb-widget-body.sb-widget-body .gm-zij button { flex: 0 1 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 14px; background: var(--muted); font-size: 14px; font-weight: 600; }
+.sb-widget-body.sb-widget-body .gm-zij .gm-verder { flex: 1 1 52px; background: var(--primary); color: var(--primary-foreground); }
+.gm-zij svg { width: 20px; height: 20px; }
+/* Laag venster: ook de schakelaar bovenin maakt plaats; die komt terug met de bediening. */
+@container sbw (max-height: 330px) { :has(> div > .gm-dicht) > .ll-wissel { display: none; } }
 .gm-groep { margin: .15em; min-width: 0; min-height: 0; overflow: hidden; border-radius: .6em; background: color-mix(in oklab, var(--groep) 10%, var(--card)); line-height: 1.25; }
 .gm-groep h3 { padding: 0 .6em; font-weight: 700; color: white; background: color-mix(in oklab, var(--groep) 80%, black); }
 .gm-groep ul { padding: 0 .6em; font-weight: 500; }

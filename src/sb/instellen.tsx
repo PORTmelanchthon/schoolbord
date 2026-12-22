@@ -5,7 +5,7 @@ import { createContext, useContext, useEffect, useState } from "react";
  * Widgets die hun instellingen in het widget zelf tonen (namenlijst, lesdoelen …)
  * lezen hier of het tandwiel aan staat. Buiten een widgetframe (tests) valt het terug op lokale state.
  */
-type Ctx = { open: boolean; set: (v: boolean) => void };
+type Ctx = { open: boolean; set: (v: boolean) => void; /** Groot venster openen; ontbreekt als het al groot is. */ groot?: (() => void) | undefined };
 export const InstellenContext = createContext<Ctx | null>(null);
 
 export function useInstellen(startOpen = false): [boolean, (v: boolean) => void] {

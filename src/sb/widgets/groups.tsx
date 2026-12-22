@@ -1,6 +1,6 @@
-import { useState } from "react";
-import { Check, ChevronRight, Minus, Plus, Shuffle } from "lucide-react";
-import { useInstellen } from "../instellen";
+import { useContext, useState } from "react";
+import { Check, ChevronRight, Maximize, Minus, Plus, Shuffle, SlidersHorizontal } from "lucide-react";
+import { InstellenContext, useInstellen } from "../instellen";
 import type { WidgetProps } from "../registry";
 import { randInt } from "../hooks";
 import { leesbareBladen, useMaat } from "../passend";
@@ -26,8 +26,12 @@ export function Groepjesmaker({ data, update }: WidgetProps) {
   const langste = Math.min(16, Math.max(6, ...groups.flat().map((n) => n.length)));
   const grootste = Math.max(1, ...groups.map((g) => g.length));
   const { ref, maat } = useMaat();
-  const ruim = leesbareBladen(groups.length, maat, langste * 0.58 + 1.7, (grootste + 1.35) * 1.25);
+  const ruim = leesbareBladen(groups.length, maat, langste * 0.58 + 1.7, (grootste + 1.35) * 1.25, 14.5);
   const bladen = Math.max(1, Math.ceil(groups.length / ruim.per));
+  // Zijn de groepjes gemaakt, dan gaat de bediening dicht en is alle ruimte voor de namen.
+  const [bediening, setBediening] = useState(false);
+  const dicht = groups.length > 0 && !bediening;
+  const groot = useContext(InstellenContext)?.groot;
   const [blad, setBlad] = useState(0);
   const nu = Math.min(blad, bladen - 1);
   const btn = "rounded-lg px-3 py-2 text-sm font-semibold transition active:scale-95 bg-muted hover:bg-muted/70";
@@ -43,8 +47,8 @@ export function Groepjesmaker({ data, update }: WidgetProps) {
     );
   }
   return (
-    <div className="flex h-full flex-col gap-2 p-3">
-      <div className="gm-balk">
+    <div className={cn("flex h-full flex-col gap-2 p-2", dicht && "gm-dicht")}>
+      {!dicht && <div className="gm-balk">
         <select aria-label="Verdelen op" value={data.mode} onChange={(e) => update({ mode: e.target.value })}>
           <option value="grootte">Per groep</option>
           <option value="aantal">Aantal groepen</option>
@@ -54,8 +58,8 @@ export function Groepjesmaker({ data, update }: WidgetProps) {
           <span>{data.n}</span>
           <button type="button" aria-label="Meer" disabled={data.n >= 12} onClick={() => update({ n: data.n + 1 })}><Plus className="h-5 w-5" /></button>
         </div>
-        <button type="button" className="ds-gooi ml-auto" aria-label="Maak groepjes" disabled={!all.length} onClick={() => { update({ groups: makeGroups(all, data.mode, data.n) }); setBlad(0); }}><Shuffle className="h-5 w-5 shrink-0" /><span>Maak groepjes</span></button>
-      </div>
+        <button type="button" className="ds-gooi ml-auto" aria-label="Maak groepjes" disabled={!all.length} onClick={() => { update({ groups: makeGroups(all, data.mode, data.n) }); setBlad(0); setBediening(false); }}><Shuffle className="h-5 w-5 shrink-0" /><span>Maak groepjes</span></button>
+      </div>}
       <div className="gm-vlak">
         {groups.length === 0 ? <p className="py-6 text-center text-muted-foreground">{all.length} namen. Kies een grootte en tik op Maak groepjes.</p> : (
           <div className="gm-blad">
@@ -67,7 +71,11 @@ export function Groepjesmaker({ data, update }: WidgetProps) {
                 </div>
               ))}
             </div>
-            {bladen > 1 && <button type="button" className="gm-verder" aria-label="Volgende groepjes" title="Volgende groepjes. Maak het venster groter om alles tegelijk te zien." onClick={() => setBlad((nu + 1) % bladen)}><ChevronRight /><span>{nu + 1}/{bladen}</span></button>}
+            {(dicht || bladen > 1) && <div className="gm-zij">
+              {dicht && <button type="button" aria-label="Opnieuw verdelen" title="Opnieuw verdelen" onClick={() => setBediening(true)}><SlidersHorizontal /></button>}
+              {bladen > 1 && groot && <button type="button" aria-label="Alle groepjes groot tonen" title="Alle groepjes groot tonen" onClick={groot}><Maximize /></button>}
+              {bladen > 1 && <button type="button" className="gm-verder" aria-label="Volgende groepjes" title="Volgende groepjes" onClick={() => setBlad((nu + 1) % bladen)}><ChevronRight /><span>{nu + 1}/{bladen}</span></button>}
+            </div>}
           </div>
         )}
       </div>
