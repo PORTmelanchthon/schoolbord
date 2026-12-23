@@ -224,7 +224,7 @@
 .sl-lamp[aria-pressed=true]::before { opacity: .55; }
 .sl-lamp:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
 .sl-tekst { min-width: 0; flex: 0 1 auto; display: flex; flex-direction: column; align-items: flex-start; gap: clamp(8px, 4cqh, 36px); }
-.sl-label { font-weight: 650; line-height: 1.08; letter-spacing: -.02em; overflow-wrap: anywhere; text-wrap: balance; color: var(--foreground); font-size: clamp(20px, min(var(--ruimte) / var(--len) / .6, 22cqh), 220px); }
+.sl-label { font-weight: 650; line-height: 1.08; letter-spacing: -.02em; overflow-wrap: anywhere; text-wrap: balance; transition: color .25s; font-size: clamp(20px, min(var(--ruimte) / var(--len) / .6, 22cqh), 220px); }
 .sl-sub { margin-top: .4em; line-height: 1.3; color: var(--muted-foreground); text-wrap: balance; font-size: clamp(15px, min(5.6cqh, var(--ruimte) / 15), 52px); }
 .sb-widget-body.sb-widget-body .sl-klas { min-height: 44px; padding: .3em 1.1em; border-radius: 999px; font-weight: 600; background: var(--muted); color: var(--muted-foreground); font-size: clamp(14px, min(4cqh, 4cqw), 32px); }
 .sb-widget-body.sb-widget-body .sl-klas[aria-pressed=true] { background: var(--primary); color: var(--primary-foreground); }

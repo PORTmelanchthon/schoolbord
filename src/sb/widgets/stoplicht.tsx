@@ -3,14 +3,14 @@ import { InstelGroep, Keuze } from "../instellen";
 import type { WidgetProps } from "../registry";
 import { cn } from "@/lib/utils";
 
-type Stand = { id: string; sleutel: string; label: string; oud?: string; sub: string; lamp: string };
+type Stand = { id: string; sleutel: string; label: string; oud?: string; sub: string; lamp: string; /** Donkere tint voor het woord, goed leesbaar op wit. */ tekst: string };
 const STANDEN: Stand[] = [
-  { id: "stil", sleutel: "rood", label: "Stilte", oud: "Stilwerken", sub: "Iedereen werkt in stilte", lamp: "#F23B34" },
-  { id: "fluister", sleutel: "oranje", label: "Fluisteren", sub: "Zacht met je buur", lamp: "#FFA41B" },
-  { id: "overleg", sleutel: "groen", label: "Overleggen", oud: "Vrij overleg", sub: "Samen in je groepje", lamp: "#25C46B" },
+  { id: "stil", sleutel: "rood", label: "Stilte", oud: "Stilwerken", sub: "Iedereen werkt in stilte", lamp: "#F23B34", tekst: "#B3261E" },
+  { id: "fluister", sleutel: "oranje", label: "Fluisteren", sub: "Zacht met je buur", lamp: "#FFA41B", tekst: "#A34A00" },
+  { id: "overleg", sleutel: "groen", label: "Overleggen", oud: "Vrij overleg", sub: "Samen in je groepje", lamp: "#25C46B", tekst: "#11703F" },
 ];
 /** Vierde stand zonder lamp: een gewone knop onder de tekst. */
-const KLASSIKAAL: Stand = { id: "klassikaal", sleutel: "blauw", label: "Klassikaal", sub: "Eén spreekt, de rest luistert", lamp: "#7B8794" };
+const KLASSIKAAL: Stand = { id: "klassikaal", sleutel: "blauw", label: "Klassikaal", sub: "Eén spreekt, de rest luistert", lamp: "#7B8794", tekst: "var(--primary)" };
 
 /** Eigen tekst van de docent, of null zolang de standaardtekst er staat (ook die van eerdere versies). */
 function eigenTekst(labels: Record<string, unknown> | undefined, s: Stand): string | null {
@@ -66,7 +66,7 @@ export function Stoplicht({ data, update }: WidgetProps) {
       {weergave !== "licht" && (
         <div className="sl-tekst">
           <div aria-live="polite">
-            <p className="sl-label">{label}</p>
+            <p className="sl-label" style={{ color: actief.tekst }}>{label}</p>
             {!eigen && <p className="sl-sub">{actief.sub}</p>}
           </div>
           <button type="button" className="sl-klas" aria-pressed={klassikaal} onClick={() => update({ stand: "klassikaal", active: "rood" })}>{naam(KLASSIKAAL)}</button>
