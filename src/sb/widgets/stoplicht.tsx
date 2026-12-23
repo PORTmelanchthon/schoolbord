@@ -32,10 +32,12 @@ export function Stoplicht({ data, update }: WidgetProps) {
   // Letters zo groot dat het langste woord past en de tekst op hooguit twee à drie regels komt.
   const langste = Math.max(4, Math.ceil(label.length / 2), ...label.split(/\s+/).map((w) => w.length));
   const kies = (s: (typeof STANDEN)[number]) => update({ stand: s.id, active: s.sleutel === "blauw" ? "rood" : s.sleutel });
+  const bordTekst = eigenTekst(data.labels, STANDEN[3]!) ?? "";
   const knop = (s: (typeof STANDEN)[number]) => (
     <button key={s.id} type="button" aria-pressed={s === actief} aria-label={eigenTekst(data.labels, s) ?? s.label} title={eigenTekst(data.labels, s) ?? s.label}
       onClick={() => kies(s)} className={s.sleutel === "blauw" ? "sl-bord" : "sl-lamp"} style={{ "--lamp": s.lamp } as CSSProperties}>
       <s.icoon aria-hidden strokeWidth={2.2} />
+      {s.sleutel === "blauw" && <span aria-hidden className="sl-onder">{bordTekst && bordTekst.length <= 11 ? bordTekst : s.label}</span>}
     </button>
   );
   return (
