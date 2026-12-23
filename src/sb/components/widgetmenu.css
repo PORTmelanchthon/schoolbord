@@ -40,3 +40,9 @@
   .sb-wm-raster { grid-template-columns:repeat(var(--ks), minmax(0,1fr)); grid-template-rows:repeat(var(--rs), minmax(0,1fr)); }
   .sb-wm-tegel { padding:3px 0; gap:1px; } .sb-wm-naam { font-size:11px; } .sb-wm-naam[data-lang] { font-size:10px; }
 }
+/* digibord (4K op 100% telt na de vergroting als 1920 breed): grotere plaatjes en namen */
+@media (min-width:1800px) and (min-height:950px) {
+  .sb-wm { width:min(var(--w) - 24px, var(--alle-k) * 126px + 180px); } .sb-wm-lijf { height:min(430px, var(--hoog)); }
+  .sb-wm-soorten { width:144px; } .sb-wm-soorten button { flex-basis:56px; font-size:17px; } .sb-wm-soorten svg { width:23px; height:23px; }
+  .sb-wm-naam { font-size:15px; } .sb-wm-raster[data-groot] .sb-wm-naam { font-size:17px; } .sb-wm-raster[data-groot] .sb-wm-vak { flex-basis:120px; }
+}

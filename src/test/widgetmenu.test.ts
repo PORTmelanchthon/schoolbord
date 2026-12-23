@@ -29,6 +29,10 @@ describe("widgetmenu", () => {
     expect(z("stopwatch")).toEqual(["timer"]);
     expect(z("groepjes")).toContain("namen");
     expect(z("KLO")[0]).toBe("klok");
+    expect(z("stilte")).toContain("stoplicht");
+    expect(z("nos")).toEqual(["nieuws"]);
+    expect(z("wekker")).toEqual(["timer"]);
+    expect(z("loting")).toEqual(["namen"]);
     expect(z("bestaatniet")).toEqual([]);
   });
   it("alles past altijd in het raster", () => {
