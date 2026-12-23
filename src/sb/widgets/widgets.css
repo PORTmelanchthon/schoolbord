@@ -213,58 +213,31 @@
 
 /* ---------- Stoplicht ---------- */
 .sb-widget-body:has(.sl) { overflow: hidden; scrollbar-gutter: auto; }
-/* --d is de middellijn van een lamp; de kast, het bord en de marges volgen daaruit. Standaard: tekst boven, licht liggend eronder. */
-.sl { height: 100%; padding: clamp(6px, 1.6cqmin, 16px); --d: min((100cqw - 56px) / 5.1, 27cqh, 190px); --ruimte: calc(100cqw - 48px); }
-.sl-vlak { height: 100%; display: grid; grid-template: "tekst" minmax(0, 1fr) "paal" auto / minmax(0, 1fr); gap: clamp(4px, 2cqmin, 20px); padding: clamp(6px, 2.4cqmin, 28px); overflow: hidden; border-radius: clamp(12px, 3cqmin, 28px); color: white;
-  background: radial-gradient(circle at 78% 12%, color-mix(in oklab, var(--gloed) 26%, transparent), transparent 58%), linear-gradient(150deg, var(--vlak), color-mix(in oklab, var(--vlak) 68%, black)); transition: background-color .3s; }
-.sl-paal { grid-area: paal; display: flex; align-items: center; justify-content: center; gap: calc(var(--d) * .22); }
-.sl-kast { display: flex; gap: calc(var(--d) * .13); padding: calc(var(--d) * .17); border-radius: calc(var(--d) * .4);
-  background: linear-gradient(145deg, #2b323d, #12161d); box-shadow: inset 0 0 0 max(2px, calc(var(--d) * .035)) rgb(255 255 255 / .92), 0 calc(var(--d) * .1) calc(var(--d) * .32) rgb(0 0 0 / .32); }
-.sb-widget-body.sb-widget-body :is(.sl-lamp, .sl-bord) { width: var(--d); height: var(--d); min-width: 0; min-height: 0; flex-shrink: 0; padding: 0; display: grid; place-items: center; border-radius: 50%; transition: transform .12s, box-shadow .25s, background-color .25s; }
-:is(.sl-lamp, .sl-bord):active { transform: scale(.94); }
-:is(.sl-lamp, .sl-bord):focus-visible { outline: 3px solid white; outline-offset: 3px; }
-.sl-lamp svg, .sl-bord svg { width: 50%; height: 50%; }
-/* Lamp uit: donker getint glas. Aan: helder glas met ledstippen en gloed. Bovenin de schaduw van de kap. */
-.sl-lamp { color: color-mix(in oklab, var(--lamp) 55%, #8a94a3); background: radial-gradient(circle at 34% 26%, rgb(255 255 255 / .16), transparent 34%), color-mix(in oklab, var(--lamp) 16%, #161a21); box-shadow: inset 0 calc(var(--d) * .09) calc(var(--d) * .1) rgb(0 0 0 / .6), 0 1px 0 rgb(255 255 255 / .14); }
-.sl-lamp[aria-pressed=true] { color: rgb(20 16 12 / .82);
-  background: radial-gradient(circle at 34% 24%, rgb(255 255 255 / .75), transparent 30%), radial-gradient(circle, rgb(255 255 255 / .28) 26%, transparent 30%) 0 0 / calc(var(--d) * .075) calc(var(--d) * .075), radial-gradient(circle, color-mix(in oklab, var(--lamp) 78%, white), var(--lamp) 62%);
-  box-shadow: inset 0 calc(var(--d) * .05) calc(var(--d) * .06) rgb(0 0 0 / .28), 0 0 calc(var(--d) * .5) calc(var(--d) * .06) color-mix(in oklab, var(--lamp) 75%, transparent); }
-/* Onderschrift bij het blauwe bord, zodat het zonder uitleg te begrijpen is; valt weg in lage vensters. */
-.sl { --onder: 0px; }
-.sl-bord { position: relative; }
-.sl-paal { padding-bottom: calc(var(--onder) * 1.45); }
-.sl-onder { display: none; position: absolute; top: calc(100% + var(--onder) * .3); left: 50%; transform: translateX(-50%); white-space: nowrap; color: white; font-weight: 600; line-height: 1; font-size: var(--onder); }
-@container sbw (min-height: 250px) { .sl { --onder: clamp(13px, 3.4cqmin, 30px); } .sl-onder { display: block; } }
-.sl-bord { color: white; background: #0b5cad; box-shadow: inset 0 0 0 max(2px, calc(var(--d) * .05)) white, 0 calc(var(--d) * .08) calc(var(--d) * .24) rgb(0 0 0 / .28); }
-.sl-bord[aria-pressed=true] { background: white; color: #0b4f8a; box-shadow: inset 0 0 0 max(2px, calc(var(--d) * .05)) white, inset 0 0 0 max(4px, calc(var(--d) * .1)) #0b5cad, 0 0 calc(var(--d) * .5) rgb(255 255 255 / .55); }
-.sl-tekst { grid-area: tekst; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; animation: sl-in .28s ease-out; }
-@keyframes sl-in { from { opacity: 0; transform: translateY(8px); } }
-.sl-icoon { width: min(20cqh, 26cqw, 220px); height: min(20cqh, 26cqw, 220px); opacity: .95; }
-.sl-label { font-weight: 700; line-height: 1.08; letter-spacing: -.015em; overflow-wrap: anywhere; text-wrap: balance; font-size: clamp(18px, min(var(--ruimte) / var(--len) / .62, 19cqh), 220px); }
-.sl-sub { margin-top: .35em; line-height: 1.25; opacity: .92; text-wrap: balance; font-size: clamp(15px, min(5.2cqh, 4.6cqw), 52px); }
-/* Breed en hoog genoeg: staand stoplicht links, tekst rechts. */
-@container sbw (min-height: 290px) and (min-aspect-ratio: 1/1) {
-  .sl { --d: min((100cqh - 60px - var(--onder) * 1.45) / 5.1, 18cqw, 260px); --ruimte: calc(100cqw - 92px - var(--d) * 1.34); }
-  .sl-vlak { grid-template: "paal tekst" minmax(0, 1fr) / auto minmax(0, 1fr); padding-inline: clamp(12px, 3.4cqmin, 40px); }
-  .sl-paal, .sl-kast { flex-direction: column; }
-  .sl-icoon { width: min(24cqh, 22cqw, 300px); height: min(24cqh, 22cqw, 300px); }
-  .sl-label { font-size: clamp(18px, min(var(--ruimte) / var(--len) / .62, 26cqh), 320px); }
-  .sl-sub { font-size: clamp(16px, min(6.5cqh, var(--ruimte) / 17), 72px); }
-}
-@container sbw (max-height: 330px) { .sl-icoon { display: none; } .sl-label { font-size: clamp(18px, min(var(--ruimte) / var(--len) / .62, 26cqh), 220px); } }
+/* --d is de middellijn van een lamp, de kast volgt daaruit. Breed venster: licht links, tekst rechts. */
+.sl { height: 100%; display: flex; align-items: center; justify-content: center; gap: clamp(14px, 5cqw, 72px); padding: clamp(8px, 3cqmin, 32px) clamp(12px, 4cqw, 56px);
+  --d: min((100cqh - 2 * clamp(8px, 3cqmin, 32px)) / 3.5, 23cqw, 320px); --ruimte: calc(92cqw - 24px - var(--d) * 1.26 - clamp(14px, 5cqw, 72px)); }
+.sl-kast { flex-shrink: 0; display: flex; flex-direction: column; gap: calc(var(--d) * .07); padding: calc(var(--d) * .13); border-radius: calc(var(--d) * .3);
+  background: linear-gradient(100deg, #3b424d, #272d36 45%, #1e232b); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .08), 0 calc(var(--d) * .06) calc(var(--d) * .2) rgb(20 30 50 / .2); }
+.sb-widget-body.sb-widget-body .sl-lamp { position: relative; width: var(--d); height: var(--d); min-width: 0; min-height: 0; padding: 0; border-radius: 50%; }
+.sl-lamp svg { display: block; width: 100%; height: 100%; position: relative; }
+.sl-lamp::before { content: ""; position: absolute; inset: 8%; border-radius: 50%; background: var(--lamp); filter: blur(calc(var(--d) * .13)); opacity: 0; transition: opacity .25s; }
+.sl-lamp[aria-pressed=true]::before { opacity: .55; }
+.sl-lamp:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+.sl-tekst { min-width: 0; flex: 0 1 auto; display: flex; flex-direction: column; align-items: flex-start; gap: clamp(8px, 4cqh, 36px); }
+.sl-label { font-weight: 650; line-height: 1.08; letter-spacing: -.02em; overflow-wrap: anywhere; text-wrap: balance; color: var(--foreground); font-size: clamp(20px, min(var(--ruimte) / var(--len) / .6, 22cqh), 220px); }
+.sl-sub { margin-top: .4em; line-height: 1.3; color: var(--muted-foreground); text-wrap: balance; font-size: clamp(15px, min(5.6cqh, var(--ruimte) / 15), 52px); }
+.sb-widget-body.sb-widget-body .sl-klas { min-height: 44px; padding: .3em 1.1em; border-radius: 999px; font-weight: 600; background: var(--muted); color: var(--muted-foreground); font-size: clamp(14px, min(4cqh, 4cqw), 32px); }
+.sb-widget-body.sb-widget-body .sl-klas[aria-pressed=true] { background: color-mix(in oklab, var(--primary) 12%, var(--card)); color: var(--primary); box-shadow: inset 0 0 0 1.5px var(--primary); }
 @container sbw (max-height: 215px) { .sl-sub { display: none; } }
-/* Licht groot: het bord naast de kast, de tekst eronder. */
-.sl-licht .sl-icoon, .sl-licht .sl-sub { display: none; }
-.sl-licht .sl-paal { align-items: end; }
-.sl-licht .sl-kast + .sl-bord { margin-bottom: calc(var(--d) * .17); }
-.sl-licht { --d: min((100cqw - 60px) / 5.1, 36cqh, 420px); --ruimte: calc(100cqw - 48px); }
-.sl-licht :is(.sl-paal, .sl-kast) { flex-direction: row; }
-.sl-licht .sl-vlak { grid-template: "paal" minmax(0, 1fr) "tekst" auto / minmax(0, 1fr); }
-.sl-licht .sl-label { font-size: clamp(18px, min(var(--ruimte) / var(--len) / .62, 17cqh), 160px); }
-@container sbw (min-height: 290px) and (max-aspect-ratio: 5/3) { .sl-licht { --d: min((80cqh - 90px - var(--onder) * 1.45) / 3.7, 32cqw, 420px); } .sl-licht .sl-kast { flex-direction: column; } }
+/* Smal en hoog: licht boven, tekst eronder. */
+@container sbw (max-aspect-ratio: 9/10) {
+  .sl { flex-direction: column; --d: min(17cqh, 40cqw, 320px); --ruimte: calc(92cqw - 24px); gap: clamp(10px, 3.5cqh, 48px); }
+  .sl-tekst { align-items: center; text-align: center; }
+  .sl-label { font-size: clamp(20px, min(var(--ruimte) / var(--len) / .6, 10cqh), 160px); }
+}
+.sl-licht { --d: min((100cqh - 2 * clamp(8px, 3cqmin, 32px)) / 3.5, 70cqw, 480px); }
 /* Tekst groot: het licht wordt een kleine liggende bediening. */
-.sl-kaart { --d: min(clamp(44px, 13cqh, 96px), (100cqw - 56px) / 5.1); --ruimte: calc(100cqw - 48px); }
-.sl-kaart .sl-vlak { grid-template: "tekst" minmax(0, 1fr) "paal" auto / minmax(0, 1fr); }
-.sl-kaart :is(.sl-paal, .sl-kast) { flex-direction: row; }
-.sl-kaart .sl-label { font-size: clamp(18px, min(var(--ruimte) / var(--len) / .62, 25cqh), 300px); }
-@media (prefers-reduced-motion: reduce) { .sl-tekst { animation: none; } }
+.sl-kaart { flex-direction: column-reverse; gap: clamp(8px, 5cqh, 56px); --d: min(clamp(44px, 14cqh, 110px), 26cqw); --ruimte: calc(92cqw - 24px); }
+.sl-kaart .sl-kast { flex-direction: row; }
+.sl-kaart .sl-tekst { align-items: center; text-align: center; gap: clamp(6px, 3cqh, 28px); }
+.sl-kaart .sl-label { font-size: clamp(20px, min(var(--ruimte) / var(--len) / .6, 24cqh), 300px); }

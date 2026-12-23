@@ -1,58 +1,77 @@
-import type { CSSProperties } from "react";
-import { MessagesSquare, Presentation, Volume1, VolumeX, type LucideIcon } from "lucide-react";
+import { useId, type CSSProperties } from "react";
 import { InstelGroep, Keuze } from "../instellen";
 import type { WidgetProps } from "../registry";
 import { cn } from "@/lib/utils";
 
-type StandId = "stil" | "fluister" | "overleg" | "klassikaal";
-type Sleutel = "rood" | "oranje" | "groen" | "blauw";
-/** `vlak` is donker genoeg voor witte tekst (minstens 4,5:1), `lamp` is de kleur van het glas. */
-const STANDEN: { id: StandId; sleutel: Sleutel; label: string; oud?: string; sub: string; icoon: LucideIcon; vlak: string; lamp: string }[] = [
-  { id: "stil", sleutel: "rood", label: "Stilte", oud: "Stilwerken", sub: "Iedereen werkt in stilte", icoon: VolumeX, vlak: "#C02A33", lamp: "#FF4238" },
-  { id: "fluister", sleutel: "oranje", label: "Fluisteren", sub: "Zacht met je buur", icoon: Volume1, vlak: "#B4530A", lamp: "#FFAA1F" },
-  { id: "overleg", sleutel: "groen", label: "Overleggen", oud: "Vrij overleg", sub: "Samen in je groepje", icoon: MessagesSquare, vlak: "#13794A", lamp: "#2FDB7C" },
-  { id: "klassikaal", sleutel: "blauw", label: "Klassikaal", sub: "Eén spreekt, de rest luistert", icoon: Presentation, vlak: "#0B4F8A", lamp: "#1C7ED6" },
+type Stand = { id: string; sleutel: string; label: string; oud?: string; sub: string; lamp: string };
+const STANDEN: Stand[] = [
+  { id: "stil", sleutel: "rood", label: "Stilte", oud: "Stilwerken", sub: "Iedereen werkt in stilte", lamp: "#F23B34" },
+  { id: "fluister", sleutel: "oranje", label: "Fluisteren", sub: "Zacht met je buur", lamp: "#FFA41B" },
+  { id: "overleg", sleutel: "groen", label: "Overleggen", oud: "Vrij overleg", sub: "Samen in je groepje", lamp: "#25C46B" },
 ];
+/** Vierde stand zonder lamp: een gewone knop onder de tekst. */
+const KLASSIKAAL: Stand = { id: "klassikaal", sleutel: "blauw", label: "Klassikaal", sub: "Eén spreekt, de rest luistert", lamp: "#7B8794" };
 
 /** Eigen tekst van de docent, of null zolang de standaardtekst er staat (ook die van eerdere versies). */
-function eigenTekst(labels: Record<string, unknown> | undefined, s: (typeof STANDEN)[number]): string | null {
+function eigenTekst(labels: Record<string, unknown> | undefined, s: Stand): string | null {
   const t = labels?.[s.sleutel];
   return typeof t === "string" && t.trim() && t !== s.label && t !== s.oud ? t.trim() : null;
 }
 
-/**
- * Stoplicht voor de werkvorm: het vlak kleurt mee, zodat het achter in de klas te zien is.
- * De lampen zijn zelf de knoppen; "Klassikaal" is het ronde blauwe bord dat eraan hangt.
- */
+/** Eén lamp: glas in een ring, met een kap erboven die schaduw op het glas geeft. */
+function Lamp({ kleur, aan }: { kleur: string; aan: boolean }) {
+  const id = useId().replace(/:/g, "");
+  const mix = (deel: number, met: string) => ({ stopColor: `color-mix(in oklab, ${kleur} ${deel}%, ${met})` });
+  return (
+    <svg viewBox="0 0 100 100" aria-hidden>
+      <defs>
+        <radialGradient id={`${id}g`} cx=".5" cy=".5" r=".56">
+          <stop offset="0" style={aan ? mix(58, "white") : mix(30, "#1a1e25")} />
+          <stop offset=".55" style={aan ? mix(100, "white") : mix(21, "#14181e")} />
+          <stop offset="1" style={aan ? mix(86, "black") : mix(12, "#0d1015")} />
+        </radialGradient>
+        <linearGradient id={`${id}k`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#4a525f" /><stop offset="1" stopColor="#1b2027" /></linearGradient>
+        <clipPath id={`${id}c`}><circle cx="50" cy="52" r="40" /></clipPath>
+      </defs>
+      <circle cx="50" cy="52" r="44" fill="#0b0e12" />
+      <circle cx="50" cy="52" r="40" fill={`url(#${id}g)`} />
+      <g clipPath={`url(#${id}c)`}>
+        <path d="M6 52 A44 44 0 0 1 94 52 A46 35 0 0 0 6 52Z" fill="#000" opacity={aan ? 0.14 : 0.35} />
+      </g>
+      <path d="M3 57 A47.3 47.3 0 1 1 97 57 A48 45 0 0 0 3 57Z" fill={`url(#${id}k)`} />
+    </svg>
+  );
+}
+
+/** Stoplicht voor de werkvorm: rustig wit vlak, de lampen zijn zelf de knoppen. */
 export function Stoplicht({ data, update }: WidgetProps) {
-  const actief = STANDEN.find((s) => s.id === data.stand) ?? STANDEN.find((s) => s.sleutel === data.active) ?? STANDEN[0]!;
   const weergave: "beide" | "licht" | "kaart" = data.weergave === "licht" || data.weergave === "kaart" ? data.weergave : "beide";
+  const klassikaal = data.stand === "klassikaal" && weergave !== "licht";
+  const actief = klassikaal ? KLASSIKAAL : STANDEN.find((s) => s.id === data.stand) ?? STANDEN.find((s) => s.sleutel === data.active) ?? STANDEN[0]!;
   const eigen = eigenTekst(data.labels, actief);
   const label = eigen ?? actief.label;
   // Letters zo groot dat het langste woord past en de tekst op hooguit twee à drie regels komt.
-  const langste = Math.max(4, Math.ceil(label.length / 2), ...label.split(/\s+/).map((w) => w.length));
-  const kies = (s: (typeof STANDEN)[number]) => update({ stand: s.id, active: s.sleutel === "blauw" ? "rood" : s.sleutel });
-  const bordTekst = eigenTekst(data.labels, STANDEN[3]!) ?? "";
-  const knop = (s: (typeof STANDEN)[number]) => (
-    <button key={s.id} type="button" aria-pressed={s === actief} aria-label={eigenTekst(data.labels, s) ?? s.label} title={eigenTekst(data.labels, s) ?? s.label}
-      onClick={() => kies(s)} className={s.sleutel === "blauw" ? "sl-bord" : "sl-lamp"} style={{ "--lamp": s.lamp } as CSSProperties}>
-      <s.icoon aria-hidden strokeWidth={2.2} />
-      {s.sleutel === "blauw" && <span aria-hidden className="sl-onder">{bordTekst && bordTekst.length <= 11 ? bordTekst : s.label}</span>}
-    </button>
-  );
+  const langste = Math.max(6, Math.ceil(label.length / 2), ...label.split(/\s+/).map((w) => w.length));
+  const naam = (s: Stand) => eigenTekst(data.labels, s) ?? s.label;
   return (
-    <div className={cn("sl", `sl-${weergave}`)} style={{ "--vlak": actief.vlak, "--gloed": actief.lamp, "--len": langste } as CSSProperties}>
-      <div className="sl-vlak">
-        <div className="sl-paal" role="group" aria-label="Stoplicht">
-          <div className="sl-kast">{STANDEN.slice(0, 3).map(knop)}</div>
-          {knop(STANDEN[3]!)}
-        </div>
-        <div key={actief.id} className="sl-tekst" aria-live="polite">
-          <actief.icoon aria-hidden className="sl-icoon" strokeWidth={1.7} />
-          <p className="sl-label">{label}</p>
-          {!eigen && <p className="sl-sub">{actief.sub}</p>}
-        </div>
+    <div className={cn("sl", `sl-${weergave}`)} style={{ "--len": langste } as CSSProperties}>
+      <div className="sl-kast" role="group" aria-label="Stoplicht">
+        {STANDEN.map((s) => (
+          <button key={s.id} type="button" className="sl-lamp" aria-pressed={s === actief} aria-label={naam(s)} title={naam(s)}
+            style={{ "--lamp": s.lamp } as CSSProperties} onClick={() => update({ stand: s.id, active: s.sleutel })}>
+            <Lamp kleur={s.lamp} aan={s === actief} />
+          </button>
+        ))}
       </div>
+      {weergave !== "licht" && (
+        <div className="sl-tekst">
+          <div aria-live="polite">
+            <p className="sl-label">{label}</p>
+            {!eigen && <p className="sl-sub">{actief.sub}</p>}
+          </div>
+          <button type="button" className="sl-klas" aria-pressed={klassikaal} onClick={() => update({ stand: "klassikaal", active: "rood" })}>{naam(KLASSIKAAL)}</button>
+        </div>
+      )}
     </div>
   );
 }
@@ -66,10 +85,10 @@ export function StoplichtSettings({ data, update }: WidgetProps) {
   return (
     <>
       <InstelGroep titel="Weergave">
-        <Keuze value={(data.weergave as string) ?? "beide"} opties={[["beide", "Licht en tekst"], ["licht", "Licht groot"], ["kaart", "Tekst groot"]]} onChange={(weergave) => update({ weergave })} />
+        <Keuze value={(data.weergave as string) ?? "beide"} opties={[["beide", "Licht en tekst"], ["licht", "Alleen licht"], ["kaart", "Tekst groot"]]} onChange={(weergave) => update({ weergave })} />
       </InstelGroep>
       <InstelGroep titel="Eigen tekst">
-        {STANDEN.map((s) => (
+        {[...STANDEN, KLASSIKAAL].map((s) => (
           <label key={s.id} className="flex items-center gap-2 text-sm">
             <span className="h-5 w-5 shrink-0 rounded-full" style={{ background: s.lamp }} />
             <input className="sb-selectable h-11 w-full rounded-lg border bg-background px-3" aria-label={`Tekst bij ${s.sleutel}`} placeholder={s.label} maxLength={40}
