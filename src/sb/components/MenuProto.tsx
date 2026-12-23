@@ -31,6 +31,16 @@ export function MenuProto({ soort, add, counts, menuRef, onClose }: { soort: str
     <button className="sbm-t" style={g(kleurVan(t))} onClick={() => add(t)}><span className="sbm-ic"><d.icoon />{aantal(t)}</span><span className="sbm-naam">{d.naam.replace(" & stopwatch", "")}</span></button>); };
   const open = GROEPEN.find((x) => x.id === groep);
 
+  // Ronde 2: D = tegels, E = losse plaatjes, F = plaatje met naam ernaast. ?extra=12 vult aan om groei te testen.
+  if ("DEF".includes(soort)) {
+    const extra = Number(new URLSearchParams(location.search).get("extra") ?? 0);
+    const alle = GROEPEN.flatMap((x) => x.w), lijst = [...alle, ...alle.slice(0, extra)];
+    const n = lijst.length, smalN = soort === "F" ? 2 : 4, breedN = soort === "F" ? (n > 30 ? 5 : 4) : Math.ceil(n / 4);
+    return (
+      <div ref={menuRef} className={`sbm sbm-${soort} sbm-plat`} style={{ "--smal": smalN, "--sr": Math.ceil(n / smalN), "--breed": breedN, "--mid": soort === "F" ? 4 : 7 } as CSSProperties}><Kop />
+        <div className="r">{lijst.map((t, i) => <button key={i} className="sbm-p" style={g(kleurVan(t))} onClick={() => add(t)}><span className="v"><Plaatje type={t} kleur={kleurVan(t)} />{i < alle.length && aantal(t)}</span><span className={def(t).naam.length > 13 && soort !== "F" ? "sbm-naam lang" : "sbm-naam"}>{def(t).naam.replace(" & stopwatch", "")}</span></button>)}</div>
+      </div>);
+  }
   if (soort === "A") return (
     <div ref={menuRef} className="sbm sbm-A"><Kop />
       <div className="vakken">{GROEPEN.map((x) => <section key={x.id} style={g(x.kleur, { gridColumn: `span ${x.breed}`, "--k": x.k })}><h3>{x.naam}</h3><div className="r">{x.w.map((t) => <Tegel key={t} t={t} />)}</div></section>)}</div>
