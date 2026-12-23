@@ -304,7 +304,6 @@ html {font-size:16px;letter-spacing:0}
 .sb-style-menu .h-16 {height:88px}.sb-style-menu .text-\[11px\] {font-size:14px}
 .sb-style-menu {overflow-x:hidden;scrollbar-width:thin}
 .sb-style-menu input[type=checkbox] {flex-shrink:0}
-.sb-widget-menu-grid button {white-space:nowrap}.sb-widget-menu-grid button>span {min-width:0}
 .sb-dock {max-width:calc((100vw/var(--sb-zoom,1)) - 16px)}.sb-dock button {min-height:44px}
 .ak-widget {container-type:inline-size}.ak-widget input[type=checkbox],.sb-style-menu input[type=checkbox]{width:20px;height:20px;accent-color:var(--primary)}
 .ak-map-label {fill:var(--sb-map-tekst);stroke:var(--sb-map-halo);stroke-width:3px;paint-order:stroke;stroke-linejoin:round;font-weight:600;pointer-events:none}
@@ -475,8 +474,6 @@ body:has(.sb-wolk-join) #lovable-badge { display:none !important; }
 .sb-tegel:hover:not(:disabled) { background: color-mix(in oklab, var(--tegel) 20%, var(--card)); filter: none; }
 /* Werkhouding: in een lage widget eerst de ondertitel laten vallen, knoppen blijven zichtbaar. */
 @container (max-height: 260px) { .sb-wh-sub { display: none; } }
-.sb-picker-filters { scrollbar-width: none; } .sb-picker-filters::-webkit-scrollbar { display: none; }
-.sb-widget-menu-grid .sb-picker-tile { white-space: normal; }
 /* Kopregel zonder balk: losse, rustige "chips" boven het bord. */
 .sb-chip { background: var(--card); border-radius: 0.875rem; box-shadow: 0 1px 2px oklch(0.25 0.04 255 / 0.06), 0 6px 18px -12px oklch(0.25 0.05 255 / 0.35); }
 button.sb-chip:hover { background: color-mix(in oklab, var(--muted) 70%, var(--card)); }
