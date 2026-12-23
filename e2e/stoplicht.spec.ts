@@ -26,3 +26,8 @@ test("stoplicht: eigen tekst staat groot in beeld en past in een klein venster",
   const past = await page.locator(".sl").evaluate((v) => { const b = v.getBoundingClientRect(); return [...v.querySelectorAll(".sl-label, button")].every((e) => { const r = e.getBoundingClientRect(); return r.left >= b.left && r.right <= b.right && r.top >= b.top && r.bottom <= b.bottom; }); });
   expect(past).toBe(true);
 });
+
+test("stoplicht: Alleen licht laat bij Klassikaal nooit een donker stoplicht zien", async ({ page }) => {
+  await open(page, { stand: "klassikaal", active: "rood", weergave: "licht", labels: {} });
+  await expect(page.getByRole("group", { name: "Stoplicht" }).locator("[aria-pressed=true]")).toHaveCount(1);
+});
