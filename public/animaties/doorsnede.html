@@ -16,7 +16,7 @@
     --llsvp:#d9a88e;--pluim:#d9694a;--warm:#b0303a;--pijl:#1e2a3a}
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:var(--bg);color:var(--tekst);font-family:"Lexend",system-ui,sans-serif;overflow:hidden}
-  body{--fs:clamp(13px,min(1.9vw,3vh),28px)}
+  body{--fs:clamp(13px,min(1.9vw,3vh),44px)}
   .wrap{position:fixed;inset:0;display:flex;flex-direction:column;padding:0}
   .balk{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:var(--fs)}
   button,.chip{font:inherit;font-size:calc(var(--fs)*.78);border:0;border-radius:10px;min-height:44px;padding:0 .7em;cursor:pointer;background:var(--card);color:var(--tekst);box-shadow:0 1px 3px rgba(15,30,60,.08);display:inline-flex;align-items:center;gap:.45em;font-weight:600;user-select:none}
@@ -30,21 +30,27 @@
   .chip:focus-within{outline:3px solid color-mix(in oklab,var(--acc) 40%,white)}
   .stage{position:relative;flex:1;min-height:120px;overflow:hidden;background:var(--lucht)}
   svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-  .keuzes{position:absolute;left:10px;bottom:10px;z-index:2;display:flex;flex-direction:column;align-items:flex-start;gap:3px;font-size:var(--fs)}
+  .keuzes{position:absolute;left:10px;right:64px;bottom:8px;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:var(--fs)}
   .keuzes .chip{min-height:40px;background:rgba(255,255,255,.85);box-shadow:none;font-size:max(13px,calc(var(--fs)*.72))}
   .keuzes .chip.aan{background:rgba(255,255,255,.95)}
   .pauze{position:absolute;right:10px;bottom:10px;z-index:2;font:inherit;font-size:16px;width:44px;height:44px;border:0;border-radius:10px;background:rgba(255,255,255,.85);color:var(--acc);cursor:pointer}
   #s,#s2{will-change:transform} /* eigen laag: de zware tekening wordt niet elk beeldje opnieuw getekend */
   #s2{pointer-events:none}
-  .zooms{position:absolute;right:10px;top:10px;z-index:2;display:flex;flex-direction:column;align-items:stretch;gap:4px;font-size:var(--fs)}
+  .zooms{position:absolute;right:10px;bottom:80px;z-index:2;display:flex;flex-direction:column;align-items:stretch;gap:4px;font-size:var(--fs)}
   .zooms button{justify-content:center;font-size:max(13px,calc(var(--fs)*.72));min-height:44px;background:rgba(255,255,255,.85);box-shadow:none}
   .zooms button[aria-pressed=true]{background:var(--acc);color:#fff}
   .zooms button[hidden]{display:none}
-  .stage.in .bron{display:none}
-  @media (max-width:760px),(max-height:380px){.zooms button:not(.terug){display:none}}
+  /* smal venster of telefoon: tekening boven, knoppen en vinkjes eronder */
+  .stage.smal{display:flex;flex-direction:column;background:var(--bg);overflow:auto}
+  .smal svg{position:static;flex:none;height:auto;background:linear-gradient(#8ec5ea,#cfe8f7 45%,#eef8fd)}
+  .smal #s2{position:absolute;top:0;left:0;background:none}
+  .smal .zooms{position:static;flex-direction:row;flex-wrap:wrap;padding:8px 62px 0 8px}
+  .smal .keuzes{position:static;padding:8px}
+  .smal .pauze{top:var(--th);bottom:auto;margin-top:8px}
+  @media (max-height:380px){.stage:not(.smal) .zooms button:not(.terug){display:none}}
   .inklap{font:inherit;font-size:max(13px,calc(var(--fs)*.72));font-weight:600;border:0;border-radius:10px;min-height:40px;padding:0 .7em;background:rgba(255,255,255,.85);color:var(--acc);cursor:pointer}
   .keuzes.dicht .chip,.keuzes.dicht .bron{display:none}
-  .bron{font-size:11px;color:var(--zacht);padding:2px 4px}
+  .bron{flex-basis:100%;font-size:11px;color:var(--zacht);padding:2px 4px}
   .bron a{color:inherit}
   @media (max-height:420px){.keuzes .chip{min-height:32px}}
   text{font-family:"Lexend",system-ui,sans-serif;paint-order:stroke;stroke:rgba(255,255,255,.85);stroke-width:5px;stroke-linejoin:round;fill:var(--tekst)}
@@ -60,7 +66,7 @@
   <div class="stage">
     <svg id="s" viewBox="0 140 1600 920" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Doorsnede van de aarde met korst, mantel en kern"></svg>
     <svg id="s2" viewBox="0 140 1600 920" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
-    <div class="zooms" role="group" aria-label="Inzoomen"><button data-z="subductie">subductiezone</button><button data-z="rug">rug</button><button data-z="hotspot">hotspot</button><button data-z="" class="terug" hidden>← hele aarde</button></div>
+    <div class="zooms" role="group" aria-label="Inzoomen"><button data-z="subductie">subductiezone</button><button data-z="rug">rug</button><button data-z="hotspot">hotspot</button><button data-z="kern">tot de kern</button><button data-z="" class="terug" hidden>← platen</button></div>
     <div class="keuzes" role="group" aria-label="Wat laat je zien?">
       <button class="inklap" id="b_k" aria-expanded="true" title="Vinkjes in- of uitklappen">▾ vinkjes</button>
       <label class="chip"><input type="checkbox" data-laag="teksten"><span class="vink"></span>toon teksten</label>
@@ -223,7 +229,7 @@ const L2=laag("rug");
 /* ---------- 3. subductiezone ---------- */
 const L3=laag("subductie");
 {let [x,y]=P(TROG,R+8);tekst(L3,"trog",x-58,y-10,{maat:22});lijn(L3,x-34,y-8,x-4,y+4);
- [x,y]=P(TROG+0.045,R+60);tekst(L3,"stratovulkaan",x-44,y-62,{anker:"end",maat:22});
+ [x,y]=P(TROG+0.045,R+60);tekst(L3,"stratovulkaan",x-24,y-58,{anker:"end",maat:22});
  [x,y]=P(TROG-0.012,R-70);tekst(L1,"subductie-\nzone",x-20,y,{klas:"schuin",maat:23});
  [x,y]=P(TROG+0.13,R-190);tekst(L3,"slab pull",x-10,y+30,{klas:"vet",maat:22});
  // magma dat opstijgt uit de wegduikende plaat naar de vulkaan
@@ -306,32 +312,40 @@ document.getElementById("b_p").onclick=e=>{speel=!speel;e.currentTarget.textCont
 document.querySelectorAll("input[data-laag]").forEach(inp=>inp.addEventListener("change",()=>{
   const n=inp.dataset.laag;inp.closest(".chip").classList.toggle("aan",inp.checked);
   document.querySelectorAll(`g[data-laag="${n}"]`).forEach(g=>g.classList.toggle("uit",!inp.checked));
-  if(n==="mantel")SPOOR.style.display=inp.checked?"none":"";
+  if(n==="mantel"){SPOOR.style.display=inp.checked?"none":"";
+    // de mantelstructuur loopt tot op de kern: dan de hele diepte laten zien
+    if(inp.checked&&!inbeeld)zoom("kern");else if(!inp.checked&&inbeeld==="kern")zoom("")}
 }));
 s2.appendChild(BEWEEG);
 const bk=document.getElementById("b_k");
 function zetDicht(dicht){document.querySelector(".keuzes").classList.toggle("dicht",dicht);bk.textContent=dicht?"▸ vinkjes":"▾ vinkjes";bk.setAttribute("aria-expanded",String(!dicht))}
 bk.onclick=()=>zetDicht(!document.querySelector(".keuzes").classList.contains("dicht"));
 // klein venster (telefoon): vinkjes standaard ingeklapt, zodat je de tekening ziet
-if(innerWidth<600||innerHeight<380)zetDicht(true);
+if(innerHeight<380&&innerWidth/innerHeight>1.35)zetDicht(true);
 // staand scherm (telefoon): tekening bovenaan, vinkjes eronder in plaats van eroverheen
 const stage=document.querySelector(".stage");
 /* ---------- inzoomen ---------- */
-const HEEL=[0,140,1600,920];
+// Start: de platen boven in beeld, over de volle breedte. De kern komt pas in beeld met de knop "tot de kern".
+const PLATEN=()=>{const b=svg.getBoundingClientRect();return [-22,140,1644,1644/Math.max(1.6,b.width/b.height||2)]};
+const HEEL=[0,140,1600,1190];
 const doel=(t,r,w,h=.29)=>{const [x,y]=P(t,r);return [x-w/2,y-w*h,w,w*.575]};
-const ZOOM={subductie:doel(TROG+0.065,R-24,680,.36),rug:doel(RUG,R+4,560),hotspot:doel(HOT+0.03,R-22,560)};
-let beeld=HEEL.slice(),inbeeld="",zr=0;
+const ZOOM={kern:HEEL,subductie:doel(TROG+0.065,R-24,680,.36),rug:doel(RUG,R+4,560),hotspot:doel(HOT+0.03,R-22,560)};
+let beeld=PLATEN(),inbeeld="",zr=0;
 function zetBeeld(v){beeld=v;const b=v.map(f).join(" ");svg.setAttribute("viewBox",b);s2.setAttribute("viewBox",b);
   // teksten groeien minder hard mee dan de tekening
   const k=Math.pow(v[2]/1600,.62);svg.querySelectorAll("text").forEach(e=>{const x=+e.getAttribute("x"),y=+e.getAttribute("y");e.setAttribute("transform",k>.99?"":`translate(${f(x*(1-k))} ${f(y*(1-k))}) scale(${k.toFixed(3)})`)})}
-function zoom(n){if(n===inbeeld)n="";inbeeld=n;const a=beeld,b=n?ZOOM[n]:HEEL,t0=performance.now();cancelAnimationFrame(zr);
+function zoom(n){inbeeld=n;hoogte();const a=beeld,b=n?ZOOM[n]:PLATEN(),t0=performance.now();cancelAnimationFrame(zr);
   document.querySelectorAll(".zooms button").forEach(k=>{if(k.dataset.z)k.setAttribute("aria-pressed",k.dataset.z===n);else k.hidden=!n});stage.classList.toggle("in",!!n);
   (function stap(nu){const u=Math.max(0,Math.min(1,(nu-t0)/800)),e=u<.5?4*u*u*u:1-Math.pow(2-2*u,3)/2;zetBeeld(a.map((x,i)=>x+(b[i]-x)*e));if(u<1)zr=requestAnimationFrame(stap)})(t0)}
-document.querySelectorAll(".zooms button").forEach(k=>{if(k.dataset.z)k.setAttribute("aria-pressed","false");k.onclick=()=>zoom(k.dataset.z)});
+document.querySelectorAll(".zooms button").forEach(k=>{if(k.dataset.z)k.setAttribute("aria-pressed","false");k.onclick=()=>zoom(k.dataset.z===inbeeld?"":k.dataset.z)});
 // ook tikken op het onderdeel zelf werkt
 svg.addEventListener("click",e=>{if(inbeeld)return zoom("");const m=svg.getScreenCTM().inverse(),q=new DOMPoint(e.clientX,e.clientY).matrixTransform(m);
   let best="",d=170;for(const [n,t] of [["subductie",TROG+0.06],["rug",RUG],["hotspot",HOT+0.03]]){const [x,y]=P(t,R);const a=Math.hypot(q.x-x,q.y-y);if(a<d){d=a;best=n}}if(best)zoom(best)});
-new ResizeObserver(()=>{const r=stage.getBoundingClientRect();for(const g of [svg,s2])g.setAttribute("preserveAspectRatio",r.width/r.height<1.2?"xMidYMin meet":"xMidYMid meet")}).observe(stage);
+// smal venster: tekening even hoog als nodig is, alleen hoger als de kern in beeld is
+function hoogte(){const smal=stage.classList.contains("smal"),h=stage.clientWidth/(inbeeld==="kern"?1.5:2.1);for(const g of [svg,s2])g.style.height=smal?h+"px":"";stage.style.setProperty("--th",h+"px")}
+new ResizeObserver(()=>{const r=stage.getBoundingClientRect(),smal=r.width/r.height<1.35;stage.classList.toggle("smal",smal);
+  hoogte();
+  if(!inbeeld){cancelAnimationFrame(zr);zetBeeld(PLATEN())}}).observe(stage);
 </script>
 <script src="bewaar.js"></script>
 </body>
