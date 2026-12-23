@@ -30,7 +30,8 @@
   .chip:focus-within{outline:3px solid color-mix(in oklab,var(--acc) 40%,white)}
   .stage{position:relative;flex:1;min-height:120px;overflow:hidden;background:var(--lucht)}
   svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-  .keuzes{position:absolute;left:10px;right:64px;bottom:8px;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:var(--fs)}
+  .keuzes{position:absolute;left:10px;right:64px;bottom:8px;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:var(--fs);pointer-events:none}
+  .keuzes>*{pointer-events:auto}.keuzes>.bron{pointer-events:none}.bron a{pointer-events:auto}
   .keuzes .chip{min-height:40px;background:rgba(255,255,255,.85);box-shadow:none;font-size:max(13px,calc(var(--fs)*.72))}
   .keuzes .chip.aan{background:rgba(255,255,255,.95)}
   .pauze{position:absolute;right:10px;bottom:10px;z-index:2;font:inherit;font-size:16px;width:44px;height:44px;border:0;border-radius:10px;background:rgba(255,255,255,.85);color:var(--acc);cursor:pointer}
@@ -85,7 +86,7 @@
 const NS="http://www.w3.org/2000/svg", svg=document.getElementById("s"), s2=document.getElementById("s2");
 const CX=800, CY=1760, R=1500;
 const R660=R-160, RKERN=R*3480/6371;             // discontinuïteit (ca. 660 km) en kern (ca. 2900 km diep)
-const LITHO=34, T0=-0.95, T1=0.95;
+const LITHO=34, T0=-1.3, T1=1.3;
 const P=(t,r)=>[CX+r*Math.sin(t), CY-r*Math.cos(t)];
 const f=n=>n.toFixed(1);
 const boog=(t0,t1,r)=>{const n=Math.max(2,Math.ceil(Math.abs(t1-t0)*90));let d="";for(let i=0;i<=n;i++){const [x,y]=P(t0+(t1-t0)*i/n,r);d+=(i?"L":"M")+f(x)+" "+f(y)}return d};
@@ -117,7 +118,7 @@ el("filter",{id:"zacht"},defs).appendChild(Object.assign(document.createElementN
 defs.lastChild.firstChild.setAttribute("stdDeviation","2.5");
 
 /* vorm tussen twee profielen r=boven(t) en r=onder(t), glad bemonsterd */
-function band(t0,t1,boven,onder,n=160){let d="";for(let i=0;i<=n;i++){const t=t0+(t1-t0)*i/n;const [x,y]=P(t,boven(t));d+=(i?"L":"M")+f(x)+" "+f(y)}for(let i=n;i>=0;i--){const t=t0+(t1-t0)*i/n;const [x,y]=P(t,onder(t));d+="L"+f(x)+" "+f(y)}return d+"Z"}
+function band(t0,t1,boven,onder,n=360){let d="";for(let i=0;i<=n;i++){const t=t0+(t1-t0)*i/n;const [x,y]=P(t,boven(t));d+=(i?"L":"M")+f(x)+" "+f(y)}for(let i=n;i>=0;i--){const t=t0+(t1-t0)*i/n;const [x,y]=P(t,onder(t));d+="L"+f(x)+" "+f(y)}return d+"Z"}
 const gauss=(t,m,w)=>Math.exp(-(((t-m)/w)**2));
 const ZEE=R+12;
 const glad=(a,b,x)=>{const u=Math.max(0,Math.min(1,(x-a)/(b-a)));return u*u*(3-2*u)};
@@ -289,7 +290,7 @@ ROOK.forEach(r=>{r.c=[];for(let i=0;i<9;i++)r.c.push(el("circle",{fill:i%2?"#c3c
 const golven=[[T0,TROG-0.01],[CONT1+0.01,RUG-0.06],[RUG+0.07,HOT-0.03],[HOT+0.13,T1]].map(([a,b])=>el("path",{d:boog(a,b,ZEE-3),stroke:"#fff","stroke-width":2,"stroke-dasharray":"16 26 7 34","stroke-linecap":"round",fill:"none",opacity:.6},s2));
 const P_RUG=el("g",{class:"laag uit","data-laag":"rug"},BEWEEG),P_SUB=el("g",{class:"laag uit","data-laag":"subductie"},BEWEEG);
 // t0 → t1 is de looprichting: van de rug af; de continentale plaat schuift mee naar links, de plaat links van de trog naar rechts de trog in
-const banen=[{t0:RUG-0.02,t1:CONT1+0.01,r:R-LITHO/2,g:P_RUG},{t0:RUG+0.02,t1:T1,r:R-LITHO/2,g:P_RUG},{t0:CONT1-0.01,t1:CONT0+0.03,r:R-LITHO-10,g:P_RUG},{t0:T0+0.08,t1:TROG-0.01,r:R-LITHO/2,g:P_SUB}];
+const banen=[{t0:RUG-0.02,t1:CONT1+0.01,r:R-LITHO/2,g:P_RUG},{t0:RUG+0.02,t1:0.95,r:R-LITHO/2,g:P_RUG},{t0:CONT1-0.01,t1:CONT0+0.03,r:R-LITHO-10,g:P_RUG},{t0:-0.87,t1:TROG-0.01,r:R-LITHO/2,g:P_SUB}];
 const pijlen=[];
 banen.forEach(b=>{for(let i=0;i<4;i++)pijlen.push({b,fase:i/4,e:el("path",{d:"M-12 -6L6 0L-12 6Z",fill:"var(--pijl)"},b.g)})});
 for(let i=0;i<4;i++)pijlen.push({slab:true,fase:i/4,e:el("path",{d:"M-12 -6L6 0L-12 6Z",fill:"var(--pijl)"},P_SUB)});
