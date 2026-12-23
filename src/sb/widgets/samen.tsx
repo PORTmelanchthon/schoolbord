@@ -5,8 +5,6 @@ import { Button } from "@/components/ui/button";
 import type { WidgetProps } from "../registry";
 import { Namenkiezer } from "./tools";
 import { Groepjesmaker } from "./groups";
-import { Stoplicht } from "./basic";
-import { Werkhouding } from "./fun";
 import { cn } from "@/lib/utils";
 
 /** Strakke schakelaar bovenin een samengevoegd widget. */
@@ -30,35 +28,6 @@ export function Leerlingen(props: WidgetProps) {
       <Wissel value={weergave} opties={[["beurt", "Wie is de beurt?"], ["groepjes", "Groepjes"]]} onChange={(v) => props.update({ weergave: v })} />
       <div className="relative min-h-0 flex-1">
         {weergave === "beurt" ? <Namenkiezer {...props} data={data} /> : <Groepjesmaker {...props} data={data} />}
-      </div>
-    </div>
-  );
-}
-
-/* ---------------- Werkhouding + stoplicht naast elkaar, gekoppeld ---------------- */
-const LAMP_NAAR_STAND = { rood: "stil", oranje: "fluister", groen: "overleg" } as const;
-const STAND_NAAR_LAMP: Record<string, "rood" | "oranje" | "groen"> = { stil: "rood", fluister: "oranje", overleg: "groen", klassikaal: "rood" };
-
-export function WerkhoudingStoplicht(props: WidgetProps) {
-  const stand = props.data.stand ?? LAMP_NAAR_STAND[(props.data.active as "rood") ?? "rood"] ?? "stil";
-  const active = props.data.active ?? STAND_NAAR_LAMP[stand] ?? "rood";
-  const weergave = props.data.weergave ?? "beide";
-  const data = { ...props.data, stand, active, labels: props.data.labels ?? {} };
-  const update = (p: Record<string, unknown>) => {
-    if (typeof p['active'] === "string") props.update({ ...p, stand: LAMP_NAAR_STAND[p['active'] as "rood"] });
-    else if (typeof p['stand'] === "string") props.update({ ...p, active: STAND_NAAR_LAMP[p['stand']] });
-    else props.update(p);
-  };
-  return (
-    <div className="flex h-full flex-col">
-      <div className="sb-wissel mx-auto mt-2 flex shrink-0 rounded-full bg-muted p-0.5 text-xs font-semibold">
-        {([["licht", "Stoplicht"], ["beide", "Beide"], ["kaart", "Instructie"]] as const).map(([k, l]) => (
-          <button key={k} onClick={() => props.update({ weergave: k })} className={cn("rounded-full px-3 py-1 transition", weergave === k ? "bg-card text-foreground shadow-sm" : "text-muted-foreground")}>{l}</button>
-        ))}
-      </div>
-      <div className={cn("sb-wh-samen min-h-0 flex-1", weergave !== "beide" && "!grid-cols-1")}>
-        {weergave !== "kaart" && <div className="sb-wh-licht"><Stoplicht {...props} data={data} update={update} /></div>}
-        {weergave !== "licht" && <div className="sb-wh-kaart"><Werkhouding {...props} data={data} update={update} /></div>}
       </div>
     </div>
   );
