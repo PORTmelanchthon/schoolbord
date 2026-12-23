@@ -12,8 +12,8 @@
 <style>
   @font-face{font-family:"Lexend";font-weight:400 700;font-display:swap;src:url("lexend-latin.woff2") format("woff2")}
   :root{--bg:#f4f7fb;--card:#fff;--tekst:#1e2a3a;--zacht:#5b6b80;--acc:#00447C;
-    --zee:#8fc3e8;--lucht:#eaf6fc;--korstC:#c8714f;--litho:#e6b878;--lithoRand:#a87842;--mantelB:#fbf3cf;--mantelO:#efe1c0;--kern:#f2d98f;
-    --llsvp:#d9a88e;--pluim:#dcb89c;--warm:#b0303a;--pijl:#1e2a3a}
+    --zee:#8fc3e8;--lucht:linear-gradient(#8ec5ea,#cfe8f7 45%,#eef8fd);--korstC:#c8714f;--litho:#e6b878;--lithoRand:#a87842;--mantelB:#fbf3cf;--mantelO:#efe1c0;--kern:#f2d98f;
+    --llsvp:#d9a88e;--pluim:#d9694a;--warm:#b0303a;--pijl:#1e2a3a}
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:var(--bg);color:var(--tekst);font-family:"Lexend",system-ui,sans-serif;overflow:hidden}
   body{--fs:clamp(13px,min(1.9vw,3vh),28px)}
@@ -90,12 +90,12 @@ const TROG=-0.47, CONT0=-0.455, CONT1=-0.16, RUG=0.12, HOT=0.37;
 /* ---------- basis: altijd zichtbaar ---------- */
 const defs=el("defs",{});
 function grad(id,type,attr,stops){const g=el(type,{id,...attr},defs);stops.forEach(([o,c,op])=>el("stop",{offset:o,"stop-color":c,...(op!==undefined?{"stop-opacity":op}:{})},g));return `url(#${id})`}
-const gMantel=grad("gm","radialGradient",{cx:CX,cy:CY,r:R,gradientUnits:"userSpaceOnUse"},[[RKERN/R,"#e9c690"],[R660/R,"#f1e2bf"],[(R-60)/R,"#f9efcd"],[1,"#fdf7dc"]]);
-const gKern=grad("gk","radialGradient",{cx:CX,cy:CY,r:RKERN,gradientUnits:"userSpaceOnUse"},[[0.7,"#f7c95c"],[0.96,"#f3d47e"],[1,"#eecb72"]]);
-const gZee=grad("gz","radialGradient",{cx:CX,cy:CY,r:R+16,gradientUnits:"userSpaceOnUse"},[[(R-20)/(R+16),"#4f95c9"],[1,"#9fd0ef"]]);
-const gKorst=grad("gc","radialGradient",{cx:CX,cy:CY,r:R+40,gradientUnits:"userSpaceOnUse"},[[(R-80)/(R+40),"#a9573a"],[(R-10)/(R+40),"#c8714f"],[1,"#d98a62"]]);
-const gLitho=grad("gl","radialGradient",{cx:CX,cy:CY,r:R,gradientUnits:"userSpaceOnUse"},[[(R-60)/R,"#d9a565"],[1,"#ecc58c"]]);
-const gLLSVP=grad("gv","radialGradient",{cx:P(0.12,RKERN)[0],cy:P(0.12,RKERN)[1],r:260,gradientUnits:"userSpaceOnUse"},[[0,"#c98a72"],[1,"#e2b6a0"]]);
+const gMantel=grad("gm","radialGradient",{cx:CX,cy:CY,r:R,gradientUnits:"userSpaceOnUse"},[[RKERN/R,"#dd8f57"],[(RKERN+90)/R,"#e5a56a"],[(R660-170)/R,"#efc48b"],[(R660-4)/R,"#f4d7a4"],[(R660+4)/R,"#f8e3b6"],[(R-60)/R,"#fbedc8"],[1,"#fdf4d8"]]);
+const gKern=grad("gk","radialGradient",{cx:CX,cy:CY,r:RKERN,gradientUnits:"userSpaceOnUse"},[[0.55,"#fff3b8"],[0.8,"#ffdc74"],[0.95,"#fbb944"],[1,"#f2a02f"]]);
+const gZee=grad("gz","radialGradient",{cx:CX,cy:CY,r:R+16,gradientUnits:"userSpaceOnUse"},[[(R-22)/(R+16),"#1f6fa8"],[1,"#5fb0e0"]]);
+const gKorst=grad("gc","radialGradient",{cx:CX,cy:CY,r:R+40,gradientUnits:"userSpaceOnUse"},[[(R-80)/(R+40),"#8f5138"],[(R-15)/(R+40),"#b96f4c"],[(R+16)/(R+40),"#cd8a62"],[1,"#d79a70"]]);
+const gLitho=grad("gl","radialGradient",{cx:CX,cy:CY,r:R,gradientUnits:"userSpaceOnUse"},[[(R-60)/R,"#c98f52"],[1,"#deb277"]]);
+const gLLSVP=grad("gv","radialGradient",{cx:P(0.12,RKERN)[0],cy:P(0.12,RKERN)[1],r:260,gradientUnits:"userSpaceOnUse"},[[0,"#c4503a"],[0.6,"#d4704f"],[1,"#dd8f63"]]);
 const gPluim=grad("gp","linearGradient",{x1:0,y1:1,x2:0,y2:0},[[0,"#d39a7e"],[1,"#e9c3a6"]]);
 el("filter",{id:"zacht"},defs).appendChild(Object.assign(document.createElementNS(NS,"feGaussianBlur"),{}));
 defs.lastChild.firstChild.setAttribute("stdDeviation","2.5");
@@ -113,12 +113,13 @@ const slabPunt=d=>P(slabT(d),R-1-SLABDIK/2-d);
 /* rand van de plaat langs een middellijn: h>0 is de bovenkant, h<0 de onderkant */
 const langs=(pts,h)=>pts.map(([x,y],i)=>{const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)];const l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return [x+(b[1]-a[1])/l*h,y-(b[0]-a[0])/l*h]});
 const pad=pts=>"M"+pts.map(p=>f(p[0])+" "+f(p[1])).join("L");
+const slabSchaduw=(g,pts)=>el("path",{d:strook(pts,SLABDIK/2,-SLABDIK/2),fill:"#c98f52",filter:"url(#schaduw)"},g);
 const strook=(pts,h1,h2)=>pad([...langs(pts,h1),...langs(pts,h2).reverse()])+"Z";
 const slabLijn=(d0,d1)=>{const u=[];for(let i=0;i<=60;i++)u.push(slabPunt(d0+(d1-d0)*Math.pow(i/60,d0?1:2)));return u};
 const plaatLinks=[];for(let i=0;i<60;i++)plaatLinks.push(P(T0+(BUIG-T0)*i/60,R-1-SLABDIK/2));
 const plaatHeel=[...plaatLinks,...slabLijn(0,168)];
-function tekenPlaat(g,pts){el("path",{d:strook(pts,SLABDIK/2,-SLABDIK/2),fill:gLitho,stroke:"var(--lithoRand)","stroke-width":1.5,"stroke-linejoin":"round"},g);
-  el("path",{d:strook(pts,SLABDIK/2,SLABDIK/2-KORSTDIK),fill:"#a9743f"},g)}
+function tekenPlaat(g,pts){slabSchaduw(g,pts);el("path",{d:strook(pts,SLABDIK/2,-SLABDIK/2),fill:gLitho,stroke:"var(--lithoRand)","stroke-width":1.5,"stroke-linejoin":"round"},g);
+  el("path",{d:strook(pts,SLABDIK/2,SLABDIK/2-KORSTDIK),fill:"#7d5c46"},g)}
 const slabBaan=[];for(let i=0;i<=14;i++)slabBaan.push(slabPunt(165*(i/14)*(i/14)));
 
 /* hoogteprofielen */
@@ -136,13 +137,18 @@ const onderKorst=t=>{const u=(t-TROG)/(CONT1-TROG);const k=R-46-30*gauss(t,TROG+
 const onderLithoCont=t=>{const u=(t-TROG)/(CONT1-TROG);return R-100+(onderOceaan(t)-(R-100))*glad(0.6,1,u)+(R-30-(R-100))*(1-glad(0,0.12,u))};
 
 const basis=el("g",{});
+{const f1=el("filter",{id:"schaduw",x:"-5%",y:"-20%",width:"110%",height:"160%"},defs);el("feDropShadow",{dx:0,dy:5,stdDeviation:5,"flood-color":"#7a4a1e","flood-opacity":.35},f1);
+ const f2=el("filter",{id:"gloed",x:"-40%",y:"-40%",width:"180%",height:"180%"},defs);el("feGaussianBlur",{stdDeviation:9},f2);}
+// wolken: rustig, alleen in de lege lucht
+{const w=el("g",{fill:"#fff",opacity:.75},basis);[[1360,205,1],[1490,325,.8],[95,215,.9],[560,190,.6]].forEach(([x,y,k])=>el("path",{d:"M0 0Q-34 0 -34 -20Q-34 -38 -14 -38Q-6 -62 20 -58Q44 -62 52 -40Q82 -42 82 -18Q82 0 58 0Z",transform:`translate(${x} ${y}) scale(${k})`},w))}
 function lijnLangs(t0,t1,fn,kleur="var(--lithoRand)",dik=1.5,op=1){let d="";const n=500;for(let i=0;i<=n;i++){const t=t0+(t1-t0)*i/n;const [x,y]=P(t,fn(t));d+=(i?"L":"M")+f(x)+" "+f(y)}return el("path",{d,stroke:kleur,"stroke-width":dik,fill:"none",opacity:op,"stroke-linejoin":"round"},basis)}
 el("circle",{cx:CX,cy:CY,r:R,fill:gMantel},basis);
-el("circle",{cx:CX,cy:CY,r:RKERN,fill:gKern},basis);
+{const g=grad("gg","radialGradient",{cx:CX,cy:CY,r:RKERN+90,gradientUnits:"userSpaceOnUse"},[[RKERN/(RKERN+90),"#ffb347",.75],[1,"#ffb347",0]]);el("circle",{cx:CX,cy:CY,r:RKERN+90,fill:g},basis)}
+el("circle",{cx:CX,cy:CY,r:RKERN,fill:gKern,stroke:"#fff0b0","stroke-width":3},basis);
 // oceanische lithosfeer rechts (rug, hotspot) en links (tot de trog)
-el("path",{d:band(CONT1-0.03,T1,topOceaan,onderOceaan),fill:gLitho},basis);
+el("path",{d:band(CONT1-0.03,T1,topOceaan,onderOceaan),fill:gLitho,filter:"url(#schaduw)"},basis);
 lijnLangs(CONT1-0.03,T1,onderOceaan);
-el("path",{d:band(CONT1-0.03,T1,topOceaan,t=>topOceaan(t)-KORSTDIK),fill:"#a9743f"},basis);
+el("path",{d:band(CONT1-0.03,T1,topOceaan,t=>topOceaan(t)-KORSTDIK),fill:"#7d5c46"},basis);
 // zee links, tot tegen het continent; de plaat wordt er later overheen getekend
 el("path",{d:band(T0,TROG+0.03,()=>ZEE,()=>R-20),fill:gZee},basis);
 // het continent ligt boven op de wegduikende plaat: alles onder de bovenkant van die plaat valt weg
@@ -156,18 +162,28 @@ el("path",{d:band(TROG+0.004,CONT1,topCont,onderKorst),fill:gKorst},CONT);
 CONT.appendChild(lijnLangs(TROG+0.004,CONT1,topCont,"#8f4a30"));CONT.appendChild(lijnLangs(TROG+0.01,CONT1-0.01,onderKorst,"#8f4a30",1,.5));
 for(let k=0;k<5;k++){const d=band(TROG+0.012+k*0.006,TROG+0.07+k*0.004,t=>onderKorst(t)+14+k*9+5*Math.sin((t-TROG)*260+k),t=>onderKorst(t)+14+k*9+5*Math.sin((t-TROG)*260+k),40).replace(/L[^L]*Z$/,"");
   el("path",{d:d.split("L").slice(0,41).join("L"),fill:"none",stroke:"#8f4a30","stroke-width":1.4,opacity:.55},CONT)}
+// groene bovenrand en besneeuwde toppen langs het gebergte
+{const G2=el("g",{},CONT);const piek=(t,h,b)=>{const [x,y]=P(t,topCont(t)-5),a=t*180/Math.PI;const g=el("g",{transform:`translate(${f(x)} ${f(y)}) rotate(${f(a)})`},G2);
+  el("path",{d:`M${-b} 0L${-b*.35} ${-h*.62}L0 ${-h}L${b*.42} ${-h*.55}L${b} 0Z`,fill:"#9c6a4e"},g);el("path",{d:`M0 ${-h}L${b*.42} ${-h*.55}L${b} 0H${b*.15}Z`,fill:"#7f5440"},g);
+  el("path",{d:`M0 ${-h}L${-b*.35} ${-h*.62}L${-b*.12} ${-h*.68}L${b*.04} ${-h*.56}L${b*.2} ${-h*.7}L${b*.42} ${-h*.55}Z`,fill:"#fff"},g)};
+ [[TROG+0.087,44,30],[TROG+0.125,30,26],[TROG+0.105,38,28],[TROG+0.15,18,22]].forEach(a=>piek(...a));
+ el("path",{d:band(TROG+0.075,CONT1-0.035,topCont,t=>topCont(t)-6),fill:"#7fae62"},CONT);
+ // bomen
+ [0.19,0.2,0.215,0.235,0.243,0.26].forEach((d,i)=>{const t=TROG+d,[x,y]=P(t,topCont(t)-2);const g=el("g",{transform:`translate(${f(x)} ${f(y)}) rotate(${f(t*180/Math.PI)}) scale(${i%2?.85:1})`},CONT);el("path",{d:"M-1.5 0V-7H1.5V0Z",fill:"#6d4b33"},g);el("path",{d:"M-8 -5L0 -26L8 -5Z",fill:i%2?"#4f8a4b":"#5f9b56"},g)});}
 // wegduikende plaat tot de discontinuïteit
 tekenPlaat(basis,plaatHeel);
 // zee boven de oceaanbodem
 el("path",{d:band(CONT1-0.03,T1,()=>ZEE,t=>Math.min(ZEE,topOceaan(t))),fill:gZee},basis);
-// stratovulkaan op het continent: donkere kegel met rookpluim
-el("path",{d:band(VULKAAN-0.024,VULKAAN+0.024,topCont,t=>Math.min(topCont(t),R+14+26*gauss(t,TROG+0.05,0.035)+3)),fill:"#8f4630"},basis);
-{const [x,y]=P(VULKAAN,topCont(VULKAAN)),a=VULKAAN*180/Math.PI;const rook=el("g",{transform:`translate(${f(x)} ${f(y)}) rotate(${f(a)})`},basis);
- [[4,-14,8],[14,-28,11],[26,-44,14],[42,-58,17]].forEach(([cx,cy,r],i)=>el("circle",{cx,cy,r,fill:"#9aa3ad",opacity:.55-i*.09},rook));}
+// stratovulkaan op het continent: gelaagde kegel met krater en rookpluim
+{const [x,y]=P(VULKAAN,R+34),a=VULKAAN*180/Math.PI,v=el("g",{transform:`translate(${f(x)} ${f(y)}) rotate(${f(a*.45)})`},basis);
+ el("path",{d:"M-38 12Q-18 -8 -9 -50H9Q24 -8 58 10Z",fill:"#7a4a38"},v);el("path",{d:"M2 -50H9Q24 -8 58 10L20 12Q10 -20 2 -50Z",fill:"#5f382b"},v);
+ el("path",{d:"M-15 -34Q0 -28 16 -34M-24 -16Q0 -8 27 -17M-29 0Q0 9 42 -1",stroke:"#a8745a","stroke-width":2.5,fill:"none",opacity:.8},v);
+ el("path",{d:"M-9 -50Q0 -44 9 -50L6 -40Q3 -30 5 -20Q0 -30 -2 -38Z",fill:"#ff6a2b"},v);el("ellipse",{cx:0,cy:-50,rx:9,ry:3,fill:"#ffc14d"},v);
+ const rook=el("g",{class:"rook"},v);[[2,-64,9],[12,-80,13],[4,-92,13],[24,-100,16],[14,-114,15],[38,-118,15]].forEach(([cx,cy,r],i)=>el("circle",{cx,cy,r,fill:i%2?"#b9c1ca":"#d3d9df",opacity:.95-i*.1},rook));}
 // hotspot: actief vulkaaneiland en steeds oudere, weggezakte eilanden (de plaat schuift naar rechts)
-el("path",{d:band(HOT-0.03,HOT+0.14,topOceaanMet,t=>topOceaan(t)-1),fill:"#9a6a4c"},basis);
-{const [x,y]=P(HOT+0.008,topOceaanMet(HOT+0.008)),a=(HOT+0.008)*180/Math.PI;el("path",{d:"M0 2C-2 10 -4 22 -2 34",stroke:"#e0503a","stroke-width":4,fill:"none","stroke-linecap":"round",transform:`translate(${f(x)} ${f(y)}) rotate(${f(a)})`},basis);}
-lijnLangs(CONT1,T1,topOceaanMet,"#6e4a32",1.2,.8);
+el("path",{d:band(HOT-0.03,HOT+0.14,topOceaanMet,t=>topOceaan(t)-1),fill:"#6b4a3a"},basis);
+{const [x,y]=P(HOT+0.008,topOceaanMet(HOT+0.008)),a=(HOT+0.008)*180/Math.PI;el("path",{d:"M0 2C-2 10 -4 22 -2 34",stroke:"#ff6a2b","stroke-width":5,fill:"none","stroke-linecap":"round",transform:`translate(${f(x)} ${f(y)}) rotate(${f(a)})`},basis);}
+
 // zee nog eens half doorzichtig over de oceaanbodem, zodat weggezakte eilanden onder water liggen
 el("path",{d:band(CONT1+0.005,T1,()=>ZEE,t=>Math.min(ZEE,topOceaanMet(t))),fill:"#7fb9e2",opacity:.35},basis);
 
@@ -192,7 +208,7 @@ const L2=laag("rug");
 /* ---------- 3. subductiezone ---------- */
 const L3=laag("subductie");
 {let [x,y]=P(TROG,R+8);tekst(L3,"trog",x-58,y-10,{maat:22});lijn(L3,x-34,y-8,x-4,y+4);
- [x,y]=P(TROG+0.045,R+60);tekst(L3,"stratovulkaan",x-34,y-46,{anker:"end",maat:22});
+ [x,y]=P(TROG+0.045,R+60);tekst(L3,"stratovulkaan",x-44,y-62,{anker:"end",maat:22});
  [x,y]=P(TROG-0.012,R-70);tekst(L1,"subductie-\nzone",x-20,y,{klas:"schuin",maat:23});
  [x,y]=P(TROG+0.13,R-190);tekst(L3,"slab pull",x-10,y+30,{klas:"vet",maat:22});
  // magma dat opstijgt uit de wegduikende plaat naar de vulkaan
@@ -205,10 +221,11 @@ const llsvpH=t=>118*gauss(t,0.17,0.11)+46*gauss(t,0.33,0.13)*(1-glad(0.5,0.62,t)
 const BRON=[0.17,RKERN+60];
 {const pts=[[HOT-0.005,R-LITHO-6],[HOT-0.03,R-200],[0.25,R-420],[0.19,R-600],BRON];
  const q=pts.map(([t,r])=>P(t,r));let d=`M${f(q[0][0])} ${f(q[0][1])}`;for(let i=1;i<q.length;i++){const m=[(q[i-1][0]+q[i][0])/2,(q[i-1][1]+q[i][1])/2];d+=`Q${f(q[i-1][0])} ${f(q[i-1][1])} ${f(m[0])} ${f(m[1])}`}d+=`L${f(q.at(-1)[0])} ${f(q.at(-1)[1])}`;
- el("path",{d,stroke:"var(--pluim)","stroke-width":30,fill:"none","stroke-linecap":"round",opacity:.95},L4);
+ el("path",{d,stroke:"#ffb07a","stroke-width":44,fill:"none",filter:"url(#gloed)",opacity:.8},L4);
+ el("path",{d,stroke:"var(--pluim)","stroke-width":30,fill:"none","stroke-linecap":"round"},L4);el("path",{d,stroke:"#ef9468","stroke-width":12,fill:"none",filter:"url(#gloed)"},L4);
  // voet van de pluim: loopt breed uit op de kern-mantelgrens
  {const u=[],w=[];for(let i=0;i<=20;i++){const h=i/20,r=RKERN+20+118*h,b=0.017+0.13*Math.pow(1-h,2.2),m=0.17+0.012*h;u.push(P(m-b,r));w.push(P(m+b,r))}
-  el("path",{d:pad([...u,...w.reverse()])+"Z",fill:"var(--pluim)",opacity:.95},L4)}
+  el("path",{d:pad([...u,...w.reverse()])+"Z",fill:"var(--pluim)"},L4)}
  const [hx,hy]=P(HOT-0.01,R-LITHO-28);el("ellipse",{cx:hx,cy:hy,rx:70,ry:30,fill:"var(--pluim)",transform:`rotate(${f(HOT*180/Math.PI)} ${f(hx)} ${f(hy)})`},L4);
  {const [x,y]=P(HOT,R+8);tekst(L1,"hotspot",x-30,y-82,{klas:"schuin",maat:24});lijn(L1,x-20,y-72,x-4,y-40);}
  tekst(L4,"mantelpluim",hx-20,hy+70,{maat:22});
@@ -221,7 +238,7 @@ el("path",{d:boog(T0,T1,R660),stroke:"#9c4652","stroke-width":3,"stroke-dasharra
 {// LLSVP: grote, lage, warme gebieden op de kern-mantelgrens
  const pts=[];const n=80;const a0=-0.1,a1=0.62;for(let i=0;i<=n;i++){const t=a0+(a1-a0)*i/n;const h=llsvpH(t);pts.push(P(t,RKERN+h))}
  const onder=[];for(let i=n;i>=0;i--){onder.push(P(a0+(a1-a0)*i/n,RKERN-2))}
- el("path",{d:"M"+pts.map(p=>f(p[0])+" "+f(p[1])).join("L")+"L"+onder.map(p=>f(p[0])+" "+f(p[1])).join("L")+"Z",fill:gLLSVP,opacity:.95},L5);
+ el("path",{d:"M"+pts.map(p=>f(p[0])+" "+f(p[1])).join("L")+"L"+onder.map(p=>f(p[0])+" "+f(p[1])).join("L")+"Z",fill:"#ffb07a",filter:"url(#gloed)",opacity:.7},L5);el("path",{d:"M"+pts.map(p=>f(p[0])+" "+f(p[1])).join("L")+"L"+onder.map(p=>f(p[0])+" "+f(p[1])).join("L")+"Z",fill:gLLSVP},L5);
  const [x,y]=P(0.17,RKERN+66);tekst(L5,"LLSVP",x,y-8,{maat:30});tekst(L5,"groot, warm gebied\nonder in de mantel",x,y+22,{maat:19});
  // de plaat zakt in brokken door tot op de kern
  [[182,300],[318,440],[458,580],[596,676]].forEach(([d0,d1])=>tekenPlaat(L5,slabLijn(d0,d1)));
