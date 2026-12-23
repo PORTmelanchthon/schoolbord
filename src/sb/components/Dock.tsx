@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, LayoutGrid, WandSparkles, PenTool, Plus, Search, GripVertical, GripHorizontal, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, LayoutGrid, WandSparkles, PenTool, Plus, GripVertical, X } from "lucide-react";
 import { BALK_KEY, useActiveTab, useBoard } from "../store";
 import { HEADER_H, MOBILE_BP } from "../geometry";
 import { uiZoom, viewH, viewW } from "../uiscale";
-import { CATEGORIEEN, WIDGET_LIST, type Categorie } from "../registry";
+import { WIDGET_LIST } from "../registry";
+import { telGebruik } from "../widgetmenu";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Indelingen, startRangschikken } from "./Indelingen";
 import type { Tab } from "../types";
+import { WidgetMenu } from "./WidgetMenu";
 import { useFloatingPosition } from "./useFloatingPosition";
 
 export function Dock() {
@@ -17,8 +19,6 @@ export function Dock() {
   const collapsed = useBoard((s) => s.dockCollapsed);
   const { setUI, addWidget } = useBoard.getState();
   const [menu, setMenu] = useState(false);
-  const [cat, setCat] = useState<Categorie | "alles">("alles");
-  const [zoek, setZoek] = useState("");
   // Zolang de keuzebalk open is: het bord van vóór Rangschikken.
   const [indeling, setIndeling] = useState<Tab | null>(null);
   const sluitIndeling = useCallback(() => setIndeling(null), []);
@@ -46,6 +46,7 @@ export function Dock() {
     const d = WIDGET_LIST.find((x) => x.type === type);
     if (!d) return;
     addWidget(type, d.size, d.defaults(), d.min);
+    telGebruik(type);
     setMenu(false);
     const nieuw = useBoard.getState().tabs.find((t) => t.id === useBoard.getState().activeTabId)?.widgets.at(-1);
     if (nieuw) requestAnimationFrame(() => {
@@ -78,8 +79,7 @@ export function Dock() {
   const rangschikken = () => { setMenu(false); setIndeling(startRangschikken()); };
   const kiezer = indeling && !smal && !drawing && <Indelingen oud={indeling} onClose={sluitIndeling} />;
 
-  const picker = menu && createPortal(
-        <WidgetPicker menuRef={menuRef} onClose={() => setMenu(false)}>{pickerInhoud()}</WidgetPicker>, document.body);
+  const picker = menu && createPortal(<WidgetMenu menuRef={menuRef} counts={counts} add={add} onClose={() => setMenu(false)} />, document.body);
 
   if (zweef) {
     return (
@@ -117,49 +117,6 @@ export function Dock() {
       </Button>
     );
   }
-
-  function pickerInhoud() {
-    return (<>
-          <div className="sticky -top-3 z-10 -mx-4 -mt-3 mb-3 space-y-2 bg-popover px-4 pb-2 pt-3">
-            <label className="relative block">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <input value={zoek} onChange={(e) => setZoek(e.target.value)} placeholder="Zoek een widget" aria-label="Zoek widget"
-                className="sb-selectable w-full rounded-xl border-0 bg-muted py-2.5 pl-9 pr-3 text-base outline-none sm:text-sm focus:ring-2 focus:ring-ring" />
-            </label>
-            <div className="sb-picker-filters flex flex-wrap gap-1" role="tablist" aria-label="Categorie">
-              {([{ id: "alles", naam: "Alles" }, ...CATEGORIEEN] as const).map((c) => (
-                <button key={c.id} role="tab" aria-selected={cat === c.id} onClick={() => setCat(c.id)}
-                  className={cn("shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-sm font-medium transition", cat === c.id ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>{c.naam}</button>
-              ))}
-            </div>
-          </div>
-          {CATEGORIEEN.filter((c) => cat === "alles" || cat === c.id).map((c) => {
-            const items = WIDGET_LIST.filter((d) => !d.verborgen && d.categorie === c.id && d.naam.toLowerCase().includes(zoek.trim().toLowerCase()));
-            if (!items.length) return null;
-            return (
-          <section key={c.id} className="mb-4 last:mb-0">
-          {cat === "alles" && <h3 className="mb-1.5 px-1 text-xs font-medium text-muted-foreground">{c.naam}</h3>}
-          <div className="sb-widget-menu-grid grid grid-cols-3 gap-1 sm:grid-cols-5">
-            {items.map((d) => {
-              const n = counts[d.type] ?? 0;
-              return (
-                <button key={d.type} onClick={() => add(d.type)} title={n > 0 ? `${d.naam} toevoegen (${n}x open)` : `${d.naam} toevoegen`}
-                  className="sb-picker-tile group relative flex min-w-0 flex-col items-center gap-1.5 rounded-xl px-1 py-2.5 text-center transition hover:bg-muted active:scale-[.97]">
-                  <span className="relative flex h-12 w-12 items-center justify-center rounded-2xl transition group-hover:scale-105" style={{ background: `color-mix(in oklab, ${d.kleur} 13%, var(--card))`, color: d.kleur }}>
-                    <d.icoon className="h-6 w-6" />
-                    {n > 0 && <span aria-label={`${n}x open`} className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-popover bg-foreground px-1 text-[10px] font-semibold text-background">{n}</span>}
-                  </span>
-                  <span className="w-full truncate text-[13px] font-medium leading-tight text-foreground">{d.naam}</span>
-                </button>
-              );
-            })}
-          </div>
-          </section>
-            );
-          })}
-        </>);
-  }
-
 
   if (opzij) {
     const Inklap = opzij === "links" ? ChevronLeft : ChevronRight;
@@ -202,26 +159,6 @@ export function Dock() {
       {picker}
     </>
   );
-}
-
-function WidgetPicker({ children, menuRef, onClose }: { children: React.ReactNode; menuRef: React.RefObject<HTMLDivElement | null>; onClose: () => void }) {
-  const floating = useFloatingPosition();
-  const [vaag, setVaag] = useState(false);
-  const tik = useRef(Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setVaag(Date.now() - tik.current > 10000 && !!document.querySelector("[data-sb-groot]")), 500);
-    return () => clearInterval(id);
-  }, []);
-  const wakker = () => { tik.current = Date.now(); setVaag(false); };
-  return <div ref={(node) => { floating.ref.current = node; menuRef.current = node; }} onPointerMove={wakker} onPointerDown={wakker} onWheel={wakker} onKeyDown={wakker}
-    className={cn("sb-tool-panel fixed left-1/2 z-[70] transition-[opacity,background-color] duration-500 flex w-[min((94vw/var(--sb-zoom,1)),920px)] max-h-[min((70vh/var(--sb-zoom,1)),calc((100dvh/var(--sb-zoom,1))-24px))] -translate-x-1/2 flex-col overflow-hidden rounded-2xl border bg-popover text-popover-foreground shadow-2xl", vaag && "opacity-40 !bg-popover/60 backdrop-blur-md")} data-vaag={vaag || undefined}
-    style={{ bottom: "calc(env(safe-area-inset-bottom) + 84px)", ...floating.style }}>
-    <div className="flex shrink-0 items-center justify-between border-b px-2 py-1">
-      <Button variant="ghost" className="h-11 gap-2 touch-none cursor-grab text-muted-foreground" aria-label="Widgetmenu verplaatsen" {...floating.handle}><GripVertical className="h-5 w-5" /><span className="text-sm font-semibold text-foreground">Widgets</span></Button>
-      <Button variant="ghost" size="icon" className="h-11 w-11" aria-label="Widgetmenu sluiten" onClick={onClose}><X className="h-5 w-5" /></Button>
-    </div>
-    <div className="sb-tool-scroll min-h-0 overflow-y-auto p-3 pr-4">{children}</div>
-  </div>;
 }
 
 import { forwardRef } from "react";
