@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Indelingen, startRangschikken } from "./Indelingen";
 import type { Tab } from "../types";
+import { MenuProto, protoMenu } from "./MenuProto";
 import { useFloatingPosition } from "./useFloatingPosition";
 
 export function Dock() {
@@ -79,7 +80,7 @@ export function Dock() {
   const kiezer = indeling && !smal && !drawing && <Indelingen oud={indeling} onClose={sluitIndeling} />;
 
   const picker = menu && createPortal(
-        <WidgetPicker menuRef={menuRef} onClose={() => setMenu(false)}>{pickerInhoud()}</WidgetPicker>, document.body);
+        protoMenu() ? <MenuProto soort={protoMenu()!} add={add} counts={counts} menuRef={menuRef} onClose={() => setMenu(false)} /> : <WidgetPicker menuRef={menuRef} onClose={() => setMenu(false)}>{pickerInhoud()}</WidgetPicker>, document.body);
 
   if (zweef) {
     return (
