@@ -196,62 +196,6 @@ export function Notities({ data, update }: WidgetProps) {
   );
 }
 
-/* ---------------- Stoplicht ---------------- */
-const LIGHTS = [
-  { key: "rood", cls: "sb-light-rood" },
-  { key: "oranje", cls: "sb-light-oranje" },
-  { key: "groen", cls: "sb-light-groen" },
-] as const;
-const LAMP_SVG = {
-  rood: { on: "#F0453A", off: "#3A2A30" },
-  oranje: { on: "#F5A623", off: "#3A3428" },
-  groen: { on: "#2DBE6C", off: "#263A30" },
-} as const;
-export function Stoplicht({ data, update }: WidgetProps) {
-  const labels = { rood: "Stil werken", oranje: "Fluisteren", groen: "Overleggen", ...data.labels };
-  const active: "rood" | "oranje" | "groen" = data.active ?? "rood";
-  const keys = ["rood", "oranje", "groen"] as const;
-  return (
-    <div className="flex h-full min-h-0 w-full flex-col items-center justify-center gap-2 p-2">
-      <svg viewBox="0 0 160 400" preserveAspectRatio="xMidYMid meet" className="min-h-0 w-full flex-1" role="group" aria-label="Stoplicht">
-        <defs>
-          <filter id="sbGlow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="9" /></filter>
-        </defs>
-        {/* Strak, vlak stoplicht: één afgeronde behuizing, drie lampen. */}
-        <rect x="22" y="6" width="116" height="388" rx="58" fill="#1E2530" />
-        {keys.map((k, i) => {
-          const cy = 70 + i * 130; const on = active === k; const c = LAMP_SVG[k];
-          return (
-            <g key={k} role="button" tabIndex={0} aria-label={labels[k]} aria-pressed={on} style={{ cursor: "pointer" }}
-              onClick={() => update({ active: k })} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") update({ active: k }); }}>
-              {on && <circle cx="80" cy={cy} r="46" fill={c.on} filter="url(#sbGlow)" opacity=".7" />}
-              <circle cx="80" cy={cy} r="42" fill={on ? c.on : c.off} />
-              {on && <circle cx="66" cy={cy - 14} r="10" fill="#fff" opacity=".25" />}
-            </g>
-          );
-        })}
-      </svg>
-      <div className="sb-traffic-status shrink-0 text-center font-bold text-foreground" aria-live="polite">{labels[active]}</div>
-    </div>
-  );
-}
-export function StoplichtSettings({ data, update }: WidgetProps) {
-  return (
-    <InstelGroep titel="Tekst bij elke lamp">
-      {LIGHTS.map((l) => (
-        <label key={l.key} className="flex items-center gap-2 text-sm">
-          <span className={cn("h-5 w-5 shrink-0 rounded-full", l.cls)} />
-          <input
-            className="sb-selectable h-11 w-full rounded-lg border bg-background px-3"
-            value={data.labels[l.key]}
-            onChange={(e) => update({ labels: { ...data.labels, [l.key]: e.target.value } })}
-          />
-        </label>
-      ))}
-    </InstelGroep>
-  );
-}
-
 /* ---------------- Klok (zonder venster) ---------------- */
 export const KLOK_STIJLEN = [["school", "Schoolklok"], ["leren", "Klokkijken"], ["romeins", "Romeins"], ["krijt", "Krijt"], ["modern", "Modern"], ["digitaal", "Digitaal"]] as const;
 export const KLOK_ONDERSCHRIFT = [["geen", "Niets"], ["digitaal", "Digitale tijd"], ["woorden", "In woorden"], ["datum", "Datum"]] as const;

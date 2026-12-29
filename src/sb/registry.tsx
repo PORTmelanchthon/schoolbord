@@ -4,7 +4,7 @@ import {
   QrCode, CalendarClock, ClipboardList, Presentation, PlayCircle, Volume2, Gauge, UsersRound, Megaphone, Cake, SpellCheck, Newspaper, ScrollText, Trophy, Globe2, Map, MapPin, Image as ImageIcon, Box, Atom, FlaskConical, Landmark, PersonStanding, GraduationCap, Music, type LucideIcon,
 } from "lucide-react";
 import type { Widget } from "./types";
-import { Timer, TimerSettings, Notities, StoplichtSettings, Klok, KlokSettings, Stopwatch, StopwatchSettings, Tijd, TijdSettings } from "./widgets/basic";
+import { Timer, TimerSettings, Notities, Klok, KlokSettings, Stopwatch, StopwatchSettings, Tijd, TijdSettings } from "./widgets/basic";
 import { QrWidget, Media } from "./widgets/tools";
 import { Dobbelstenen, DobbelSettings } from "./widgets/dobbelstenen";
 import { Rekenmachine } from "./widgets/rekenmachine";
@@ -13,11 +13,12 @@ import { initialLessonRows, nextQuarter } from "./lesson";
 import { Geluiden } from "./widgets/sounds";
 import { Geluidsmeter } from "./widgets/meter";
 import { Groepjesmaker } from "./widgets/groups";
-import { Werkhouding, Verjaardag } from "./widgets/fun";
+import { Verjaardag } from "./widgets/fun";
 import { Galgje } from "./widgets/galgje";
 import { Raadspel, raadspelDefaults } from "./widgets/raadspel";
 import { Nieuws } from "./widgets/nieuws";
-import { Leerlingen, WerkhoudingStoplicht } from "./widgets/samen";
+import { Leerlingen } from "./widgets/samen";
+import { Stoplicht, StoplichtSettings, Werkhouding } from "./widgets/stoplicht";
 import { Klasregels } from "./widgets/klasregels";
 import { Score } from "./widgets/score";
 import { Woordwolk } from "./widgets/woordwolk";
@@ -88,8 +89,8 @@ const defs: WidgetDef[] = [
     defaults: () => ({ remaining: 300000, endAt: null, running: false, laatst: 300000, done: false }) },
   { type: "notities", zoek: "notitie briefje", categorie: "bord", naam: "Tekst", icoon: StickyNote, kleur: "#E5B800", size: { w: 320, h: 260 }, min: { w: 200, h: 160 }, component: Notities,
     defaults: () => ({ text: "", color: "geel", fontSize: 24 }) },
-  { type: "stoplicht", zoek: "werkhouding stil stilte fluisteren overleggen", krimpt: true, categorie: "klas", naam: "Stoplicht", icoon: TrafficCone, kleur: "#E5484D", size: { w: 620, h: 440 }, min: { w: 280, h: 300 }, component: WerkhoudingStoplicht, settings: StoplichtSettings,
-    defaults: () => ({ active: null, labels: { rood: "Stilwerken", oranje: "Fluisteren", groen: "Vrij overleg" } }) },
+  { type: "stoplicht", zoek: "werkhouding stil stilte fluisteren overleggen", categorie: "klas", naam: "Stoplicht", icoon: TrafficCone, kleur: "#E5484D", size: { w: 620, h: 440 }, min: { w: 280, h: 300 }, component: Stoplicht, settings: StoplichtSettings,
+    defaults: () => ({ active: null, labels: {} }) },
   { type: "klok", categorie: "tijd", naam: "Klok", icoon: Clock, kleur: "#00447C", size: { w: 300, h: 300 }, min: { w: 140, h: 140 }, component: Klok, settings: KlokSettings, zonderVenster: true,
     defaults: () => ({ stijl: "school", onder: "geen", seconden: true }) },
   { type: "stopwatch", categorie: "tijd", naam: "Stopwatch", icoon: Watch, kleur: "#0EA5A4", size: { w: 360, h: 320 }, min: { w: 300, h: 200 }, component: Stopwatch, settings: StopwatchSettings, verborgen: true,

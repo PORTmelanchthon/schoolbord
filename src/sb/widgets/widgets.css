@@ -210,3 +210,34 @@
   .nk-rol { animation-duration: .01s; }
   .nk-gekozen .nk-naam, .sc-getal, .nk-snippers i { animation: none; }
 }
+
+/* ---------- Stoplicht ---------- */
+.sb-widget-body:has(.sl) { overflow: hidden; scrollbar-gutter: auto; }
+/* --d is de middellijn van een lamp, de kast volgt daaruit. Breed venster: licht links, tekst rechts. */
+.sl { height: 100%; display: flex; align-items: center; justify-content: center; gap: clamp(14px, 5cqw, 72px); padding: clamp(8px, 3cqmin, 32px) clamp(12px, 4cqw, 56px);
+  --d: min((100cqh - 2 * clamp(8px, 3cqmin, 32px)) / 3.5, 23cqw, 320px); --ruimte: calc(92cqw - 24px - var(--d) * 1.26 - clamp(14px, 5cqw, 72px)); }
+.sl-kast { flex-shrink: 0; display: flex; flex-direction: column; gap: calc(var(--d) * .07); padding: calc(var(--d) * .13); border-radius: calc(var(--d) * .3);
+  background: linear-gradient(100deg, #3b424d, #272d36 45%, #1e232b); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .08), 0 calc(var(--d) * .06) calc(var(--d) * .2) rgb(20 30 50 / .2); }
+.sb-widget-body.sb-widget-body .sl-lamp { position: relative; width: var(--d); height: var(--d); min-width: 0; min-height: 0; padding: 0; border-radius: 50%; }
+.sl-lamp svg { display: block; width: 100%; height: 100%; position: relative; }
+.sl-lamp::before { content: ""; position: absolute; inset: 8%; border-radius: 50%; background: var(--lamp); filter: blur(calc(var(--d) * .13)); opacity: 0; transition: opacity .25s; }
+.sl-lamp[aria-pressed=true]::before { opacity: .55; }
+.sl-lamp:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+.sl-tekst { min-width: 0; flex: 0 1 auto; display: flex; flex-direction: column; align-items: flex-start; gap: clamp(8px, 4cqh, 36px); }
+.sl-label { font-weight: 650; line-height: 1.08; letter-spacing: -.02em; overflow-wrap: anywhere; text-wrap: balance; transition: color .25s; font-size: clamp(20px, min(var(--ruimte) / var(--len) / .6, 22cqh), 220px); }
+.sl-sub { margin-top: .4em; line-height: 1.3; color: var(--muted-foreground); text-wrap: balance; font-size: clamp(15px, min(5.6cqh, var(--ruimte) / 15), 52px); }
+.sb-widget-body.sb-widget-body .sl-klas { min-height: 44px; padding: .3em 1.1em; border-radius: 999px; font-weight: 600; background: var(--muted); color: var(--muted-foreground); font-size: clamp(14px, min(4cqh, 4cqw), 32px); }
+.sb-widget-body.sb-widget-body .sl-klas[aria-pressed=true] { background: var(--primary); color: var(--primary-foreground); }
+@container sbw (max-height: 215px) { .sl-sub { display: none; } }
+/* Smal en hoog: licht boven, tekst eronder. */
+@container sbw (max-aspect-ratio: 9/10) {
+  .sl { flex-direction: column; --d: min(17cqh, 40cqw, 320px); --ruimte: calc(92cqw - 24px); gap: clamp(10px, 3.5cqh, 48px); }
+  .sl-tekst { align-items: center; text-align: center; }
+  .sl-label { font-size: clamp(20px, min(var(--ruimte) / var(--len) / .6, 10cqh), 160px); }
+}
+.sl-licht { --d: min((100cqh - 2 * clamp(8px, 3cqmin, 32px)) / 3.5, 70cqw, 480px); }
+/* Tekst groot: het licht wordt een kleine liggende bediening. */
+.sl-kaart { flex-direction: column-reverse; gap: clamp(8px, 5cqh, 56px); --d: min(clamp(44px, 14cqh, 110px), 26cqw); --ruimte: calc(92cqw - 24px); }
+.sl-kaart .sl-kast { flex-direction: row; }
+.sl-kaart .sl-tekst { align-items: center; text-align: center; gap: clamp(6px, 3cqh, 28px); }
+.sl-kaart .sl-label { font-size: clamp(20px, min(var(--ruimte) / var(--len) / .6, 24cqh), 300px); }

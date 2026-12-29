@@ -177,11 +177,6 @@
 .sb-note-blauw { background-color: oklch(0.92 0.05 240); }
 .sb-note-magenta { background-color: oklch(0.92 0.06 355); }
 
-/* Stoplicht */
-.sb-light-rood { background-color: oklch(0.62 0.23 27); }
-.sb-light-oranje { background-color: oklch(0.78 0.17 65); }
-.sb-light-groen { background-color: oklch(0.72 0.2 145); }
-.sb-light-on { box-shadow: 0 0 24px 4px currentColor, inset 0 -6px 12px oklch(0 0 0 / 0.2); color: oklch(1 0 0 / 0.6); }
 
 
 /* Krijtbord-widget */
@@ -193,10 +188,6 @@
 @keyframes sb-shake { 0% { transform: rotate(0) } 25% { transform: rotate(-12deg) scale(0.95) } 50% { transform: rotate(10deg) } 75% { transform: rotate(-6deg) scale(1.05) } 100% { transform: rotate(0) } }
 .sb-shake { animation: sb-shake 0.2s linear infinite; }
 
-/* Stoplicht-behuizing */
-.sb-traffic { background: linear-gradient(160deg, oklch(0.32 0.02 255), oklch(0.2 0.02 255)); box-shadow: inset 0 2px 0 oklch(1 0 0 / 0.12), 0 10px 24px oklch(0 0 0 / 0.25); }
-.sb-lamp { box-shadow: inset 0 -6px 10px oklch(0 0 0 / 0.35), inset 0 4px 6px oklch(1 0 0 / 0.25), 0 0 0 4px oklch(0.15 0.02 255); }
-.sb-lamp.sb-light-on { box-shadow: 0 0 36px 10px currentColor, inset 0 4px 8px oklch(1 0 0 / 0.5), 0 0 0 4px oklch(0.15 0.02 255); }
 @keyframes sb-pop { 0% { transform: scale(0.6); opacity: 0 } 70% { transform: scale(1.12) } 100% { transform: scale(1); opacity: 1 } }
 .sb-pop { animation: sb-pop 0.45s cubic-bezier(.2,.9,.3,1.3); }
 
@@ -231,18 +222,6 @@
 @media (max-width: 640px) { input, textarea, select { font-size: 16px !important; } }
 
 /* Digibord: vaste verhoudingen, inhoud groeit binnen de beschikbare ruimte. */
-.sb-traffic-layout { height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto; padding: 12px; gap: 10px; }
-.sb-traffic-stage { min-height: 0; display: flex; align-items: center; justify-content: center; container-type: size; }
-.sb-traffic-fit { height: min(94cqh, 260cqw); aspect-ratio: 1 / 2.8; display: grid; grid-template-rows: repeat(3, minmax(0,1fr)); gap: 4%; padding: 11% 11%; border-radius: 9999px; }
-.sb-traffic-lamp { height: 100%; width: 100%; min-height: 0; aspect-ratio: 1; padding: 0; border-radius: 50%; transition: opacity .2s, filter .2s; }
-.sb-traffic-lamp:hover { background-color: var(--lamp-color); filter: brightness(1.08); }
-.sb-light-rood { --lamp-color: var(--traffic-red); background-color: var(--lamp-color); }
-.sb-light-oranje { --lamp-color: var(--traffic-amber); background-color: var(--lamp-color); }
-.sb-light-groen { --lamp-color: var(--traffic-green); background-color: var(--lamp-color); }
-.sb-lamp-off { opacity: .26; filter: saturate(.65); }
-.sb-lamp.sb-light-on { box-shadow: 0 0 18px color-mix(in oklab, var(--lamp-color) 65%, transparent), inset 0 4px 8px var(--traffic-glint), 0 0 0 3px var(--traffic-dark); }
-.sb-lamp-mark { color: var(--primary-foreground); font-size: 20px; opacity: .65; }
-.sb-traffic-status { font-size: clamp(16px, min(6cqw,6cqh),48px); line-height: 1.2; text-align: center; overflow-wrap: anywhere; min-height: 1.2em; }
 .sb-lesson-now { padding: 16px; text-align: center; }
 .sb-lesson-title { font-size: clamp(20px, min(5cqw,5cqh),48px); font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
 .sb-lesson-count { margin-top: 8px; font-size: clamp(40px,min(13cqw,12cqh),110px); line-height: 1; font-weight: 700; }
@@ -251,10 +230,6 @@
 .sb-score-winner { max-width: 100%; font-size: clamp(24px,8cqmin,70px); overflow-wrap: anywhere; }
 .sb-trophy { width: min(30cqw,26cqh); height: min(30cqw,26cqh); }
 @media (prefers-reduced-motion: reduce) { .sb-confetti, .sb-pop { animation: none; } }
-/* Stoplicht altijd als verticale zuil links, werkhouding rechts ernaast — nooit gestapeld. */
-.sb-wh-samen { height: 100%; display: grid; grid-template-columns: minmax(90px, 1fr) minmax(0, 3fr); grid-template-rows: minmax(0, 1fr); }
-.sb-wh-licht, .sb-wh-kaart { min-width: 0; min-height: 0; container-type: size; }
-.sb-wh-samen:not(.\!grid-cols-1) .sb-wh-licht .sb-traffic-status { display: none; }
 
 .sb-today { container-type: size; }
 .sb-today-date { font-size: clamp(16px, 3cqw, 28px); }
@@ -321,7 +296,7 @@ html {font-size:16px;letter-spacing:0}
 @media(prefers-reduced-motion:reduce){.ak-current,.ak-convection,.sb-nieuw,.sb-pop,.sb-float,.sb-confetti{animation:none!important}}
 .sb-widget-body {font-size:clamp(14px,2cqi,28px)}
 .sb-widget-body :is(.text-xs,.text-sm,.text-base) {font-size:clamp(14px,2cqi,26px)}
-.sb-widget-body button:not(.sb-traffic-lamp):not(.sb-wh-knop) {font-size:clamp(14px,min(2cqi,3cqh),26px)}
+.sb-widget-body button {font-size:clamp(14px,min(2cqi,3cqh),26px)}
 .sb-widget-body input,.sb-widget-body textarea {font-size:clamp(16px,2cqi,28px)}
 .sb-widget-body .sb-vj-naam {font-size:clamp(1.6rem,min(10cqi,15cqh),9rem) !important} /* ook boven de 16px-regel voor telefoons */
 .ak-widget>p{font-size:12px}
@@ -472,8 +447,6 @@ body:has(.sb-wolk-join) #lovable-badge { display:none !important; }
 
 .sb-tegel { background: color-mix(in oklab, var(--tegel) 13%, var(--card)); color: color-mix(in oklab, var(--tegel) 80%, black); border-color: transparent; }
 .sb-tegel:hover:not(:disabled) { background: color-mix(in oklab, var(--tegel) 20%, var(--card)); filter: none; }
-/* Werkhouding: in een lage widget eerst de ondertitel laten vallen, knoppen blijven zichtbaar. */
-@container (max-height: 260px) { .sb-wh-sub { display: none; } }
 /* Kopregel zonder balk: losse, rustige "chips" boven het bord. */
 .sb-chip { background: var(--card); border-radius: 0.875rem; box-shadow: 0 1px 2px oklch(0.25 0.04 255 / 0.06), 0 6px 18px -12px oklch(0.25 0.05 255 / 0.35); }
 button.sb-chip:hover { background: color-mix(in oklab, var(--muted) 70%, var(--card)); }
@@ -489,10 +462,6 @@ button.sb-chip:hover { background: color-mix(in oklab, var(--muted) 70%, var(--c
 .sb-timer-step { transition: opacity .15s; }
 /* Lage widgets (laptop met zoom 150%): wisselknop en emoji wijken voor de hoofdinhoud. */
 @container (max-height: 250px) { .sb-wissel { display: none; } }
-@container (max-height: 230px) { .sb-wh-emoji { display: none; } }
-@container (max-width: 16rem) { .sb-wh-dot { display: none; } .sb-wh-knop { padding-inline: 2px; } }
-.sb-wh-label { hyphens: auto; overflow-wrap: anywhere; }
-@container (max-width: 12rem) { .sb-wh-knop { font-size: 0.7rem !important; } }
 .sb-dock-kolom > button { width: 100%; min-width: 0; padding-inline: 2px; }
 .sb-dock-kolom > button span { font-size: 10.5px; }
 .sb-dock-teken #sb-draw-tools > div { border-top: 0; }
