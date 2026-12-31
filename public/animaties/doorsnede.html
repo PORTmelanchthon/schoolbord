@@ -6,13 +6,13 @@
 <title>Doorsnede van de aarde: platentektoniek</title>
 <!--
   Eigen nabouw voor Schoolbord, naar de animatie "Platentektoniek: doorsnede aarde" van Anton van Tetering
-  (www.studio-haverstraat.nl, via De Geobronnen), CC BY-NC-SA 4.0. Dezelfde onderdelen en vinkjes, eigen tekening.
+  (www.studio-haverstraat.nl, via De Geobronnen), CC BY-NC-SA 4.0. Dezelfde onderdelen en vinkjes; beeld gemaakt in Blender (script: scripts/blender/doorsnede.py).
   Deze bewerking valt daarom ook onder CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/deed.nl).
 -->
 <style>
   @font-face{font-family:"Lexend";font-weight:400 700;font-display:swap;src:url("lexend-latin.woff2") format("woff2")}
   :root{--bg:#f4f7fb;--card:#fff;--tekst:#1e2a3a;--zacht:#5b6b80;--acc:#00447C;
-    --zee:#8fc3e8;--lucht:linear-gradient(#8ec5ea,#cfe8f7 45%,#eef8fd);--korstC:#c8714f;--litho:#e6b878;--lithoRand:#a87842;--mantelB:#fbf3cf;--mantelO:#efe1c0;--kern:#f2d98f;
+    --zee:#8fc3e8;--lucht:linear-gradient(#7db8e8,#cbe1ee 40%,#cbe1ee);--korstC:#c8714f;--litho:#e6b878;--lithoRand:#a87842;--mantelB:#fbf3cf;--mantelO:#efe1c0;--kern:#f2d98f;
     --llsvp:#d9a88e;--pluim:#d9694a;--warm:#b0303a;--pijl:#1e2a3a}
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:var(--bg);color:var(--tekst);font-family:"Lexend",system-ui,sans-serif;overflow:hidden}
@@ -30,20 +30,20 @@
   .chip:focus-within{outline:3px solid color-mix(in oklab,var(--acc) 40%,white)}
   .stage{position:relative;flex:1;min-height:120px;overflow:hidden;background:var(--lucht)}
   svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-  .keuzes{position:absolute;left:10px;right:64px;bottom:8px;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:var(--fs);pointer-events:none}
+  .keuzes{position:absolute;left:10px;right:10px;bottom:8px;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:var(--fs);pointer-events:none}
   .keuzes>*{pointer-events:auto}.keuzes>.bron{pointer-events:none}.bron a{pointer-events:auto}
-  .keuzes .chip{min-height:40px;background:rgba(255,255,255,.85);box-shadow:none;font-size:max(13px,calc(var(--fs)*.72))}
+  .keuzes .chip,.inklap{padding:0 .5em}.keuzes .chip{letter-spacing:-.01em;min-height:40px;background:rgba(255,255,255,.85);box-shadow:none;font-size:max(13px,calc(var(--fs)*.72))}
   .keuzes .chip.aan{background:rgba(255,255,255,.95)}
-  .pauze{position:absolute;right:10px;bottom:10px;z-index:2;font:inherit;font-size:16px;width:44px;height:44px;border:0;border-radius:10px;background:rgba(255,255,255,.85);color:var(--acc);cursor:pointer}
-  #s,#s2{will-change:transform} /* eigen laag: de zware tekening wordt niet elk beeldje opnieuw getekend */
+  .pauze{position:absolute;right:10px;bottom:calc(var(--pb,60px) + 6px);z-index:2;font:inherit;font-size:16px;width:44px;height:44px;border:0;border-radius:10px;background:rgba(255,255,255,.85);color:var(--acc);cursor:pointer}
+  #s,#s2{will-change:transform} /* eigen lagen: alleen wat beweegt wordt opnieuw getekend */
   #s2{pointer-events:none}
-  .zooms{position:absolute;right:10px;bottom:80px;z-index:2;display:flex;flex-direction:column;align-items:stretch;gap:4px;font-size:var(--fs)}
+  .zooms{position:absolute;right:10px;bottom:calc(var(--pb,60px) + 56px);z-index:2;display:flex;flex-direction:column;align-items:stretch;gap:4px;font-size:var(--fs)}
   .zooms button{justify-content:center;font-size:max(13px,calc(var(--fs)*.72));min-height:44px;background:rgba(255,255,255,.85);box-shadow:none}
   .zooms button[aria-pressed=true]{background:var(--acc);color:#fff}
   .zooms button[hidden]{display:none}
   /* smal venster of telefoon: tekening boven, knoppen en vinkjes eronder */
   .stage.smal{display:flex;flex-direction:column;background:var(--bg);overflow:auto}
-  .smal svg{position:static;flex:none;height:auto;background:linear-gradient(#8ec5ea,#cfe8f7 45%,#eef8fd)}
+  .smal svg{position:static;flex:none;height:auto}.kijk{position:absolute;inset:0;overflow:hidden;background:var(--lucht)}.smal .kijk{bottom:auto;height:var(--th)}#s{position:relative}
   .smal #s2{position:absolute;top:0;left:0;background:none}
   .smal .zooms{position:static;flex-direction:row;flex-wrap:wrap;padding:8px 62px 0 8px}
   .smal .keuzes{position:static;padding:8px}
@@ -51,22 +51,28 @@
   @media (max-height:380px){.stage:not(.smal) .zooms button:not(.terug){display:none}}
   .inklap{font:inherit;font-size:max(13px,calc(var(--fs)*.72));font-weight:600;border:0;border-radius:10px;min-height:40px;padding:0 .7em;background:rgba(255,255,255,.85);color:var(--acc);cursor:pointer}
   .keuzes.dicht .chip,.keuzes.dicht .bron{display:none}
-  .bron{flex-basis:100%;font-size:11px;color:var(--zacht);padding:2px 4px}
+  .bron{flex-basis:100%;font-size:11px;color:#34435a;padding:0 4px}
   .bron a{color:inherit}
   @media (max-height:420px){.keuzes .chip{min-height:32px}}
   text{font-family:"Lexend",system-ui,sans-serif;paint-order:stroke;stroke:rgba(255,255,255,.85);stroke-width:5px;stroke-linejoin:round;fill:var(--tekst)}
   text.vet{font-weight:700}
   text.schuin{font-style:italic;font-weight:700}
-  text.groot{font-size:34px}
+  text.groot{font-weight:700}
+  .laag.uit *{pointer-events:none}
   .laag{transition:opacity .35s}
+  .wereld{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
+  .wereld img{position:absolute;display:block;max-width:none;user-select:none;-webkit-user-drag:none}
+  .wereld .tegel{opacity:0;transition:opacity .35s}.wereld .tegel.op{opacity:1}
+  .wereld .scherp{-webkit-mask:linear-gradient(90deg,#0000,#000 7%,#000 93%,#0000),linear-gradient(#0000,#000 9%,#000 91%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,#0000,#000 7%,#000 93%,#0000),linear-gradient(#0000,#000 9%,#000 91%,#0000);mask-composite:intersect}
   .uit{opacity:0;pointer-events:none}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="stage">
-    <svg id="s" viewBox="0 140 1600 920" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Doorsnede van de aarde met korst, mantel en kern"></svg>
-    <svg id="s2" viewBox="0 140 1600 920" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+    <div class="kijk"><div class="wereld" id="w"></div></div>
+    <svg id="s" viewBox="0 0 1640 800" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Doorsnede van de aarde met korst, mantel en kern"></svg>
+    <svg id="s2" viewBox="0 0 1640 800" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
     <div class="zooms" role="group" aria-label="Inzoomen"><button data-z="subductie">subductiezone</button><button data-z="rug">rug</button><button data-z="hotspot">hotspot</button><button data-z="kern">tot de kern</button><button data-z="" class="terug" hidden>← platen</button></div>
     <div class="keuzes" role="group" aria-label="Wat laat je zien?">
       <button class="inklap" id="b_k" aria-expanded="true" title="Vinkjes in- of uitklappen">▾ vinkjes</button>
@@ -75,278 +81,188 @@
       <label class="chip"><input type="checkbox" data-laag="subductie"><span class="vink"></span>wat gebeurt er bij de subductiezone?</label>
       <label class="chip"><input type="checkbox" data-laag="hotspot"><span class="vink"></span>wat gebeurt er bij een hotspot?</label>
       <label class="chip"><input type="checkbox" data-laag="mantel"><span class="vink"></span>structuur van de mantel</label>
-      <div class="bron">Naar Anton van Tetering, <a href="https://www.studio-haverstraat.nl" target="_blank" rel="noopener">studio-haverstraat.nl</a> · CC BY-NC-SA 4.0 · <a href="https://geobronnen.com/geoanimaties/platentektoniek_doorsnee_aarde.html" target="_blank" rel="noopener">origineel bekijken</a></div>
+      <div class="bron">Niet op schaal · naar Anton van Tetering, <a href="https://www.studio-haverstraat.nl" target="_blank" rel="noopener">studio-haverstraat.nl</a> · CC BY-NC-SA 4.0 · <a href="https://geobronnen.com/geoanimaties/platentektoniek_doorsnee_aarde.html" target="_blank" rel="noopener">origineel bekijken</a></div>
     </div>
     <button class="pauze" id="b_p" aria-label="Pauze" title="Pauze">❚❚</button>
   </div>
 </div>
 <script>
-/* Doorsnede als stuk van een cirkel. Hoek t (radialen) vanaf de top, r = straal in tekeneenheden.
-   Aardstraal R = 1500 → 1 px ≈ 4,2 km. Diepte van de korst en lithosfeer is overdreven, zodat je ze ziet. */
-const NS="http://www.w3.org/2000/svg", svg=document.getElementById("s"), s2=document.getElementById("s2");
-const CX=800, CY=1760, R=1500;
-const R660=R-160, RKERN=R*3480/6371;             // discontinuïteit (ca. 660 km) en kern (ca. 2900 km diep)
-const LITHO=34, T0=-1.3, T1=1.3;
-const P=(t,r)=>[CX+r*Math.sin(t), CY-r*Math.cos(t)];
+/* Het beeld komt uit Blender. Deze code legt er teksten, pijlen, magma en rook overheen.
+   Een punt op de doorsnede is (u, z): u langs het aardoppervlak, z hoogte t.o.v. zeeniveau. P() rekent dat met dezelfde camera
+   als in Blender om naar beeldpunten. Diktes, hoogtes en kromming zijn overdreven (niet op schaal). */
+const NS="http://www.w3.org/2000/svg", svg=document.getElementById("s"), s2=document.getElementById("s2"), wereld=document.getElementById("w"), stage=document.querySelector(".stage");
+const R=50, CAM=[.6,-55,15.2], F=58/36*1640, [DY,DZ]=(l=>[55/l,-16.95/l])(Math.hypot(55,16.95));
+const P=(u,z)=>{const r=R+z,x=r*Math.sin(u/R)-CAM[0],y=-CAM[1],h=r*Math.cos(u/R)-R-CAM[2],d=y*DY+h*DZ;return [820+F*x/d,383-F*(-y*DZ+h*DY)/d]};
+const TROG=-11,RUG=4.6,HOT=10.8,VULK=-5.9,KERN=-24,Z660=-8,LITH=2.626,KORST=.52,TOP={"vulkaan": 2.428, "hot": 1.444, "rug": -0.557};
+const SLAB=[[-14.494,-0.788],[-14.254,-0.796],[-14.014,-0.809],[-13.775,-0.827],[-13.536,-0.85],[-13.298,-0.879],[-13.06,-0.916],[-12.824,-0.959],[-12.589,-1.01],[-12.357,-1.069],[-12.126,-1.135],[-11.898,-1.211],[-11.673,-1.294],[-11.451,-1.385],[-11.232,-1.485],[-11.018,-1.592],[-10.807,-1.708],[-10.601,-1.83],[-10.399,-1.96],[-10.201,-2.097],[-10.008,-2.24],[-9.82,-2.388],[-9.636,-2.542],[-9.455,-2.701],[-9.279,-2.864],[-9.106,-3.031],[-8.936,-3.2],[-8.769,-3.372],[-8.603,-3.546],[-8.439,-3.721],[-8.275,-3.897],[-8.111,-4.073],[-7.948,-4.248],[-7.784,-4.424],[-7.62,-4.599],[-7.456,-4.775],[-7.293,-4.951],[-7.129,-5.126],[-6.966,-5.302],[-6.803,-5.479],[-6.641,-5.657],[-6.481,-5.835],[-6.322,-6.015],[-6.166,-6.197],[-6.011,-6.381],[-5.858,-6.566],[-5.708,-6.754],[-5.561,-6.944],[-5.417,-7.136],[-5.277,-7.33],[-5.139,-7.527],[-5.005,-7.726],[-4.875,-7.928],[-4.748,-8.132],[-4.625,-8.338],[-4.506,-8.547],[-4.391,-8.758],[-4.28,-8.971],[-4.173,-9.186],[-4.07,-9.402],[-3.971,-9.621],[-3.876,-9.841],[-3.784,-10.063],[-3.696,-10.287],[-3.611,-10.511],[-3.53,-10.737],[-3.451,-10.964],[-3.375,-11.192],[-3.302,-11.42],[-3.23,-11.65],[-3.161,-11.88],[-3.093,-12.11],[-3.026,-12.34],[-2.959,-12.571],[-2.893,-12.802],[-2.827,-13.033],[-2.761,-13.264],[-2.695,-13.494],[-2.629,-13.725],[-2.562,-13.956],[-2.496,-14.187],[-2.43,-14.418],[-2.364,-14.648],[-2.298,-14.879],[-2.231,-15.11],[-2.165,-15.341],[-2.099,-15.572],[-2.033,-15.802],[-1.967,-16.033],[-1.901,-16.264],[-1.834,-16.495],[-1.768,-16.726],[-1.702,-16.956],[-1.636,-17.187],[-1.57,-17.418],[-1.503,-17.649],[-1.437,-17.88],[-1.371,-18.111],[-1.305,-18.341],[-1.239,-18.572],[-1.172,-18.803],[-1.106,-19.034],[-1.04,-19.265],[-0.974,-19.495],[-0.908,-19.726],[-0.842,-19.957],[-0.775,-20.188],[-0.709,-20.419],[-0.643,-20.649],[-0.577,-20.88],[-0.511,-21.111],[-0.444,-21.342],[-0.378,-21.573],[-0.312,-21.803],[-0.246,-22.034],[-0.18,-22.265],[-0.114,-22.496],[-0.047,-22.727],[0.019,-22.957],[0.085,-23.188],[0.151,-23.419],[0.217,-23.65],[0.284,-23.881],[0.35,-24.112]],CONT=[[-10.98,-1.6],[-10.53,-1.86],[-10.07,-2.18],[-9.62,-2.54],[-9.17,-2.96],[-8.72,-3.42],[-8.26,-3.72],[-7.81,-3.75],[-7.36,-3.79],[-6.9,-3.84],[-6.45,-3.91],[-6.0,-3.98],[-5.54,-4.06],[-5.09,-4.15],[-4.64,-4.24],[-4.19,-4.33],[-3.73,-4.41],[-3.28,-4.48],[-2.83,-4.52],[-2.37,-4.55],[-1.92,-4.55],[-1.47,-4.52],[-1.01,-4.38],[-0.56,-4.12],[-0.11,-3.78],[0.34,-3.4],[0.8,-3.03],[1.25,-2.7],[1.7,-2.42],[2.16,-2.22]],MOHO=[[-10.98,-1.6],[-10.53,-1.86],[-10.07,-2.18],[-9.62,-2.54],[-9.17,-2.82],[-8.72,-2.85],[-8.26,-2.9],[-7.81,-2.96],[-7.36,-3.05],[-6.9,-3.15],[-6.45,-3.25],[-6.0,-3.36],[-5.54,-3.46],[-5.09,-3.57],[-4.64,-3.64],[-4.19,-3.67],[-3.73,-3.66],[-3.28,-3.61],[-2.83,-3.51],[-2.37,-3.37],[-1.92,-3.22],[-1.47,-3.09],[-1.01,-2.9],[-0.56,-2.65],[-0.11,-2.36],[0.34,-2.05],[0.8,-1.76],[1.25,-1.51],[1.7,-1.32],[2.16,-1.21]];
 const f=n=>n.toFixed(1);
-const boog=(t0,t1,r)=>{const n=Math.max(2,Math.ceil(Math.abs(t1-t0)*90));let d="";for(let i=0;i<=n;i++){const [x,y]=P(t0+(t1-t0)*i/n,r);d+=(i?"L":"M")+f(x)+" "+f(y)}return d};
-const boogTerug=(t0,t1,r)=>boog(t1,t0,r).replace(/^M/,"L");
-const ring=(t0,t1,r0,r1)=>boog(t0,t1,r1)+boogTerug(t0,t1,r0)+"Z";
+const inter=(a,x)=>{if(x<=a[0][0])return a[0][1];for(let i=1;i<a.length;i++)if(x<=a[i][0]){const [p,q]=[a[i-1],a[i]];return p[1]+(q[1]-p[1])*(x-p[0])/(q[0]-p[0])}return a.at(-1)[1]};
 function el(tag,attr,ouder=svg){const e=document.createElementNS(NS,tag);for(const k in attr)e.setAttribute(k,attr[k]);ouder.appendChild(e);return e}
-function laag(naam){return el("g",{class:"laag uit","data-laag":naam})}
-function tekst(g,t,x,y,{anker="middle",klas="",maat=24}={}){const regels=t.split("\n");const e=el("text",{x,y,"text-anchor":anker,class:klas,"font-size":maat},g);regels.forEach((r,i)=>{const s=el("tspan",{x,dy:i?maat*1.15:0},e);s.textContent=r});return e}
-function pijl(g,x0,y0,x1,y1,{kleur="var(--pijl)",dik=4,kop=14}={}){
-  const a=Math.atan2(y1-y0,x1-x0);
-  el("path",{d:`M${f(x0)} ${f(y0)}L${f(x1-Math.cos(a)*kop*.6)} ${f(y1-Math.sin(a)*kop*.6)}`,stroke:kleur,"stroke-width":dik,"stroke-linecap":"round",fill:"none"},g);
-  el("path",{d:`M${f(x1)} ${f(y1)}L${f(x1-Math.cos(a-.45)*kop)} ${f(y1-Math.sin(a-.45)*kop)}L${f(x1-Math.cos(a+.45)*kop)} ${f(y1-Math.sin(a+.45)*kop)}Z`,fill:kleur},g)}
-const lijn=(g,x0,y0,x1,y1)=>el("path",{d:`M${f(x0)} ${f(y0)}L${f(x1)} ${f(y1)}`,stroke:"var(--tekst)","stroke-width":1.6,fill:"none"},g);
-
-/* Plaatsen op de doorsnede (hoeken) */
-const TROG=-0.47, CONT0=-0.455, CONT1=-0.16, RUG=0.12, HOT=0.37;
-
-/* ---------- basis: altijd zichtbaar ---------- */
-const defs=el("defs",{});
-function grad(id,type,attr,stops){const g=el(type,{id,...attr},defs);stops.forEach(([o,c,op])=>el("stop",{offset:o,"stop-color":c,...(op!==undefined?{"stop-opacity":op}:{})},g));return `url(#${id})`}
-const gMantel=grad("gm","radialGradient",{cx:CX,cy:CY,r:R,gradientUnits:"userSpaceOnUse"},[[RKERN/R,"#dd8f57"],[(RKERN+90)/R,"#e5a56a"],[(R660-170)/R,"#efc48b"],[(R660-4)/R,"#f4d7a4"],[(R660+4)/R,"#f8e3b6"],[(R-60)/R,"#fbedc8"],[1,"#fdf4d8"]]);
-const gKern=grad("gk","radialGradient",{cx:CX,cy:CY,r:RKERN,gradientUnits:"userSpaceOnUse"},[[0.55,"#fff3b8"],[0.8,"#ffdc74"],[0.95,"#fbb944"],[1,"#f2a02f"]]);
-const gZee=grad("gz","radialGradient",{cx:CX,cy:CY,r:R+16,gradientUnits:"userSpaceOnUse"},[[(R-22)/(R+16),"#1f6fa8"],[1,"#5fb0e0"]]);
-const gKorst=grad("gc","radialGradient",{cx:CX,cy:CY,r:R+40,gradientUnits:"userSpaceOnUse"},[[(R-80)/(R+40),"#8f5138"],[(R-15)/(R+40),"#b96f4c"],[(R+16)/(R+40),"#cd8a62"],[1,"#d79a70"]]);
-const gLitho=grad("gl","radialGradient",{cx:CX,cy:CY,r:R,gradientUnits:"userSpaceOnUse"},[[(R-60)/R,"#c98f52"],[1,"#deb277"]]);
-const gLLSVP=grad("gv","radialGradient",{cx:P(0.12,RKERN)[0],cy:P(0.12,RKERN)[1],r:260,gradientUnits:"userSpaceOnUse"},[[0,"#c4503a"],[0.6,"#d4704f"],[1,"#dd8f63"]]);
-const gPluim=grad("gp","linearGradient",{x1:0,y1:1,x2:0,y2:0},[[0,"#d39a7e"],[1,"#e9c3a6"]]);
-el("filter",{id:"zacht"},defs).appendChild(Object.assign(document.createElementNS(NS,"feGaussianBlur"),{}));
-defs.lastChild.firstChild.setAttribute("stdDeviation","2.5");
-
-/* vorm tussen twee profielen r=boven(t) en r=onder(t), glad bemonsterd */
-function band(t0,t1,boven,onder,n=360){let d="";for(let i=0;i<=n;i++){const t=t0+(t1-t0)*i/n;const [x,y]=P(t,boven(t));d+=(i?"L":"M")+f(x)+" "+f(y)}for(let i=n;i>=0;i--){const t=t0+(t1-t0)*i/n;const [x,y]=P(t,onder(t));d+="L"+f(x)+" "+f(y)}return d+"Z"}
-const gauss=(t,m,w)=>Math.exp(-(((t-m)/w)**2));
-const ZEE=R+12;
-const glad=(a,b,x)=>{const u=Math.max(0,Math.min(1,(x-a)/(b-a)));return u*u*(3-2*u)};
-
-/* wegduikende plaat: middellijn als functie van diepte d (px). De plaat links buigt vanaf BUIG vloeiend omlaag, tot op de kern. */
-const SLABDIK=40, KORSTDIK=8, BUIG=TROG-0.035;
-const slabT=d=>BUIG+0.138*Math.sqrt(Math.min(d,168)/168)+0.00042*d;
-const slabPunt=d=>P(slabT(d),R-1-SLABDIK/2-d);
-/* rand van de plaat langs een middellijn: h>0 is de bovenkant, h<0 de onderkant */
-const langs=(pts,h)=>pts.map(([x,y],i)=>{const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)];const l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return [x+(b[1]-a[1])/l*h,y-(b[0]-a[0])/l*h]});
 const pad=pts=>"M"+pts.map(p=>f(p[0])+" "+f(p[1])).join("L");
-const slabSchaduw=(g,pts)=>el("path",{d:strook(pts,SLABDIK/2,-SLABDIK/2),fill:"#c98f52",filter:"url(#schaduw)"},g);
-const strook=(pts,h1,h2)=>pad([...langs(pts,h1),...langs(pts,h2).reverse()])+"Z";
-const slabLijn=(d0,d1)=>{const u=[];for(let i=0;i<=60;i++)u.push(slabPunt(d0+(d1-d0)*Math.pow(i/60,d0?1:2)));return u};
-const plaatLinks=[];for(let i=0;i<60;i++)plaatLinks.push(P(T0+(BUIG-T0)*i/60,R-1-SLABDIK/2));
-const plaatHeel=[...plaatLinks,...slabLijn(0,168)];
-function tekenPlaat(g,pts){slabSchaduw(g,pts);el("path",{d:strook(pts,SLABDIK/2,-SLABDIK/2),fill:gLitho,stroke:"var(--lithoRand)","stroke-width":1.5,"stroke-linejoin":"round"},g);
-  el("path",{d:strook(pts,SLABDIK/2,SLABDIK/2-KORSTDIK),fill:"#7d5c46"},g)}
-const slabBaan=[];for(let i=0;i<=14;i++)slabBaan.push(slabPunt(165*(i/14)*(i/14)));
+const lijnUZ=(pts,n=12)=>{const o=[];for(let i=1;i<pts.length;i++)for(let j=0;j<n;j++)o.push(P(pts[i-1][0]+(pts[i][0]-pts[i-1][0])*j/n,pts[i-1][1]+(pts[i][1]-pts[i-1][1])*j/n));o.push(P(...pts.at(-1)));return o};
+const boog=(a,b,z,n=80)=>pad(Array.from({length:n+1},(_,i)=>P(a+(b-a)*i/n,z)));
+/* vloeiende lijn door punten */
+const glad=q=>{let d=`M${f(q[0][0])} ${f(q[0][1])}`;for(let i=1;i<q.length-1;i++){const m=i<q.length-2?[(q[i][0]+q[i+1][0])/2,(q[i][1]+q[i+1][1])/2]:q[i+1];d+=`Q${f(q[i][0])} ${f(q[i][1])} ${f(m[0])} ${f(m[1])}`}return d};
 
-/* hoogteprofielen */
-const EILANDEN=[[HOT+0.008,46],[HOT+0.045,30],[HOT+0.078,18],[HOT+0.105,10]];
-const eilanden=t=>EILANDEN.reduce((a,[m,h])=>a+h*gauss(t,m,0.011),0);
-const VULKAAN=TROG+0.05;
-const dikteOceaan=t=>14+26*Math.min(1,Math.abs(t-RUG)/0.25);          // plaat wordt dikker naarmate hij ouder is
-const topOceaan=t=>R-2+24*gauss(t,RUG,0.07)-7*gauss(t,RUG,0.007)       // rug met slenk in het midden
-  +9*gauss(t,HOT+0.03,0.05)-14*gauss(t,TROG,0.012);
-const topOceaanMet=t=>topOceaan(t)+eilanden(t);
-const topCont=t=>{const u=(t-TROG)/(CONT1-TROG);const berg=26*gauss(t,TROG+0.05,0.035)+3*Math.sin(t*700)*gauss(t,TROG+0.05,0.025);
-  return R+14+berg-16*glad(0.72,1,u)-22*(1-glad(0,0.09,u))};
-const onderOceaan=t=>topOceaan(t)-dikteOceaan(t)-6;
-const onderKorst=t=>{const u=(t-TROG)/(CONT1-TROG);const k=R-46-30*gauss(t,TROG+0.04,0.03);return k+(R-14-k)*(1-glad(0,0.1,u))+(topOceaan(t)-8-k)*glad(0.7,1,u)};
-const onderLithoCont=t=>{const u=(t-TROG)/(CONT1-TROG);return R-100+(onderOceaan(t)-(R-100))*glad(0.6,1,u)+(R-30-(R-100))*(1-glad(0,0.12,u))};
+/* ---------- beeld uit Blender: grote platen, scherpe uitsneden om in te zoomen, losse lagen per vinkje ---------- */
+const MAP="doorsnede/", TEGEL={};
+function plaat(naam,x,y,w,h,klas="",lui=false){const e=new Image();e.alt="";e.className=klas;e.decoding="async";e.style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${h}px`;if(lui)e.dataset.src=MAP+naam+".webp";else e.src=MAP+naam+".webp";wereld.appendChild(e);return e}
+TEGEL.kern=plaat("kern",-1000,0,3640,1500,"",true);
+TEGEL.platen=plaat("platen",0,0,1640,1025,"tegel op");
+TEGEL.subductie=plaat("subductie",310,90,680,430,"tegel scherp",true);TEGEL.rug=plaat("rug",720,150,570,360,"tegel scherp",true);TEGEL.hotspot=plaat("hotspot",1020,120,620,390,"tegel scherp",true);
+for(const [n,l,...m] of [["laag-mantel","mantel",-1000,0,3640,1500],["laag-pluim","hotspot",300,200,1700,1300],["laag-smelt","subductie",330,250,520,420],["laag-rug","rug",820,300,380,260]])plaat(n,...m,"laag uit").dataset.laag=l;
+const haal=e=>{if(e.dataset.src){e.src=e.dataset.src;delete e.dataset.src}return e};
+addEventListener("load",()=>setTimeout(()=>Object.values(TEGEL).forEach(haal),400));
 
-const ROOK=[];
-const basis=el("g",{});
-{const f1=el("filter",{id:"schaduw",x:"-5%",y:"-20%",width:"110%",height:"160%"},defs);el("feDropShadow",{dx:0,dy:5,stdDeviation:5,"flood-color":"#7a4a1e","flood-opacity":.35},f1);
- const f2=el("filter",{id:"gloed",x:"-40%",y:"-40%",width:"180%",height:"180%"},defs);el("feGaussianBlur",{stdDeviation:9},f2);}
-// wolken: rustig, alleen in de lege lucht
-const WOLK=[];{const w=el("g",{fill:"#fff",opacity:.8},basis);[[1360,205,1],[1490,325,.8],[95,215,.9],[560,190,.6]].forEach(([x,y,k])=>el("path",{d:"M0 0Q-34 0 -34 -20Q-34 -38 -14 -38Q-6 -62 20 -58Q44 -62 52 -40Q82 -42 82 -18Q82 0 58 0Z",transform:`translate(${x} ${y}) scale(${k})`},w))}
-function lijnLangs(t0,t1,fn,kleur="var(--lithoRand)",dik=1.5,op=1){let d="";const n=500;for(let i=0;i<=n;i++){const t=t0+(t1-t0)*i/n;const [x,y]=P(t,fn(t));d+=(i?"L":"M")+f(x)+" "+f(y)}return el("path",{d,stroke:kleur,"stroke-width":dik,fill:"none",opacity:op,"stroke-linejoin":"round"},basis)}
-el("circle",{cx:CX,cy:CY,r:R,fill:gMantel},basis);
-{const g=grad("gg","radialGradient",{cx:CX,cy:CY,r:RKERN+90,gradientUnits:"userSpaceOnUse"},[[RKERN/(RKERN+90),"#ffb347",.75],[1,"#ffb347",0]]);el("circle",{cx:CX,cy:CY,r:RKERN+90,fill:g},basis)}
-el("circle",{cx:CX,cy:CY,r:RKERN,fill:gKern,stroke:"#fff0b0","stroke-width":3},basis);
-// oceanische lithosfeer rechts (rug, hotspot) en links (tot de trog)
-el("path",{d:band(CONT1-0.03,T1,topOceaan,onderOceaan),fill:gLitho,filter:"url(#schaduw)"},basis);
-lijnLangs(CONT1-0.03,T1,onderOceaan);
-el("path",{d:band(CONT1-0.03,T1,topOceaan,t=>topOceaan(t)-KORSTDIK),fill:"#7d5c46"},basis);
-// zee links, tot tegen het continent; de plaat wordt er later overheen getekend
-el("path",{d:band(T0,TROG+0.03,()=>ZEE,()=>R-20),fill:gZee},basis);
-// het continent ligt boven op de wegduikende plaat: alles onder de bovenkant van die plaat valt weg
-{const c=el("clipPath",{id:"bovenPlaat"},defs);const rand=langs(slabLijn(0,168),SLABDIK/2-2);
- el("path",{d:pad([...rand,P(slabT(168)+0.02,R-260),P(CONT1+0.05,R-260),P(CONT1+0.05,R+260),P(BUIG,R+260)])+"Z"},c)}
-const CONT=el("g",{"clip-path":"url(#bovenPlaat)"},basis);
-// continent: lithosfeer, korst met gebergte en plooien
-el("path",{d:band(TROG+0.004,CONT1,t=>Math.min(topCont(t),onderKorst(t)+40),onderLithoCont),fill:gLitho},CONT);
-CONT.appendChild(lijnLangs(TROG+0.02,CONT1,onderLithoCont));
-el("path",{d:band(TROG+0.004,CONT1,topCont,onderKorst),fill:gKorst},CONT);
-CONT.appendChild(lijnLangs(TROG+0.004,CONT1,topCont,"#8f4a30"));CONT.appendChild(lijnLangs(TROG+0.01,CONT1-0.01,onderKorst,"#8f4a30",1,.5));
-for(let k=0;k<5;k++){const d=band(TROG+0.012+k*0.006,TROG+0.07+k*0.004,t=>onderKorst(t)+14+k*9+5*Math.sin((t-TROG)*260+k),t=>onderKorst(t)+14+k*9+5*Math.sin((t-TROG)*260+k),40).replace(/L[^L]*Z$/,"");
-  el("path",{d:d.split("L").slice(0,41).join("L"),fill:"none",stroke:"#8f4a30","stroke-width":1.4,opacity:.55},CONT)}
-// groene bovenrand en besneeuwde toppen langs het gebergte
-{const G2=el("g",{},CONT);const piek=(t,h,b)=>{const [x,y]=P(t,topCont(t)-5),a=t*180/Math.PI;const g=el("g",{transform:`translate(${f(x)} ${f(y)}) rotate(${f(a)})`},G2);
-  el("path",{d:`M${-b} 0L${-b*.35} ${-h*.62}L0 ${-h}L${b*.42} ${-h*.55}L${b} 0Z`,fill:"#9c6a4e"},g);el("path",{d:`M0 ${-h}L${b*.42} ${-h*.55}L${b} 0H${b*.15}Z`,fill:"#7f5440"},g);
-  el("path",{d:`M0 ${-h}L${-b*.35} ${-h*.62}L${-b*.12} ${-h*.68}L${b*.04} ${-h*.56}L${b*.2} ${-h*.7}L${b*.42} ${-h*.55}Z`,fill:"#fff"},g)};
- [[TROG+0.087,44,30],[TROG+0.125,30,26],[TROG+0.105,38,28],[TROG+0.15,18,22]].forEach(a=>piek(...a));
- el("path",{d:band(TROG+0.075,CONT1-0.082,topCont,t=>topCont(t)-6),fill:"#7fae62"},CONT);
- // bomen
- [0.15,0.162,0.18,0.192,0.206,0.218].forEach((d,i)=>{const t=TROG+d,[x,y]=P(t,topCont(t)-2);const g=el("g",{transform:`translate(${f(x)} ${f(y)}) rotate(${f(t*180/Math.PI)}) scale(${i%2?.85:1})`},CONT);el("path",{d:"M-1.5 0V-7H1.5V0Z",fill:"#6d4b33"},g);el("path",{d:"M-8 -5L0 -26L8 -5Z",fill:i%2?"#4f8a4b":"#5f9b56"},g)});}
-// wegduikende plaat tot de discontinuïteit
-tekenPlaat(basis,plaatHeel);
-// zee boven de oceaanbodem
-el("path",{d:band(CONT1-0.09,T1,()=>ZEE,t=>Math.min(ZEE,t<CONT1?Math.max(topCont(t),topOceaan(t)):topOceaan(t)),400),fill:gZee},basis);
-// stratovulkaan op het continent: gelaagde kegel met krater en rookpluim
-{const [x,y]=P(VULKAAN,R+34),a=VULKAAN*180/Math.PI,v=el("g",{transform:`translate(${f(x)} ${f(y)}) rotate(${f(a*.45)})`},basis);
- el("path",{d:"M-38 12Q-18 -8 -9 -50H9Q24 -8 58 10Z",fill:"#7a4a38"},v);el("path",{d:"M2 -50H9Q24 -8 58 10L20 12Q10 -20 2 -50Z",fill:"#5f382b"},v);
- el("path",{d:"M-11 -34Q0 -29 14 -34M-17 -16Q0 -9 24 -17M-26 0Q0 9 42 -1",stroke:"#a8745a","stroke-width":2.5,fill:"none",opacity:.8},v);
- el("path",{d:"M-9 -50Q0 -44 9 -50L6 -40Q3 -30 5 -20Q0 -30 -2 -38Z",fill:"#ff6a2b"},v);el("ellipse",{cx:0,cy:-50,rx:9,ry:3,fill:"#ffc14d"},v);
- ROOK.push({g:el("g",{transform:v.getAttribute("transform")},s2),x:0,y:-54,k:1});}
-// hotspot: actief vulkaaneiland en steeds oudere, weggezakte eilanden (de plaat schuift naar rechts)
-el("path",{d:band(HOT-0.03,HOT+0.14,topOceaanMet,t=>topOceaan(t)-1),fill:"#6b4a3a"},basis);
-{const [x,y]=P(HOT+0.008,topOceaanMet(HOT+0.008)),a=(HOT+0.008)*180/Math.PI;el("path",{d:"M0 2C-2 10 -4 22 -2 34",stroke:"#ff6a2b","stroke-width":5,fill:"none","stroke-linecap":"round",transform:`translate(${f(x)} ${f(y)}) rotate(${f(a)})`},basis);}
+/* ---------- hulpjes voor lagen en teksten ---------- */
+const defs=el("defs",{});
+{const g=el("radialGradient",{id:"mg",cx:.42,cy:.36,r:.7},defs);[[0,"#ffd268"],[.4,"#ff8b2c"],[.8,"#e9431a"],[1,"#b92c10"]].forEach(([o,c])=>el("stop",{offset:o,"stop-color":c},g));
+ const b=el("filter",{id:"gloed",x:"-60%",y:"-60%",width:"220%",height:"220%"},defs);el("feGaussianBlur",{stdDeviation:7},b)}
+const laag=(naam,ouder=svg)=>el("g",naam?{class:"laag uit","data-laag":naam}:{},ouder);
+/* tekst op (x,y); kern:[x,y] = plek in het beeld "tot de kern" (zonder kern-plek is de tekst daar verborgen); lijn:[[x,y],[x,y]] = aanwijslijn */
+const TEKSTEN=[];
+function tekst(g,t,x,y,{anker="middle",klas="",maat=21,kern,lijn,kernlijn,alleenKern,klein,bij={}}={}){const e=el("text",{"text-anchor":anker,class:klas,"font-size":maat},g);
+  t.split("\n").forEach((r,i)=>{el("tspan",{x:0,dy:i?maat*1.17:0},e).textContent=r});
+  const l=(lijn||kernlijn)&&el("path",{stroke:"var(--tekst)",fill:"none"},g);TEKSTEN.push({e,l,x,y,kern,lijn,kernlijn,alleenKern,klein,anker,bij})}
+function pijl(g,a,b,{kleur="var(--pijl)",dik=5,kop=17}={}){const h=Math.atan2(b[1]-a[1],b[0]-a[0]),q=(s,k)=>`${f(b[0]-Math.cos(h+s)*k)} ${f(b[1]-Math.sin(h+s)*k)}`;
+  for(const [k,w] of [["#fff",4],[kleur,0]]){el("path",{d:`M${f(a[0])} ${f(a[1])}L${q(0,kop*.6)}`,stroke:k,"stroke-width":dik+w,"stroke-linecap":"round",fill:"none"},g);el("path",{d:`M${f(b[0])} ${f(b[1])}L${q(-.45,kop)}L${q(.45,kop)}Z`,fill:k,stroke:k,"stroke-width":w,"stroke-linejoin":"round"},g)}}
+/* magmakamer: afgeronde lens om (u,z) */
+function kamer(g,u,z,b,h){const [x,y]=P(u,z),w=b*47,k=h*47,a=u/R*57.3;for(const gl of [1,0])el("path",{d:`M${-w} 0C${-w*.8} ${-k*.75} ${-w*.3} ${-k} 0 ${-k}S${w*.85} ${-k*.6} ${w} ${k*.05}S${w*.35} ${k} 0 ${k}S${-w*.85} ${k*.7} ${-w} 0Z`,transform:`translate(${f(x)} ${f(y)}) rotate(${f(a)})`,...(gl?{fill:"#ff7a2a",opacity:.7,filter:"url(#gloed)"}:{fill:"url(#mg)"})},g)}
+function kanaal(g,pts,dik){const d=glad(pts.map(p=>P(...p)));el("path",{d,stroke:"#ff7a2a","stroke-width":dik*2.4,opacity:.45,fill:"none",filter:"url(#gloed)"},g);el("path",{d,stroke:"#d93a14","stroke-width":dik,fill:"none","stroke-linecap":"round"},g);el("path",{d,stroke:"#ff9a34","stroke-width":dik*.5,fill:"none","stroke-linecap":"round"},g);return d}
 
-{const [x,y]=P(HOT+0.008,topOceaanMet(HOT+0.008));ROOK.push({g:el("g",{transform:`translate(${f(x)} ${f(y)}) rotate(${f(HOT*90/Math.PI)})`},s2),x:0,y:-3,k:.6});}
-// zee nog eens half doorzichtig over de oceaanbodem, zodat weggezakte eilanden onder water liggen
-el("path",{d:band(RUG+0.06,T1,()=>ZEE,t=>Math.min(ZEE,topOceaanMet(t)),400),fill:"#5fb0e0",opacity:.45},basis);
+const L5=laag("mantel"),L4=laag("hotspot"),L3=laag("subductie"),L2=laag("rug"),L1=laag("teksten");
+// wolken drijven langzaam heen en weer
+const wolken=[[1,100,71,205,57,0],[2,870,8,185,42,-30],[3,1268,78,238,58,-55],[2,-560,190,300,68,-20],[1,1990,150,330,92,-70],[3,-930,60,330,80,-45]].map(([n,x,y,width,height,fase])=>({fase,e:el("image",{href:MAP+"wolk"+n+".webp",x,y,width,height},s2)}));
+const B5=laag("mantel",s2),B4=laag("hotspot",s2),B3=laag("subductie",s2),B2=laag("rug",s2),BROOK=laag("",s2);
 
 /* ---------- 1. toon teksten ---------- */
-const L1=laag("teksten");
-{let [x,y]=P(-0.28,R+20);tekst(L1,"continentale korst\n(ca. 40 km dik)",x-40,y-84,{maat:22});lijn(L1,x-40,y-32,x-40,y+12);
- [x,y]=P(-0.02,R+10);tekst(L1,"oceanische korst\n(ca. 5–10 km dik)",x,y-74,{maat:22});lijn(L1,x,y-24,x,y);
- [x,y]=P(0,R-330);tekst(L1,"mantel",x,y,{klas:"groot",maat:34});
- [x,y]=P(0,RKERN-10);tekst(L1,"kern",x,y+60,{klas:"groot",maat:34});
- [x,y]=P(0.5,RKERN+16);tekst(L1,"grens met de kern\nop ca. 2900 km diepte",x+40,y-30,{anker:"start",maat:20});{const [gx,gy]=P(0.5,RKERN);lijn(L1,x+36,y-36,gx,gy);}}
+tekst(L1,"continentale korst\n(ca. 40 km dik)",694,328,{maat:20,klein:1});
+tekst(L1,"oceanische korst\n(ca. 5–10 km dik)",1190,166,{klein:1,bij:{rug:[[1235,232],[[1215,262],P(8.0,-.98)]],hotspot:[[1150,262],[[1150,292],P(7.4,-.98)]]},lijn:[[1186,196],P(8.0,-.98)]});
+tekst(L1,"mantel",945,632,{klas:"groot",maat:32,kern:[330,930]});
+tekst(L1,"kern",820,1390,{klas:"groot",maat:32,kern:[820,1308]});
+tekst(L1,"grens met de kern\nop ca. 2900 km diepte",0,0,{alleenKern:1,klein:1,anker:"end",maat:19,kern:[-40,1230],kernlijn:[[-28,1236],P(-19,KERN)]});
+tekst(L1,"mid-oceanische rug",998,90,{klas:"schuin",maat:22,lijn:[[998,100],P(RUG,-.35)],bij:{rug:[[1082,224],[[1036,232],P(RUG+.05,-.38)]]},kern:[1310,66],kernlijn:[[1215,78],P(RUG,-.35)]});
+tekst(L1,"subductiezone",216,590,{klas:"schuin",maat:22,bij:{subductie:[[225,540]]},kern:[270,250],kernlijn:[[290,264],P(TROG,-1.5)]});
+tekst(L1,"hotspot",1364,150,{klas:"schuin",maat:22,bij:{hotspot:[[1420,216],[[1390,222],P(HOT+.15,TOP.hot+.08)]]},lijn:[[1352,160],P(HOT+.12,TOP.hot+.12)],kern:[1560,170],kernlijn:[[1480,176],P(HOT+.3,TOP.hot-.1)]});
 
 /* ---------- 2. mid-oceanische rug ---------- */
-const L2=laag("rug");
-{const [x,y]=P(RUG,R);tekst(L1,"mid-oceanische\nrug",x+70,y-78,{anker:"start",klas:"schuin",maat:24});lijn(L1,x+66,y-62,x+8,y-14);
- tekst(L2,"ridge\npush",x-42,y-82,{klas:"vet",maat:22});
- tekst(L2,"opstijgend heet,\nvast mantel-\ngesteente",x+58,y+98,{anker:"start",maat:22});
- // ridge push: de plaat glijdt van de hoge rug af, naar beide kanten
- {const a=P(RUG-0.035,R+4),b=P(RUG-0.085,R+2),c=P(RUG+0.035,R+4),d=P(RUG+0.085,R+2);pijl(L2,a[0],a[1]-26,b[0],b[1]-26,{dik:5,kop:16});pijl(L2,c[0],c[1]-26,d[0],d[1]-26,{dik:5,kop:16});}
- // smelt onder de rug: een smalle gloeiende wig tot in de slenk
- el("path",{d:`M${f(x-34)} ${f(y+30)}Q${f(x-6)} ${f(y+18)} ${f(x-2)} ${f(y-10)}H${f(x+2)}Q${f(x+6)} ${f(y+18)} ${f(x+34)} ${f(y+30)}Q${f(x)} ${f(y+44)} ${f(x-34)} ${f(y+30)}Z`,fill:"#ff7a3c",opacity:.55,filter:"url(#gloed)"},L2);
- el("path",{d:`M${f(x-22)} ${f(y+27)}Q${f(x-3)} ${f(y+16)} ${f(x-1.5)} ${f(y-12)}H${f(x+1.5)}Q${f(x+3)} ${f(y+16)} ${f(x+22)} ${f(y+27)}Q${f(x)} ${f(y+37)} ${f(x-22)} ${f(y+27)}Z`,fill:"#ff8a3d",opacity:.9},L2);
- // opstijgend heet gesteente onder de rug en uiteenwijkende stroming
- pijl(L2,x,y+120,x,y+44,{kleur:"var(--warm)",dik:5});pijl(L2,x-8,y+88,x-48,y+42,{kleur:"var(--warm)",dik:4});pijl(L2,x+8,y+88,x+48,y+42,{kleur:"var(--warm)",dik:4});}
+kamer(L2,RUG,-.72,.34,.10);
+tekst(L2,"ridge push",915,238,{klas:"vet",maat:20});
+pijl(L2,P(RUG-.55,.75),P(RUG-2.5,.62));pijl(L2,P(RUG+.55,.75),P(RUG+2.5,.62));
+tekst(L2,"opstijgend heet,\nvast mantelgesteente",1000,522,{bij:{rug:[[1000,505]],hotspot:null,subductie:null},klein:1});
+for(const [a,b,c,d] of [[0,-3.5,0,-1.75],[-.3,-3.1,-1.25,-2.0],[.3,-3.1,1.25,-2.05]])pijl(L2,P(RUG+a,b),P(RUG+c,d),{kleur:"var(--warm)",dik:4,kop:15});
 
 /* ---------- 3. subductiezone ---------- */
-const L3=laag("subductie");
-{let [x,y]=P(TROG,R+8);tekst(L3,"trog",x-58,y-10,{maat:22});lijn(L3,x-34,y-8,x-4,y+4);
- [x,y]=P(TROG+0.045,R+60);tekst(L3,"stratovulkaan",x-24,y-58,{anker:"end",maat:22});
- [x,y]=P(TROG-0.012,R-70);tekst(L1,"subductie-\nzone",x-20,y,{klas:"schuin",maat:23});
- [x,y]=P(TROG+0.13,R-190);tekst(L3,"slab pull",x-10,y+30,{klas:"vet",maat:22});
- // magma dat opstijgt uit de wegduikende plaat naar de vulkaan
- [x,y]=P(TROG+0.05,R-24);[[0,0,9],[20,7,7],[36,17,6]].forEach(([dx,dy,r])=>el("circle",{cx:x+dx,cy:y+dy,r,fill:"var(--warm)",opacity:.85},L3));
- const [vx,vy]=P(TROG+0.035,R-2);el("path",{d:`M${f(x)} ${f(y)}Q${f(x+6)} ${f((y+vy)/2)} ${f(vx)} ${f(vy-30)}`,stroke:"var(--warm)","stroke-width":5,fill:"none","stroke-dasharray":"8 6"},L3);}
+const SMELT=[[VULK+.62,-5.75],[VULK+.5,-5.1],[VULK+.3,-4.4],[VULK+.12,-3.75]];
+const PIJP=[[VULK+.06,-3.4],[VULK+.16,-2.6],[VULK-.03,-1.9],[VULK+.06,-1.3],[VULK+.02,-.4],[VULK-.04,.5],[VULK,TOP.vulkaan-.05]];
+const pijpV=kanaal(L3,PIJP,6);kamer(L3,VULK+.03,-3.48,.72,.15);kamer(L3,VULK+.05,-1.38,.60,.30);
+tekst(L3,"trog",240,312,{lijn:[[262,322],P(TROG,-1.55)]});
+tekst(L3,"stratovulkaan",360,170,{lijn:[[440,180],P(VULK-.25,TOP.vulkaan-.1)]});
+tekst(L3,"slab pull",392,626,{klas:"vet",klein:1,bij:{subductie:[[368,574]]}});
+tekst(L3,"water uit de plaat laat\nde mantel hier smelten",730,572,{maat:19,klein:1});
 
 /* ---------- 4. hotspot ---------- */
-const L4=laag("hotspot");
-el("path",{d:band(0.02,T1,onderOceaan,()=>RKERN,200)},el("clipPath",{id:"onderPlaat"},defs));
-const PL=el("g",{"clip-path":"url(#onderPlaat)"},L4);
-const llsvpH=t=>118*gauss(t,0.17,0.11)+46*gauss(t,0.33,0.13)*(1-glad(0.5,0.62,t));
-const BRON=[0.17,RKERN+60];
-{const pts=[[HOT-0.005,R-LITHO-6],[HOT-0.03,R-200],[0.25,R-420],[0.19,R-600],BRON];
- const q=pts.map(([t,r])=>P(t,r));var PLUIMPAD;let d=`M${f(q[0][0])} ${f(q[0][1])}`;for(let i=1;i<q.length;i++){const m=[(q[i-1][0]+q[i][0])/2,(q[i-1][1]+q[i][1])/2];d+=`Q${f(q[i-1][0])} ${f(q[i-1][1])} ${f(m[0])} ${f(m[1])}`}d+=`L${f(q.at(-1)[0])} ${f(q.at(-1)[1])}`;
- PLUIMPAD=d;
- el("path",{d,stroke:"#ffb07a","stroke-width":44,fill:"none",filter:"url(#gloed)",opacity:.8},PL);
- el("path",{d,stroke:"var(--pluim)","stroke-width":30,fill:"none","stroke-linecap":"round"},PL);el("path",{d,stroke:"#ef9468","stroke-width":12,fill:"none",filter:"url(#gloed)"},PL);
- // voet van de pluim: loopt breed uit op de kern-mantelgrens
- {const u=[],w=[];for(let i=0;i<=20;i++){const h=i/20,r=RKERN+20+118*h,b=0.017+0.13*Math.pow(1-h,2.2),m=0.17+0.012*h;u.push(P(m-b,r));w.push(P(m+b,r))}
-  el("path",{d:pad([...u,...w.reverse()])+"Z",fill:"var(--pluim)"},PL)}
- const [hx,hy]=P(HOT-0.01,R-LITHO-28);
- // kop van de pluim: spreidt uit onder de plaat
- {const g=el("g",{transform:`translate(${f(hx)} ${f(hy)}) rotate(${f(HOT*180/Math.PI)})`},PL);
-  el("ellipse",{cx:0,cy:0,rx:104,ry:40,fill:"#ffb07a",filter:"url(#gloed)",opacity:.8},g);
-  el("path",{d:"M-100 -30Q0 -46 100 -30Q104 -4 62 4Q24 10 16 34H-16Q-24 10 -62 4Q-104 -4 -100 -30Z",fill:"var(--pluim)"},g);
-  el("ellipse",{cx:0,cy:-14,rx:52,ry:9,fill:"#f3a273",filter:"url(#gloed)"},g);}
- {const [x,y]=P(HOT,R+8);tekst(L1,"hotspot",x-30,y-82,{klas:"schuin",maat:24});lijn(L1,x-20,y-72,x-4,y-40);}
- tekst(L4,"mantelpluim",hx-20,hy+70,{maat:22});
- [[0.2,R-560],[0.24,R-380],[0.3,R-210]].forEach(([t,r],i)=>{const [a,b]=P(t,r);pijl(L4,a,b+30,a+(i===2?8:4),b-20,{kleur:"var(--warm)",dik:4})});}
+const pijpH=kanaal(L4,[[HOT+.05,-1.2],[HOT-.03,-.6],[HOT+.03,.1],[HOT,TOP.hot-.05]],6);kamer(L4,HOT,-.5,.26,.20);
+const PLUIM=[[10.6,-23],[9.9,-19],[8.9,-15],[8.75,-11.5],[9.4,-7.7],[10.35,-4.8],[10.75,-3.4]];
+tekst(L4,"mantelpluim\n(heet, vast gesteente)",1345,600,{klein:1,kern:[1350,800],bij:{hotspot:[[1110,530]]}});
 
 /* ---------- 5. structuur van de mantel ---------- */
-const L5=laag("mantel");
-const SPOOR=el("g",{});{const pts=[];for(let d=182;d<=676;d+=10)pts.push(slabPunt(d));el("path",{d:"M"+pts.map(p=>f(p[0])+" "+f(p[1])).join("L"),stroke:"#b98a55","stroke-width":7,"stroke-dasharray":"34 26",fill:"none","stroke-linecap":"round"},SPOOR);}
-el("path",{d:boog(T0,T1,R660),stroke:"#9c4652","stroke-width":3,"stroke-dasharray":"12 9",fill:"none"},L5);
-{// LLSVP: grote, lage, warme gebieden op de kern-mantelgrens
- const pts=[];const n=80;const a0=-0.1,a1=0.62;for(let i=0;i<=n;i++){const t=a0+(a1-a0)*i/n;const h=llsvpH(t);pts.push(P(t,RKERN+h))}
- const onder=[];for(let i=n;i>=0;i--){onder.push(P(a0+(a1-a0)*i/n,RKERN-2))}
- el("path",{d:"M"+pts.map(p=>f(p[0])+" "+f(p[1])).join("L")+"L"+onder.map(p=>f(p[0])+" "+f(p[1])).join("L")+"Z",fill:"#ffb07a",filter:"url(#gloed)",opacity:.7},L5);el("path",{d:"M"+pts.map(p=>f(p[0])+" "+f(p[1])).join("L")+"L"+onder.map(p=>f(p[0])+" "+f(p[1])).join("L")+"Z",fill:gLLSVP},L5);
- const [x,y]=P(0.17,RKERN+66);tekst(L5,"LLSVP",x,y-8,{maat:30});tekst(L5,"groot, warm gebied\nonder in de mantel",x,y+22,{maat:19});
- // de plaat zakt in brokken door tot op de kern
- [[182,300],[318,440],[458,580],[596,676]].forEach(([d0,d1])=>tekenPlaat(L5,slabLijn(d0,d1)));
- {let [x,y]=P(-0.05,R-62);tekst(L5,"lithosfeer",x,y+8,{maat:22});{const [lx,ly]=P(-0.05,R-26);lijn(L5,x,y-12,lx,ly);}
-  [x,y]=P(-0.28,R-LITHO/2);tekst(L5,"lithosfeer",x,y+6,{maat:22});
-  [x,y]=P(-0.24,R-80);tekst(L5,"lithosferische\nmantel",x,y,{maat:22});
-  [x,y]=P(-0.07,R-112);tekst(L5,"asthenosfeer",x,y,{klas:"vet",maat:24});
-  el("path",{d:boog(T0,T1,R-104),stroke:"#c9a46a","stroke-width":1.5,"stroke-dasharray":"3 6",fill:"none",opacity:.8},L5);}
- const [dx,dy]=P(-0.08,R660);tekst(L5,"discontinuïteit\n(mineralogische overgang\nin de mantel op ca. 660 km)",dx,dy+56,{maat:21});lijn(L5,dx,dy+34,dx+10,dy+4);}
+el("path",{d:boog(-62,62,Z660,200),stroke:"#8c2f3c","stroke-width":3,"stroke-dasharray":"12 9",fill:"none"},L5);
+el("path",{d:boog(-62,62,-5.9,200),stroke:"#a9793a","stroke-width":2,"stroke-dasharray":"3 7",fill:"none"},L5);
+tekst(L5,"LLSVP",0,0,{alleenKern:1,maat:26,klas:"vet",kern:[1310,1262]});
+tekst(L5,"groot, warm gebied\nonder in de mantel",0,0,{alleenKern:1,klein:1,anker:"start",maat:18,kern:[1530,1180],kernlijn:[[1520,1192],[1402,1232]]});
+tekst(L5,"asthenosfeer",832,548,{klas:"vet",kern:[850,600]});
+tekst(L5,"lithosferische mantel",690,480,{maat:19,klein:1,kern:[-250,330],kernlijn:[[-90,345],P(-19,-1.9)]});
+tekst(L5,"lithosfeer\n(korst + lithosferische mantel)",1440,600,{maat:19,klein:1,lijn:[[1440,578],P(14.2,-2.6)],kern:[1930,330],kernlijn:[[1860,392],P(20.5,-1.3)]});
+tekst(L5,"discontinuïteit (mineralogische\novergang in de mantel op ca. 660 km)",840,760,{maat:19,klein:1,kern:[1800,1010],kernlijn:[[1790,968],P(22,Z660)]});
+// vervolg van de duikende plaat: stippellijn, of brokken als de mantelstructuur aan staat
+const slabOff=(i,o)=>{const a=SLAB[Math.max(0,i-1)],b=SLAB[Math.min(SLAB.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1]);return [SLAB[i][0]+(b[1]-a[1])/l*o,SLAB[i][1]-(b[0]-a[0])/l*o]};
+const SPOOR=el("g",{});{const p=[];SLAB.forEach((q,i)=>{if(q[1]<-10.6&&q[1]>-23.6)p.push(P(...slabOff(i,LITH/2)))});el("path",{d:pad(p),stroke:"#9a6a34","stroke-width":7,"stroke-dasharray":"32 26",fill:"none","stroke-linecap":"round",opacity:.75},SPOOR)}
 
-/* ---------- bewegende pijlen: platen schuiven van de rug weg, naar de trog ---------- */
-const BEWEEG=el("g",{},s2);
-// bellen die langs een pad omhoog gaan: door de pluim en van de plaat naar de vulkaan
-const bellen=[];function stroom(d,g,n,maat,kleur){const p=el("path",{d,fill:"none",stroke:"none"},g),L=p.getTotalLength();for(let i=0;i<n;i++)bellen.push({p,L,fase:i/n,maat:maat*(.75+.5*((i*7)%5)/5),e:el("circle",{fill:kleur},g)})}
-const STREEP=el("path",{d:PLUIMPAD,stroke:"#ffd0a3","stroke-width":7,"stroke-dasharray":"34 46","stroke-linecap":"round",fill:"none",opacity:.55},el("g",{class:"laag uit","data-laag":"hotspot"},s2));
-{const g=el("g",{class:"laag uit","data-laag":"subductie"},s2);const [x,y]=P(TROG+0.05,R-24),[a,b]=P(VULKAAN,R+84);stroom(`M${f(x+34)} ${f(y+14)}Q${f(x+4)} ${f(y+2)} ${f(x-4)} ${f(y-14)}Q${f((x+a)/2)} ${f((y+b)/2)} ${f(a)} ${f(b)}`,g,8,4.6,"#ff6a2b");}
-ROOK.forEach(r=>{r.c=[];for(let i=0;i<9;i++)r.c.push(el("circle",{fill:i%2?"#c3cad2":"#e3e7ec"},r.g))});
-// glinstering op zee: korte lichte streepjes die langzaam schuiven
-const golven=[[T0,TROG-0.01],[CONT1+0.01,RUG-0.06],[RUG+0.07,HOT-0.03],[HOT+0.13,T1]].map(([a,b])=>el("path",{d:boog(a,b,ZEE-3),stroke:"#fff","stroke-width":2,"stroke-dasharray":"16 26 7 34","stroke-linecap":"round",fill:"none",opacity:.6},s2));
-const P_RUG=el("g",{class:"laag uit","data-laag":"rug"},BEWEEG),P_SUB=el("g",{class:"laag uit","data-laag":"subductie"},BEWEEG);
-// t0 → t1 is de looprichting: van de rug af; de continentale plaat schuift mee naar links, de plaat links van de trog naar rechts de trog in
-const banen=[{t0:RUG-0.02,t1:CONT1+0.01,r:R-LITHO/2,g:P_RUG},{t0:RUG+0.02,t1:0.95,r:R-LITHO/2,g:P_RUG},{t0:CONT1-0.01,t1:CONT0+0.03,r:R-LITHO-10,g:P_RUG},{t0:-0.87,t1:TROG-0.01,r:R-LITHO/2,g:P_SUB}];
+/* ---------- alles wat beweegt ---------- */
+// platen: van de rug af, de linkerplaat de trog in en omlaag
+const midCont=u=>(inter(CONT,u)+inter(MOHO,u))/2, dik=u=>.16+1.75*Math.sqrt(Math.min(1.25,Math.abs(u-RUG)/11)), midOc=u=>-.78+.4*Math.exp(-((Math.abs(u-RUG)/1.9)**1.3))-KORST-dik(u)/2;
+const rij=(a,b,z,n=60)=>Array.from({length:n+1},(_,i)=>{const u=a+(b-a)*i/n;return P(u,z(u))});
+const west=rij(RUG-.9,-6.6,u=>u>1.6?midOc(u):u<-.6?midCont(u):midCont(u)+(midOc(u)-midCont(u))*(u+.6)/2.2);
+const slabM=[...rij(-30,-14.6,()=>-.78-LITH/2,30),...SLAB.map((q,i)=>[i,q]).filter(([,q])=>q[1]>-8.6&&q[0]>-14.5).map(([i])=>P(...slabOff(i,LITH/2)))];
+const meet=p=>{const l=[0];for(let i=1;i<p.length;i++)l.push(l[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));return {p,l,L:l.at(-1)}};
+const op=(b,s)=>{const d=s*b.L;let i=1;while(i<b.l.length-1&&b.l[i]<d)i++;const [a,c]=[b.p[i-1],b.p[i]],u=(d-b.l[i-1])/(b.l[i]-b.l[i-1]||1);return [a[0]+(c[0]-a[0])*u,a[1]+(c[1]-a[1])*u,Math.atan2(c[1]-a[1],c[0]-a[0])]};
 const pijlen=[];
-banen.forEach(b=>{for(let i=0;i<4;i++)pijlen.push({b,fase:i/4,e:el("path",{d:"M-12 -6L6 0L-12 6Z",fill:"var(--pijl)"},b.g)})});
-for(let i=0;i<4;i++)pijlen.push({slab:true,fase:i/4,e:el("path",{d:"M-12 -6L6 0L-12 6Z",fill:"var(--pijl)"},P_SUB)});
-function opSlab(s){const n=slabBaan.length-1,i=Math.min(n-1,Math.floor(s*n)),u=s*n-i;const a=slabBaan[i],b=slabBaan[i+1];return [a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,Math.atan2(b[1]-a[1],b[0]-a[0])]}
-let tijd=0,speel=true,vorige=performance.now();
-let gehad=0;
-function frame(nu){if(nu-gehad<30)return requestAnimationFrame(frame);gehad=nu;const dt=Math.max(0,Math.min(.1,(nu-vorige)/1000));vorige=nu;if(speel)tijd+=dt*0.12;
-  for(const p of pijlen){const s=(p.fase+tijd)%1;let x,y,a;
-    if(p.slab){[x,y,a]=opSlab(s)}else{const {t0,t1,r}=p.b;const t=t0+(t1-t0)*s;[x,y]=P(t,r);a=Math.atan2(Math.cos(t),-Math.sin(t))*0+ (t1<t0?Math.PI:0)+t}
-    const zicht=Math.min(1,s*6,(1-s)*6);p.e.setAttribute("transform",`translate(${f(x)} ${f(y)}) rotate(${f(a*180/Math.PI)})`);p.e.setAttribute("opacity",f(zicht));}
-  for(const b of bellen){const u=(b.fase+tijd*.9)%1,q=b.p.getPointAtLength(b.L*u);b.e.setAttribute("cx",f(q.x));b.e.setAttribute("cy",f(q.y));b.e.setAttribute("r",f(b.maat*(.8+.3*Math.sin(u*20+b.fase*9))));b.e.setAttribute("opacity",f(.85*Math.min(1,u*8,(1-u)*8)))}
-  for(const r of ROOK)r.c.forEach((c,i)=>{const u=(i/9+tijd*1.1)%1;c.setAttribute("cx",f(r.x+r.k*(30*u*u+7*Math.sin(u*7+i*2))));c.setAttribute("cy",f(r.y-r.k*78*u));c.setAttribute("r",f(r.k*(5+15*u)));c.setAttribute("opacity",f(.9*Math.min(1,u*9)*(1-u)))});
-  STREEP.setAttribute("stroke-dashoffset",f(tijd*260%80));
-  golven.forEach((g,i)=>g.setAttribute("stroke-dashoffset",f((i%2?-1:1)*tijd*90)));
-  requestAnimationFrame(frame)}
-requestAnimationFrame(frame);
-document.getElementById("b_p").onclick=e=>{speel=!speel;e.currentTarget.textContent=speel?"❚❚":"▶";e.currentTarget.setAttribute("aria-label",speel?"Pauze":"Afspelen");e.currentTarget.title=e.currentTarget.getAttribute("aria-label")};
+for(const [p,g] of [[west,B2],[rij(RUG+.9,34,midOc,90),B2],[slabM,B3]]){const b=meet(p),n=Math.round(b.L/115);for(let i=0;i<n;i++)pijlen.push({b,fase:i/n,e:el("path",{d:"M-13 -9L9 0L-13 9L-8 0Z",fill:"var(--pijl)",stroke:"#fff","stroke-width":2.5,"paint-order":"stroke","stroke-linejoin":"round"},g)})}
+// druppels smelt: van de wig naar de korst, en van de pluim door de plaat
+const druppels=[];
+for(const [q,n,g,m] of [[SMELT,9,B3,5.5],[[[HOT+.08,-3.1],[HOT-.02,-2.3],[HOT+.05,-1.2]],6,B4,5]]){const b=meet(lijnUZ(q));for(let i=0;i<n;i++)druppels.push({b,fase:i/n,m:m*(.75+.5*((i*7)%5)/5),e:el("path",{d:"M0 -1.7C.5 -.8 1 -.3 1 .3A1 1 0 0 1 -1 .3C-1 -.3 -.5 -.8 0 -1.7Z",fill:"#f0501e",stroke:"#ffb35a","stroke-width":.28},g)})}
+// stroming: lichte vegen door magmakanalen (snel) en door heet, vast gesteente (langzaam)
+const vegen=[];const veeg=(g,d,kleur,dik,dash,v,o)=>{const L=dash.reduce((a,b)=>a+b);vegen.push({v,L,e:el("path",{d,stroke:kleur,"stroke-width":dik,"stroke-dasharray":dash.join(" "),"stroke-linecap":"round",fill:"none",opacity:o},g)})};
+veeg(B3,pijpV,"#ffe08a",3,[10,26],620,.95);veeg(B4,pijpH,"#ffe08a",3,[8,22],560,.95);
+{const d=o=>glad(PLUIM.map(([u,z],i)=>P(u+o*(1+Math.max(0,-z-15)*.12),z)));veeg(B4,d(0),"#ffc49a",9,[46,70],210,.45);veeg(B4,d(-.42),"#ffb184",5,[30,86],170,.4);veeg(B4,d(.42),"#ffb184",5,[34,82],190,.4)}
+for(const s of [-1,1])for(const [a,b] of [[.15,.5],[.55,1.5]])veeg(B2,glad([P(RUG+s*a*1.3,-4.6),P(RUG+s*a,-3.2),P(RUG+s*a*1.1,-2.2),P(RUG+s*b*1.6,-1.95)]),"#ffd9a8",4,[18,44],150,.5);
+// glinstering op de zee langs het snijvlak
+[[-34,-10.1],[1.6,8.4],[13.9,15.1],[17.4,34]].forEach(([a,b],i)=>veeg(BROOK,boog(a,b,-.05),"#fff",2.2,[18,30,7,41,12,55],(i%2?-1:1)*60,.6));
+// rook: losse wolkjes uit Blender
+const rook=[];
+for(const [u,z,k,n] of [[VULK,TOP.vulkaan,1,16],[HOT,TOP.hot,.62,12]]){const [x,y]=P(u,z);for(let i=0;i<n;i++)rook.push({x,y,k,fase:i/n,r:(i*137)%360,e:el("image",{href:MAP+"rook"+(i%4+1)+".webp",x:-32,y:-32,width:64,height:64},BROOK)})}
+
+let tijd=0,speel=true,vorige=performance.now(),gehad=0;
+function teken(){
+  for(const w of wolken)w.e.setAttribute("transform",`translate(${f(60*Math.sin(tijd*.45+w.fase))} 0)`);
+  for(const p of pijlen){const s=(p.fase+tijd*620/p.b.L)%1,[x,y,a]=op(p.b,s),z=Math.min(1,s*p.b.L/60,(1-s)*p.b.L/60);p.e.setAttribute("transform",`translate(${f(x)} ${f(y)}) rotate(${f(a*57.3)})`);p.e.setAttribute("opacity",z.toFixed(2))}
+  for(const d of druppels){const s=(d.fase+tijd*1.0)%1,[x,y]=op(d.b,s),k=d.m*(.6+.5*s);d.e.setAttribute("transform",`translate(${f(x+3*Math.sin(s*17+d.fase*40))} ${f(y)}) scale(${k.toFixed(2)})`);d.e.setAttribute("opacity",Math.min(1,s*7,(1-s)*7).toFixed(2))}
+  for(const v of vegen)v.e.setAttribute("stroke-dashoffset",f(-(tijd*v.v)%v.L));
+  for(const r of rook){const s=(r.fase+tijd*.95)%1,k=r.k*(.16+1.15*s);r.e.setAttribute("transform",`translate(${f(r.x+r.k*(105*Math.pow(s,1.5)+7*Math.sin(s*6+r.r)))} ${f(r.y-r.k*(4+128*Math.pow(s,.85)))}) rotate(${f(r.r+s*70)}) scale(${k.toFixed(3)})`);r.e.setAttribute("opacity",(.95*Math.min(1,s*12)*Math.pow(1-s,.9)).toFixed(2))}
+}
+function frame(nu){if(nu-gehad>=30){gehad=nu;const dt=Math.max(0,Math.min(.1,(nu-vorige)/1000));vorige=nu;if(speel){tijd+=dt*.12;teken()}}requestAnimationFrame(frame)}
+teken();requestAnimationFrame(frame);
+document.getElementById("b_p").onclick=e=>{speel=!speel;const k=e.currentTarget;k.textContent=speel?"❚❚":"▶";k.title=speel?"Pauze":"Afspelen";k.setAttribute("aria-label",k.title)};
 
 /* ---------- vinkjes ---------- */
 document.querySelectorAll("input[data-laag]").forEach(inp=>inp.addEventListener("change",()=>{
   const n=inp.dataset.laag;inp.closest(".chip").classList.toggle("aan",inp.checked);
-  document.querySelectorAll(`g[data-laag="${n}"]`).forEach(g=>g.classList.toggle("uit",!inp.checked));
+  document.querySelectorAll(`.laag[data-laag="${n}"]`).forEach(g=>g.classList.toggle("uit",!inp.checked));
   if(n==="mantel"){SPOOR.style.display=inp.checked?"none":"";
     // de mantelstructuur loopt tot op de kern: dan de hele diepte laten zien
     if(inp.checked&&!inbeeld)zoom("kern");else if(!inp.checked&&inbeeld==="kern")zoom("")}
 }));
-s2.appendChild(BEWEEG);
-const bk=document.getElementById("b_k");
-function zetDicht(dicht){document.querySelector(".keuzes").classList.toggle("dicht",dicht);bk.textContent=dicht?"▸ vinkjes":"▾ vinkjes";bk.setAttribute("aria-expanded",String(!dicht))}
-bk.onclick=()=>zetDicht(!document.querySelector(".keuzes").classList.contains("dicht"));
+const bk=document.getElementById("b_k"),keuzes=document.querySelector(".keuzes");
+function zetDicht(dicht){keuzes.classList.toggle("dicht",dicht);bk.textContent=dicht?"▸ vinkjes":"▾ vinkjes";bk.setAttribute("aria-expanded",String(!dicht))}
+bk.onclick=()=>{zetDicht(!keuzes.classList.contains("dicht"));pas()};
 // klein venster (telefoon): vinkjes standaard ingeklapt, zodat je de tekening ziet
 if(innerHeight<380&&innerWidth/innerHeight>1.35)zetDicht(true);
-// staand scherm (telefoon): tekening bovenaan, vinkjes eronder in plaats van eroverheen
-const stage=document.querySelector(".stage");
+
 /* ---------- inzoomen ---------- */
 // Start: de platen boven in beeld, over de volle breedte. De kern komt pas in beeld met de knop "tot de kern".
-const PLATEN=()=>{const b=svg.getBoundingClientRect();return [-22,140,1644,1644/Math.max(1.6,b.width/b.height||2)]};
-const HEEL=[0,140,1600,1190];
-const doel=(t,r,w,h=.29)=>{const [x,y]=P(t,r);return [x-w/2,y-w*h,w,w*.575]};
-const ZOOM={kern:HEEL,subductie:doel(TROG+0.065,R-24,680,.36),rug:doel(RUG,R+4,560),hotspot:doel(HOT+0.03,R-22,560)};
-let beeld=PLATEN(),inbeeld="",zr=0;
+function pas(){stage.style.setProperty("--pb",strook()+"px");hoogte();cancelAnimationFrame(zr);zetBeeld(doel(inbeeld))}
+const smal=()=>stage.classList.contains("smal");
+// hoogte van de strook met vinkjes: wat belangrijk is, blijft daarboven
+const strook=()=>smal()?0:stage.clientHeight-keuzes.offsetTop;
+const vorm=n=>smal()?(n==="kern"?1.9:2.1):Math.max(1.3,stage.clientWidth/stage.clientHeight||2);
+const MIDDEN={subductie:[640,372,620,440],rug:[1003,370,540,340],hotspot:[1318,378,590,372]};
+function doel(n){const v=vorm(n),W=stage.clientWidth||1,H=W/v,Z=H-strook();
+  if(n==="kern"){const w=Math.min(3640,1500*v);return [820-w/2,0,w,w/v]}
+  if(n){const [x,y,b,h]=MIDDEN[n],s=Math.min(W/b,Z/h);return [x-W/s/2,y-Z/s/2,W/s,H/s]}
+  const s=Math.min(W/1640,Z/(smal()?600:648));return [820-W/s/2,0,W/s,H/s]}
+let beeld=doel(""),inbeeld="",zr=0;
 function zetBeeld(v){beeld=v;const b=v.map(f).join(" ");svg.setAttribute("viewBox",b);s2.setAttribute("viewBox",b);
-  // teksten groeien minder hard mee dan de tekening
-  const k=Math.pow(v[2]/1600,.62);svg.querySelectorAll("text").forEach(e=>{const x=+e.getAttribute("x"),y=+e.getAttribute("y");e.setAttribute("transform",k>.99?"":`translate(${f(x*(1-k))} ${f(y*(1-k))}) scale(${k.toFixed(3)})`)})}
-function zoom(n){inbeeld=n;hoogte();const a=beeld,b=n?ZOOM[n]:PLATEN(),t0=performance.now();cancelAnimationFrame(zr);
-  document.querySelectorAll(".zooms button").forEach(k=>{if(k.dataset.z)k.setAttribute("aria-pressed",k.dataset.z===n);else k.hidden=!n});stage.classList.toggle("in",!!n);
+  const W=stage.clientWidth,H=smal()?W/vorm(inbeeld):stage.clientHeight,s=Math.min(W/v[2],H/v[3]);wereld.style.transform=`translate(${f((W-v[2]*s)/2-v[0]*s)}px,${f((H-v[3]*s)/2-v[1]*s)}px) scale(${s})`;
+  // teksten groeien minder hard mee dan het beeld
+  const diep=v[2]>2200;let k=Math.pow(v[2]/1640,v[2]>1640?.8:.62);
+  // in een klein venster: grotere letters en alleen de hoofdnamen; de rest lees je na inzoomen
+  const nodig=10.5/(21*s),krap=nodig>k*1.35;k=Math.max(k,Math.min(nodig,k*1.9));const onder=v[1]+v[3]-strook()/s;
+  for(const t of TEKSTEN){const eigen=inbeeld in t.bij,z=t.bij[inbeeld];let p=diep?t.kern:eigen?z&&z[0]:t.alleenKern?null:[t.x,t.y],q=diep?t.kernlijn:eigen?z&&z[1]:t.lijn;
+    if(p){t.b??=Math.max(...[...t.e.children].map(c=>c.getComputedTextLength()))||0;const b=t.b*k,l=t.anker==="end"?p[0]-b:t.anker==="start"?p[0]:p[0]-b/2;if((krap&&t.klein)||l<v[0]||l+b>v[0]+v[2]||p[1]-16*k<v[1]||p[1]+5*k>onder)p=null}
+    t.e.style.visibility=p?"":"hidden";if(p)t.e.setAttribute("transform",`translate(${f(p[0])} ${f(p[1])}) scale(${k.toFixed(3)})`);
+    if(t.l){t.l.style.display=q&&p?"":"none";if(q){t.l.setAttribute("d",pad(q));t.l.setAttribute("stroke-width",(1.8*k).toFixed(2))}}}}
+function zoom(n){inbeeld=n;hoogte();const a=beeld,b=doel(n),t0=performance.now();cancelAnimationFrame(zr);if(n)haal(TEGEL[n]);
+  for(const m in TEGEL)if(m!=="kern"&&m!=="platen")TEGEL[m].classList.toggle("op",m===n);
+  document.querySelectorAll(".zooms button").forEach(k=>{if(k.dataset.z)k.setAttribute("aria-pressed",k.dataset.z===n);else k.hidden=!n});
   (function stap(nu){const u=Math.max(0,Math.min(1,(nu-t0)/800)),e=u<.5?4*u*u*u:1-Math.pow(2-2*u,3)/2;zetBeeld(a.map((x,i)=>x+(b[i]-x)*e));if(u<1)zr=requestAnimationFrame(stap)})(t0)}
 document.querySelectorAll(".zooms button").forEach(k=>{if(k.dataset.z)k.setAttribute("aria-pressed","false");k.onclick=()=>zoom(k.dataset.z===inbeeld?"":k.dataset.z)});
 // ook tikken op het onderdeel zelf werkt
-svg.addEventListener("click",e=>{if(inbeeld)return zoom("");const m=svg.getScreenCTM().inverse(),q=new DOMPoint(e.clientX,e.clientY).matrixTransform(m);
-  let best="",d=170;for(const [n,t] of [["subductie",TROG+0.06],["rug",RUG],["hotspot",HOT+0.03]]){const [x,y]=P(t,R);const a=Math.hypot(q.x-x,q.y-y);if(a<d){d=a;best=n}}if(best)zoom(best)});
-// smal venster: tekening even hoog als nodig is, alleen hoger als de kern in beeld is
-function hoogte(){const smal=stage.classList.contains("smal"),h=stage.clientWidth/(inbeeld==="kern"?1.5:2.1);for(const g of [svg,s2])g.style.height=smal?h+"px":"";stage.style.setProperty("--th",h+"px")}
-new ResizeObserver(()=>{const r=stage.getBoundingClientRect(),smal=r.width/r.height<1.35;stage.classList.toggle("smal",smal);
-  hoogte();
-  if(!inbeeld){cancelAnimationFrame(zr);zetBeeld(PLATEN())}}).observe(stage);
+svg.addEventListener("click",e=>{if(inbeeld)return zoom("");const q=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+  let best="",d=190;for(const [n,u,z] of [["subductie",VULK-1.5,-1],["rug",RUG,-.6],["hotspot",HOT,.3]]){const [x,y]=P(u,z),a=Math.hypot(q.x-x,q.y-y);if(a<d){d=a;best=n}}if(best)zoom(best)});
+function hoogte(){const h=stage.clientWidth/vorm(inbeeld);for(const g of [svg,s2])g.style.height=smal()?h+"px":"";stage.style.setProperty("--th",h+"px")}
+document.fonts?.ready.then(()=>{for(const t of TEKSTEN)t.b=undefined;zetBeeld(beeld)});
+new ResizeObserver(()=>{const r=stage.getBoundingClientRect();stage.classList.toggle("smal",r.width/r.height<1.35);pas()}).observe(stage);
 </script>
 <script src="bewaar.js"></script>
 </body>
